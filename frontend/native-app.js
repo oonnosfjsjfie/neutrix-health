@@ -146,9 +146,12 @@
     const SNOOZE_KEY = 'nxUpdateSnooze';
     let checking = false;
     const lastCheckAt = () => +sessionStorage.getItem('nxApkCheck') || 0;
-    async function checkForUpdate() {
-        if (checking || !navigator.onLine || !P.App || !P.App.getInfo) return;
-        if (Date.now() - lastCheckAt() < 30 * 60 * 1000) return;          // at most every 30 minutes
+    // Returns 'new' | 'none' | 'offline' | 'error'. force = the user tapped "Check for updates".
+    async function checkForUpdate(force) {
+        if (!P.App || !P.App.getInfo) return 'error';
+        if (!navigator.onLine) return 'offline';
+        if (checking && !force) return 'busy';
+        if (!force && Date.now() - lastCheckAt() < 30 * 60 * 1000) return 'skip';   // at most every 30 minutes
         checking = true;
         try { sessionStorage.setItem('nxApkCheck', String(Date.now())); } catch (e) {}
         try {
@@ -158,14 +161,17 @@
             const m = rel && /versionCode:\s*(\d+)/.exec(rel.body || '');
             const latest = m ? parseInt(m[1], 10) : 0;
             const nameMatch = rel && /versionName:\s*([\w.]+)/.exec(rel.body || '');
-            if (!mine || !latest || latest <= mine) return;
+            if (!rel || !latest) return 'error';
+            if (!mine || latest <= mine) return 'none';
             let snooze = {};
             try { snooze = JSON.parse(sessionStorage.getItem(SNOOZE_KEY) || '{}'); } catch (e) {}
-            if (snooze.v === latest) return;                           // "Later" pressed for this version
+            if (!force && snooze.v === latest) return 'new';           // "Later" pressed for this version
             const apk = (rel.assets || []).find(a => /\.apk$/i.test(a.name));
             showUpdate(latest, nameMatch ? nameMatch[1] : '', apk && apk.browser_download_url);
+            return 'new';
         } catch (e) {
             console.warn('[app] update check', e);
+            return 'error';
         } finally {
             checking = false;
         }
@@ -237,39 +243,79 @@
     const WEB_API = 'https://api.github.com/repos/oonnosfjsjfie/neutrix-health/releases/tags/web-latest';
     if (bundled && UP) {
         try { UP.notifyAppReady(); } catch (e) {}                       // this version started fine (else it rolls back)
-        const webCheck = async () => {
-            if (!navigator.onLine || Date.now() - (+sessionStorage.getItem('nxWebCheck') || 0) < 20 * 60 * 1000) return;
+        const readyId = () => { try { return localStorage.getItem('nxWebReadyId'); } catch (e) { return null; } };
+        let webBusy = false;
+        // Returns 'ready' | 'none' | 'offline' | 'error'. force = the user tapped "Check for updates".
+        const webCheck = async force => {
+            if (!navigator.onLine) return 'offline';
+            if (webBusy) return 'busy';
+            if (!force && Date.now() - (+sessionStorage.getItem('nxWebCheck') || 0) < 20 * 60 * 1000) return 'skip';
             try { sessionStorage.setItem('nxWebCheck', String(Date.now())); } catch (e) {}
+            webBusy = true;
             try {
                 const mine = await fetch('nx-build.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
                 const rel = await fetch(WEB_API, { cache: 'no-store' }).then(r => r.ok ? r.json() : null);
                 const m = rel && /webBuild:\s*(\w+)/.exec(rel.body || '');
                 const zip = rel && (rel.assets || []).find(a => a.name === 'web.zip');
-                if (!m || !zip || !mine || m[1] === mine.sha) return;
-                if (localStorage.getItem('nxWebReady') === m[1]) return;      // already downloaded, waiting for a restart
+                if (!m || !zip) return 'error';
+                if (mine && m[1] === mine.sha) return 'none';
+                if (localStorage.getItem('nxWebReady') === m[1] && readyId()) { readyBar(readyId()); return 'ready'; }   // already downloaded
                 const bundle = await UP.download({ url: zip.browser_download_url, version: m[1] });
                 await UP.next({ id: bundle.id });
                 localStorage.setItem('nxWebReady', m[1]);
+                localStorage.setItem('nxWebReadyId', bundle.id);
                 readyBar(bundle.id);
-            } catch (e) { console.warn('[app] web update', e); }
+                return 'ready';
+            } catch (e) { console.warn('[app] web update', e); return 'error'; }
+            finally { webBusy = false; }
         };
         const readyBar = id => {
-            if (document.getElementById('nx-webready') || !document.body) return;
+            if (!document.body) { addEventListener('DOMContentLoaded', () => readyBar(id)); return; }
+            if (document.getElementById('nx-webready')) return;
             const bar = document.createElement('div');
             bar.id = 'nx-webready';
             bar.setAttribute('role', 'status');
             bar.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(70px + env(safe-area-inset-top));z-index:5600;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;background:#0d2026;color:#eaf6f4;border:1px solid #4fe0c1;font:600 14px Inter,system-ui,sans-serif;box-shadow:0 14px 36px rgba(0,0,0,.4)';
-            bar.innerHTML = '<span style="flex:1">✨ New version ready</span><button type="button" style="min-height:40px;padding:0 16px;border-radius:20px;border:0;background:#4fe0c1;color:#052a23;font:800 13.5px Inter,sans-serif">Restart</button><button type="button" aria-label="Later" style="width:40px;height:40px;border:0;background:none;color:#8fb3b0;font-size:16px">✕</button>';
+            bar.innerHTML = '<span style="flex:1">✨ Update ready</span><button type="button" style="min-height:40px;padding:0 16px;border-radius:20px;border:0;background:#4fe0c1;color:#052a23;font:800 13.5px Inter,sans-serif">Update now</button><button type="button" aria-label="Later" style="width:40px;height:40px;border:0;background:none;color:#8fb3b0;font-size:16px">✕</button>';
             const [now, later] = bar.querySelectorAll('button');
-            now.onclick = () => { if (id) UP.set({ id }); else UP.reload(); };
+            now.onclick = () => { now.textContent = 'Updating…'; now.disabled = true; applyNow(id); };
             later.onclick = () => bar.remove();
             document.body.appendChild(bar);
         };
+        const applyNow = id => { (id ? UP.set({ id }) : UP.reload()).catch(() => { localStorage.removeItem('nxWebReady'); localStorage.removeItem('nxWebReadyId'); location.reload(); }); };
+        NxNative.webCheck = webCheck;
+        // An update was downloaded earlier: show the bar on every page until it's used
+        fetch('nx-build.json', { cache: 'no-store' }).then(r => r.json()).then(b => {
+            const ready = localStorage.getItem('nxWebReady');
+            if (!ready) return;
+            if (b && ready === b.sha) { localStorage.removeItem('nxWebReady'); localStorage.removeItem('nxWebReadyId'); }   // it's running now
+            else if (readyId()) readyBar(readyId());
+        }).catch(() => {});
+        // Coming back after a while with an update waiting: switch to it straight away
+        let hiddenAt = 0;
+        if (P.App && P.App.addListener) P.App.addListener('pause', () => { hiddenAt = Date.now(); });
+        if (P.App && P.App.addListener) P.App.addListener('resume', () => {
+            if (hiddenAt && Date.now() - hiddenAt > 3 * 60 * 1000 && readyId() && localStorage.getItem('nxWebReady')) { applyNow(readyId()); return; }
+            setTimeout(webCheck, 1500);
+        });
         addEventListener('load', () => setTimeout(webCheck, 2500));
-        if (P.App && P.App.addListener) P.App.addListener('resume', () => setTimeout(webCheck, 1500));
-        // a new version starts: forget the "ready" note
-        fetch('nx-build.json', { cache: 'no-store' }).then(r => r.json()).then(b => { if (b && localStorage.getItem('nxWebReady') === b.sha) localStorage.removeItem('nxWebReady'); }).catch(() => {});
     }
+
+    // "Check for updates" in More: checks both the app and the pages right now, and says what it found
+    NxNative.checkUpdates = async () => {
+        if (!navigator.onLine) return 'offline';
+        const apk = await checkForUpdate(true);
+        if (apk === 'new') return 'apk';
+        const web = NxNative.webCheck ? await NxNative.webCheck(true) : 'none';
+        if (web === 'ready') return 'ready';
+        return apk === 'error' && web === 'error' ? 'error' : (web === 'error' && apk !== 'none') ? 'error' : 'none';
+    };
+    NxNative.version = async () => {
+        let v = '';
+        try { const i = await P.App.getInfo(); v = 'v' + i.version + ' (' + i.build + ')'; } catch (e) {}
+        try { const b = await fetch('nx-build.json', { cache: 'no-store' }).then(r => r.json()); if (b && b.sha) v += ' · ' + String(b.sha).slice(0, 7); } catch (e) {}
+        return v;
+    };
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(checkForUpdate, 1500));
     else setTimeout(checkForUpdate, 1500);

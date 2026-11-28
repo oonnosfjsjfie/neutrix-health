@@ -50,7 +50,7 @@
             progress: 'Progress report', body3d: '3D View', care: 'My Care', doctorcard: 'Doctor card', emergencycard: 'Emergency card', family: 'Family sharing', privacy: 'Privacy & data', issues: 'My issues', profile: 'My profile', admin: 'Admin',
             dashboard: 'Home', language: 'മലയാളം', dark: 'Dark mode', light: 'Light mode', problem: 'Report a problem',
             signout: 'Sign out', signingOut: 'Signing out…', back: 'Back', close: 'Close', pickIssue: 'Pick a medical issue first.',
-            reminders: 'Medicine reminders', lock: 'Fingerprint lock', on: 'On', off: 'Off', policy: 'Privacy policy', perms: 'App permissions'
+            reminders: 'Medicine reminders', lock: 'Fingerprint lock', on: 'On', off: 'Off', policy: 'Privacy policy', perms: 'App permissions', upd: 'Check for updates', updChecking: 'Checking…', updNone: 'You have the latest version ✓', updReady: 'Update ready, tap Update now at the top', updApk: 'New app version found', updOff: 'No internet. Try again later', updErr: 'Could not check. Try again'
         },
         Malayalam: {
             home: 'ഹോം', medicines: 'മരുന്നുകൾ', ai: 'AI-യോട്', emma: 'എമ്മ', chat: 'AI ചാറ്റ്', tracker: 'ട്രാക്കർ', more: 'കൂടുതൽ',
@@ -60,7 +60,7 @@
             progress: 'പുരോഗതി റിപ്പോർട്ട്', body3d: '3D വ്യൂ', care: 'എന്റെ പരിചരണം', doctorcard: 'ഡോക്ടർ കാർഡ്', emergencycard: 'എമർജൻസി കാർഡ്', family: 'കുടുംബം', privacy: 'സ്വകാര്യത', issues: 'എന്റെ പ്രശ്നങ്ങൾ', profile: 'എന്റെ പ്രൊഫൈൽ', admin: 'അഡ്മിൻ',
             dashboard: 'ഹോം', language: 'English', dark: 'ഡാർക്ക് മോഡ്', light: 'ലൈറ്റ് മോഡ്', problem: 'പ്രശ്നം റിപ്പോർട്ട് ചെയ്യുക',
             signout: 'സൈൻ ഔട്ട്', signingOut: 'സൈൻ ഔട്ട് ചെയ്യുന്നു…', back: 'പിന്നോട്ട്', close: 'അടയ്ക്കുക', pickIssue: 'ആദ്യം ഒരു പ്രശ്നം തിരഞ്ഞെടുക്കുക.',
-            reminders: 'മരുന്ന് ഓർമ്മപ്പെടുത്തൽ', lock: 'ഫിംഗർപ്രിന്റ് ലോക്ക്', on: 'ഓൺ', off: 'ഓഫ്', policy: 'സ്വകാര്യതാ നയം', perms: 'ആപ്പ് അനുമതികൾ'
+            reminders: 'മരുന്ന് ഓർമ്മപ്പെടുത്തൽ', lock: 'ഫിംഗർപ്രിന്റ് ലോക്ക്', on: 'ഓൺ', off: 'ഓഫ്', policy: 'സ്വകാര്യതാ നയം', perms: 'ആപ്പ് അനുമതികൾ', upd: 'അപ്ഡേറ്റ് പരിശോധിക്കുക', updChecking: 'പരിശോധിക്കുന്നു…', updNone: 'ഏറ്റവും പുതിയ പതിപ്പാണ് ✓', updReady: 'അപ്ഡേറ്റ് തയ്യാർ, മുകളിൽ Update now അമർത്തുക', updApk: 'പുതിയ ആപ്പ് പതിപ്പ് ലഭ്യമാണ്', updOff: 'ഇന്റർനെറ്റ് ഇല്ല', updErr: 'പരിശോധിക്കാനായില്ല, വീണ്ടും ശ്രമിക്കുക'
         }
     };
     const lang = () => { try { return localStorage.getItem('neutrixLang') === 'Malayalam' ? 'Malayalam' : 'English'; } catch (e) { return 'English'; } };
@@ -489,6 +489,7 @@
             [dark ? '☀️' : '🌙', dark ? t('light') : t('dark'), '#theme'],
             window.NxNative && NxNative.reminders && NxNative.reminders.available && ['⏰', `${t('reminders')}: ${NxNative.reminders.on() ? t('on') : t('off')}`, '#remind'],
             ['🛂', t('perms'), '#perms'],
+            window.NxNative && NxNative.checkUpdates && ['🔄', t('upd'), '#update'],
             ['📜', t('policy'), 'privacy-policy.html'],
             ['🚩', t('problem'), '#problem'],
             ['🚪', t('signout'), '#signout']
@@ -514,6 +515,11 @@
             const list = wrap.querySelector('.nx-sheet-list');
             list.insertBefore(row, list.querySelector('a[href="privacy-policy.html"]'));
         });
+        // Show the app version under "Check for updates"
+        if (window.NxNative && NxNative.version) NxNative.version().then(v => {
+            const r = wrap.querySelector('a[href="#update"] span:nth-child(2)');
+            if (v && r) r.innerHTML = `${esc(t('upd'))}<small style="display:block;font-weight:500;opacity:.7;font-size:12.5px">${esc(v)}</small>`;
+        });
         const close = () => { wrap.classList.remove('open'); setTimeout(() => wrap.remove(), 220); document.removeEventListener('keydown', onKey); };
         const onKey = e => { if (e.key === 'Escape') close(); };
         document.addEventListener('keydown', onKey);
@@ -529,6 +535,17 @@
             else if (href === '#theme') { close(); clickFirst('#themeToggle', '#themeToggleBtn'); }
             else if (href === '#problem') { close(); clickFirst('#nxReportBtn'); }
             else if (href === '#perms') { close(); setTimeout(openPermissions, 250); }
+            else if (href === '#update') {
+                const small = a.querySelector('small'), label = a.querySelector('span:nth-child(2)');
+                const say = txt => { if (small) small.textContent = txt; else label.textContent = txt; };
+                if (a.dataset.busy) return;
+                a.dataset.busy = '1'; say(t('updChecking'));
+                let r = 'error';
+                try { r = await NxNative.checkUpdates(); } catch (err) {}
+                delete a.dataset.busy;
+                say(t({ none: 'updNone', ready: 'updReady', apk: 'updApk', offline: 'updOff' }[r] || 'updErr'));
+                if (r === 'apk' || r === 'ready') close();
+            }
             else if (href === '#remind') {
                 const on = !NxNative.reminders.on();
                 await NxNative.reminders.set(on);
