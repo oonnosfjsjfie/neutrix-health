@@ -85,6 +85,7 @@ function renderDay() {
         }
     }
 
+    let nextMarked = false;
     // Medicines changed on this day?
     const changed = scheduleVersions(schedule).some((v, i) => i > 0 && v.from === viewKey);
     if (changed) list.appendChild(el('div', 'alert-warning', t('medsChanged')));
@@ -94,11 +95,32 @@ function renderDay() {
         if (doses.length === 0) continue;
 
         const done = doses.filter(d => ticks[d.id]).length;
-        const block = el('div', 'slot-block');
+        // state for the phone app's timeline: done / missed / next / later
+        const allDone = done === doses.length;
+        const missed = !allDone && slotPassed(slot);
+        const isNext = !allDone && !missed && !isFuture && !nextMarked && slot !== 'unclear';
+        if (isNext) nextMarked = true;
+        const block = el('div', 'slot-block ' + (allDone ? 'st-done' : missed ? 'st-missed' : isNext ? 'st-next' : 'st-later'));
+        block.dataset.time = { morning: '8AM', afternoon: '1PM', evening: '6PM', night: '9PM', unclear: '?' }[slot] || '';
         const title = el('div', 'slot-title');
         title.appendChild(el('span', '', t(labelKey)));
         title.appendChild(el('span', 'slot-count', `${done} / ${doses.length}`));
         block.appendChild(title);
+        // one tap for the whole time of day (shown in the phone app)
+        if (!allDone && !isFuture && slot !== 'unclear') {
+            const ml = window.neutrixLang === 'Malayalam';
+            const take = el('button', 'slot-take' + (isNext ? ' next' : ''), ml ? 'എല്ലാം കഴിച്ചു എന്ന് അടയാളപ്പെടുത്തുക' : (doses.length - done > 1 ? `Mark all ${doses.length - done} as taken` : 'Mark as taken'));
+            take.type = 'button';
+            take.addEventListener('click', () => {
+                if (!schedule.ticks[viewKey]) schedule.ticks[viewKey] = {};
+                const now = new Date().toISOString();
+                doses.forEach(d => { if (!schedule.ticks[viewKey][d.id]) schedule.ticks[viewKey][d.id] = now; });
+                save();
+                renderAll();
+                if (window.NxFamily) NxFamily.update();
+            });
+            block.appendChild(take);
+        }
 
         doses.forEach(dose => {
             const takenAt = ticks[dose.id];

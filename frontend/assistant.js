@@ -1749,7 +1749,7 @@
             if (tries > 10) clearInterval(iv);
         }, 300);
     }
-    window.NxAssistant = { open: () => open(true), close, isOpen: () => !!state.open, toggle: () => (state.open ? close() : open(true)), say: userSays, snapshot };
+    window.NxAssistant = { open: () => open(true), openFull: () => { open(true); setExpanded(true); }, close, isOpen: () => !!state.open, toggle: () => (state.open ? close() : open(true)), say: userSays, snapshot };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
     else start();
 })();

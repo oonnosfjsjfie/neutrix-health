@@ -117,6 +117,7 @@
             sos.href = 'emergency-card.html';
             sos.setAttribute('aria-label', t('emergencycard'));
             sos.innerHTML = '<i aria-hidden="true"></i><span>SOS</span>';
+            sos.addEventListener('click', e => { e.preventDefault(); openSOS(); });
             bar.insertBefore(sos, bar.querySelector('.nx-ab-me'));
         }
         bar.querySelector('.nx-ab-back').addEventListener('click', goBack);
@@ -187,7 +188,7 @@
         else if (key === 'tracker') needIssue('tracking.html');
         else if (key === 'emma') {
             // tap Emma again to close her
-            if (window.NxAssistant) { if (NxAssistant.isOpen && NxAssistant.isOpen()) NxAssistant.close(); else NxAssistant.open(); }
+            if (window.NxAssistant) { if (NxAssistant.isOpen && NxAssistant.isOpen()) NxAssistant.close(); else if (NxAssistant.openFull) NxAssistant.openFull(); else NxAssistant.open(); }
             else openChat(false);
         }
         else if (key === 'ai') openChat(false);
@@ -217,6 +218,10 @@
     const ml = () => lang() === 'Malayalam';
     function homeHero() {
         if (!issue || !window.storeGet || !window.dosesForDay || !window.dayKey) return;
+        heroCore();
+        try { homeExtras(); } catch (e) { console.warn('[app] home', e); }
+    }
+    function heroCore() {
         const sch = storeGet('neutrixSchedule');
         const old = document.getElementById('mxHero');
         if (!sch) { if (old) old.remove(); return; }
@@ -274,6 +279,151 @@
             }
         }));
     }
+
+    // ---------- Home: "Evening, Ravi.", alert chips and the day at a glance ----------
+    function firstName() {
+        let n = '';
+        try { n = (JSON.parse(localStorage.getItem('neutrix_hospital_profile') || '{}') || {}).patientName || ''; } catch (e) {}
+        try { const p = window.NeutrixCloud && NeutrixCloud.cachedProfile && NeutrixCloud.cachedProfile(); n = n || (p && p.name) || ''; } catch (e) {}
+        return String(n).trim().split(/\s+/)[0] || '';
+    }
+    function homeExtras() {
+        const hero = document.getElementById('mxHero');
+        const anchor = document.getElementById('dashAlerts') || document.getElementById('toolTiles');
+        if (!anchor) return;
+        const h = new Date().getHours();
+        const part = ml() ? (h < 12 ? 'സുപ്രഭാതം' : h < 17 ? 'ശുഭ ഉച്ച' : 'ശുഭ സന്ധ്യ') : (h < 5 ? 'Good night' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening');
+        const name = firstName();
+        let greet = document.getElementById('mxGreet');
+        if (!greet) { greet = document.createElement('div'); greet.id = 'mxGreet'; greet.className = 'mx-greet mx-rise'; anchor.parentNode.insertBefore(greet, hero || anchor); }
+        const date = new Date().toLocaleDateString(ml() ? 'ml-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'short' });
+        greet.innerHTML = `<div class="mx-greet-k"></div><div class="mx-greet-h"></div>`;
+        greet.querySelector('.mx-greet-k').textContent = [date, issue && issue.title].filter(Boolean).join(' · ');
+        greet.querySelector('.mx-greet-h').innerHTML = name ? `${esc(part)},<br><span>${esc(name)}</span>.` : `${esc(part)}.`;
+
+        // chips: last reading + missed doses
+        const chips = [];
+        const tr = (storeGet('neutrixTracker') || []);
+        const last = tr[tr.length - 1];
+        if (last && Date.now() - new Date(last.at).getTime() < 2 * 86400000) {
+            const bp = String(last.bp || '').match(/(\d{2,3})\s*\/\s*(\d{2,3})/);
+            if (bp && (+bp[1] >= 180 || +bp[2] >= 120)) chips.push(['red', `BP ${bp[1]}/${bp[2]}`, ml() ? 'വളരെ കൂടുതൽ · വീണ്ടും നോക്കുക' : 'Very high · recheck', '#dashAlerts']);
+            else if (bp && (+bp[1] >= 140 || +bp[2] >= 90)) chips.push(['amber', `BP ${bp[1]}/${bp[2]}`, ml() ? 'കൂടുതൽ' : 'High', 'tracking.html']);
+            const sg = parseFloat(last.sugar);
+            if (sg && (sg < 70 || sg > 300)) chips.push(['red', `${ml() ? 'ഷുഗർ' : 'Sugar'} ${sg}`, sg < 70 ? (ml() ? 'കുറവ്' : 'Low · act now') : (ml() ? 'വളരെ കൂടുതൽ' : 'Very high'), '#dashAlerts']);
+        }
+        const sch = storeGet('neutrixSchedule');
+        const today = dayKey(new Date());
+        const doses = sch ? (dosesForDay(sch, today) || []).filter(d => SLOT_AT[d.slot]) : [];
+        const ticks = (sch && sch.ticks && sch.ticks[today]) || {};
+        const missed = doses.filter(d => !ticks[d.id] && h >= SLOT_AT[d.slot][0] + 3);
+        if (missed.length) chips.push(['amber', ml() ? `${missed.length} ഡോസ് വിട്ടുപോയി` : `${missed.length} missed dose${missed.length > 1 ? 's' : ''}`,
+            `${missed[0].medicine.replace(/^(tab|cap|inj|syp|syr)\.?\s+/i, '')}${missed.length > 1 ? ` +${missed.length - 1}` : ''}`, 'schedule.html']);
+        if (!chips.length && doses.length) chips.push(['ok', ml() ? 'എല്ലാം ശരി' : 'All good', ml() ? 'മുന്നറിയിപ്പുകളൊന്നുമില്ല' : 'No alerts right now', 'care.html']);
+        let row = document.getElementById('mxChips');
+        if (!row) { row = document.createElement('div'); row.id = 'mxChips'; row.className = 'mx-chips mx-rise'; }
+        row.innerHTML = chips.slice(0, 2).map(([lv, a, b, href]) => `<a class="mx-chip ${lv}" href="${href}">${esc(a)}<small>${esc(b)}</small></a>`).join('');
+        row.hidden = !chips.length;
+
+        // "Your day": each time of day with its state
+        let day = document.getElementById('mxDayWrap');
+        if (!day) { day = document.createElement('div'); day.id = 'mxDayWrap'; day.className = 'mx-rise'; }
+        const slots = Object.keys(SLOT_AT).filter(sl => doses.some(d => d.slot === sl));
+        let nextSeen = false;
+        day.innerHTML = slots.length ? `<div class="mx-day-h"><b>${ml() ? 'നിങ്ങളുടെ ദിവസം' : 'Your day'}</b><a href="schedule.html">${ml() ? 'എല്ലാം' : 'See all'}</a></div>
+            <div class="mx-day">${slots.map(sl => {
+                const ds = doses.filter(d => d.slot === sl), dn = ds.filter(d => ticks[d.id]).length;
+                const st = dn === ds.length ? 'done' : h >= SLOT_AT[sl][0] + 3 ? 'missed' : !nextSeen ? (nextSeen = true, 'next') : 'later';
+                const word = { done: ml() ? 'കഴിഞ്ഞു' : 'Done', missed: ml() ? 'വിട്ടുപോയി' : 'Missed', next: ml() ? 'അടുത്തത്' : 'Next', later: ml() ? 'പിന്നീട്' : 'Later' }[st];
+                const label = { morning: ml() ? 'രാവിലെ' : 'Morning', afternoon: ml() ? 'ഉച്ച' : 'Afternoon', evening: ml() ? 'വൈകിട്ട്' : 'Evening', night: ml() ? 'രാത്രി' : 'Night' }[sl];
+                return `<a class="mx-moment ${st}" href="schedule.html"><i>${esc(SLOT_AT[sl][ml() ? 2 : 1])}</i><b>${esc(label)}</b><small>${esc(word)} · ${dn}/${ds.length}</small></a>`;
+            }).join('')}</div>` : '';
+        // order: greeting, ring, chips, your day, then the page's own alerts and tools
+        const after = hero || greet;
+        after.parentNode.insertBefore(row, after.nextSibling);
+        row.parentNode.insertBefore(day, row.nextSibling);
+    }
+
+    // ---------- Emergency screen: hold to call 108, call family, share location, the card ----------
+    function loadOnce(src, test) { return test() ? Promise.resolve() : loadScript(src); }
+    async function openSOS() {
+        if (document.querySelector('.mx-sos')) return;
+        const M = ml();
+        let prof = {};
+        try { prof = JSON.parse(localStorage.getItem('neutrix_hospital_profile') || '{}') || {}; } catch (e) {}
+        const wrap = document.createElement('div');
+        wrap.className = 'mx-sos';
+        wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', M ? 'എമർജൻസി' : 'Emergency');
+        const carer = prof.caregiverPhone && prof.caregiverPhone !== 'Not provided' ? prof.caregiverPhone : '';
+        const carerName = String(prof.caregiverName || '').trim().split(/\s+/)[0] || (M ? 'കുടുംബം' : 'family');
+        wrap.innerHTML = `
+            <div class="mx-sos-top"><button type="button" class="mx-sos-x" aria-label="${esc(t('close'))}">${svg('back')}</button><h2>${M ? 'എമർജൻസി' : 'Emergency'}</h2></div>
+            <p class="mx-sos-tip">${M ? '108 വിളിക്കാൻ ബട്ടൺ 2 സെക്കൻഡ് അമർത്തിപ്പിടിക്കുക.' : 'Hold the button for 2 seconds to call 108 (free ambulance).'}</p>
+            <div class="mx-sos-stage"><i></i><i></i>
+                <button type="button" class="mx-sos-btn" aria-label="${M ? '108 വിളിക്കാൻ അമർത്തിപ്പിടിക്കുക' : 'Hold to call 108'}"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="93"/></svg>
+                    <b>108</b><small>${M ? 'അമർത്തിപ്പിടിക്കുക' : 'HOLD TO CALL'}</small></button></div>
+            <div class="mx-sos-row">
+                ${carer ? `<a href="tel:${esc(carer.replace(/[^+\d]/g, ''))}">📞 ${M ? `${esc(carerName)}-നെ വിളിക്കുക` : `Call ${esc(carerName)}`}</a>` : `<a href="profile.html">👤 ${M ? 'കുടുംബ നമ്പർ ചേർക്കുക' : 'Add family number'}</a>`}
+                <button type="button" class="mx-sos-loc">📍 ${M ? 'ലൊക്കേഷൻ അയയ്ക്കുക' : 'Share location'}</button>
+                <a class="wide" href="tel:112">🆘 ${M ? '112 വിളിക്കുക (എമർജൻസി)' : 'Call 112 (all emergencies)'}</a>
+            </div>
+            <p class="mx-sos-msg" aria-live="polite"></p>
+            <a class="mx-sos-card" href="emergency-card.html"><div class="mx-sos-card-k"><span>${M ? 'എമർജൻസി കാർഡ് · ഡോക്ടറെ കാണിക്കുക' : 'EMERGENCY CARD · SHOW DOCTOR'}</span><span aria-hidden="true">▦ ›</span></div>
+                <div class="mx-sos-card-n"></div><div class="mx-sos-tags"></div></a>`;
+        document.body.appendChild(wrap);
+        buzz('heavy');
+        const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey); window.NxAppUI.closeSOS = null; };
+        const onKey = e => { if (e.key === 'Escape') close(); };
+        document.addEventListener('keydown', onKey);
+        window.NxAppUI.closeSOS = () => { close(); return true; };
+        wrap.querySelector('.mx-sos-x').onclick = close;
+        const msg = wrap.querySelector('.mx-sos-msg');
+
+        // hold for 2 seconds; letting go early cancels (no pocket calls)
+        const btn = wrap.querySelector('.mx-sos-btn');
+        let timer = 0;
+        const start = e => { e.preventDefault(); btn.classList.add('holding'); buzz('light'); msg.textContent = M ? 'പിടിച്ചുകൊള്ളൂ…' : 'Keep holding…';
+            timer = setTimeout(() => { btn.classList.remove('holding'); buzz('heavy'); msg.textContent = M ? '108 വിളിക്കുന്നു…' : 'Calling 108…'; location.href = 'tel:108'; }, 2000); };
+        const stop = () => { if (!timer) return; clearTimeout(timer); timer = 0; if (btn.classList.contains('holding')) { btn.classList.remove('holding'); msg.textContent = M ? '2 സെക്കൻഡ് അമർത്തിപ്പിടിക്കുക.' : 'Hold for the full 2 seconds.'; } };
+        btn.addEventListener('pointerdown', start);
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, stop));
+        btn.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !timer) start(e); });
+        btn.addEventListener('keyup', stop);
+        btn.addEventListener('contextmenu', e => e.preventDefault());
+
+        // share location by the phone's share sheet (WhatsApp, SMS…)
+        wrap.querySelector('.mx-sos-loc').onclick = () => {
+            msg.textContent = M ? 'ലൊക്കേഷൻ കണ്ടെത്തുന്നു…' : 'Finding your location…';
+            if (!navigator.geolocation) { msg.textContent = M ? 'ലൊക്കേഷൻ ലഭ്യമല്ല.' : 'Location is not available.'; return; }
+            navigator.geolocation.getCurrentPosition(async pos => {
+                const url = `https://maps.google.com/?q=${pos.coords.latitude.toFixed(5)},${pos.coords.longitude.toFixed(5)}`;
+                const text = `${M ? 'എനിക്ക് സഹായം വേണം. എന്റെ സ്ഥലം' : 'I need help. My location'}: ${url}`;
+                const Sh = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Share;
+                try {
+                    if (Sh) await Sh.share({ title: 'SOS', text, dialogTitle: M ? 'ലൊക്കേഷൻ അയയ്ക്കുക' : 'Send my location' });
+                    else if (navigator.share) await navigator.share({ title: 'SOS', text });
+                    else location.href = 'https://wa.me/?text=' + encodeURIComponent(text);
+                    msg.textContent = '';
+                } catch (e) { msg.textContent = ''; }
+            }, () => { msg.textContent = M ? 'ലൊക്കേഷൻ ഓഫാണ്. ഫോൺ Settings-ൽ ഓൺ ചെയ്യുക.' : 'Location is off. Turn it on in phone Settings.'; }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+        };
+
+        // the card: name, age, blood group and the alerts doctors need
+        const card = wrap.querySelector('.mx-sos-card');
+        card.querySelector('.mx-sos-card-n').textContent = [prof.patientName || firstName() || 'Neutrix', prof.age, prof.bloodGroup].filter(Boolean).join(' · ');
+        try {
+            await loadOnce('history.js?v=20261126a', () => window.NxHist);
+            await loadOnce('nx-care.js?v=20261127c', () => window.NxCare);
+            await loadOnce('doctor-card.js?v=20261128b', () => window.NxEmergency);
+            const d = (await NxEmergency.build()).data || {};
+            const W = { bleed: M ? 'രക്തം നേർപ്പിക്കുന്ന മരുന്ന്' : 'On blood thinners', sugar: M ? 'ഷുഗർ കുറയാം' : 'Low sugar risk', device: '' };
+            const tags = (d.w || []).map(([k, v]) => k === 'device' ? `${M ? 'ഇംപ്ലാന്റ്' : 'Has'} ${v}` : W[k]).filter(Boolean);
+            if (d.al && d.al !== 'Not recorded') tags.push(`y|${M ? 'അലർജി' : 'Allergy'}: ${d.al}`);
+            card.querySelector('.mx-sos-tags').innerHTML = tags.map(x => x.startsWith('y|') ? `<span class="y">${esc(x.slice(2))}</span>` : `<span>${esc(x)}</span>`).join('');
+            if (d.a || d.bg) card.querySelector('.mx-sos-card-n').textContent = [d.n || prof.patientName, d.a, d.bg].filter(Boolean).join(' · ');
+        } catch (e) {}
+    }
+    window.NxAppUI.sos = openSOS;
     document.addEventListener('visibilitychange', () => { if (!document.hidden && page === 'dashboard') homeHero(); });
 
     // ---------- Feel: a small buzz on important taps ----------
@@ -755,9 +905,120 @@
     .mx-perm-note { font-size: 12.5px; color: var(--text-muted); margin: 6px 4px 12px; min-height: 1em; }
     .mx-perm-go { width: 100%; height: 52px; border-radius: 999px; border: 0; background: var(--mx-saffron); color: var(--mx-on-saffron); font: 800 16px Inter, system-ui, sans-serif; }
 
+
+    /* ---------- Home: greeting, alert chips, "Your day" ---------- */
+    html.nx-app-ui .dash-hero { display: none !important; }
+    html.nx-app-ui .ehr-card:has(> #dashAlerts) { background: transparent !important; border: 0 !important; padding: 4px 0 0 !important; }
+    .mx-greet { margin: 4px 4px 14px; }
+    .mx-greet-k { font-size: 13px; color: var(--text-muted); letter-spacing: .02em; }
+    .mx-greet-h { font: 800 34px/1.02 var(--mx-font); letter-spacing: -.02em; margin-top: 6px; }
+    .mx-greet-h span { color: var(--mx-mint); }
+    .mx-chips { display: flex; gap: 8px; margin: 0 0 16px; }
+    .mx-chip { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 16px; text-decoration: none; font-size: 13px; font-weight: 700; line-height: 1.3; min-height: 44px; box-sizing: border-box; }
+    .mx-chip small { display: block; font-weight: 500; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mx-chip.red { background: color-mix(in srgb, var(--mx-coral) 13%, transparent); border: 1px solid color-mix(in srgb, var(--mx-coral) 50%, transparent); color: var(--mx-coral) !important; }
+    .mx-chip.amber { background: color-mix(in srgb, var(--mx-saffron) 13%, transparent); border: 1px solid color-mix(in srgb, var(--mx-saffron) 55%, transparent); color: var(--mx-saffron-ink) !important; }
+    .mx-chip.ok { background: color-mix(in srgb, var(--mx-mint) 12%, transparent); border: 1px solid color-mix(in srgb, var(--mx-mint) 45%, transparent); color: var(--mx-mint) !important; }
+    .mx-day-h { display: flex; justify-content: space-between; align-items: baseline; margin: 2px 4px 10px; }
+    .mx-day-h b { font: 700 19px var(--mx-font); } .mx-day-h a { font-size: 13px; color: var(--mx-mint); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+    .mx-day { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; margin: -6px -12px 16px; padding: 0 12px 2px; scroll-snap-type: x mandatory; }
+    .mx-day::-webkit-scrollbar { display: none; }
+    .mx-moment { flex: none; width: 104px; scroll-snap-align: start; padding: 12px; border-radius: 18px; background: var(--card-bg); border: 1px solid var(--border-color); text-decoration: none; color: var(--text-primary) !important; }
+    .mx-moment i { font-style: normal; font-size: 12px; color: var(--text-muted); } .mx-moment b { display: block; font-size: 14px; margin-top: 4px; }
+    .mx-moment small { display: block; font-size: 12px; margin-top: 4px; color: var(--text-muted); }
+    .mx-moment.done small { color: var(--mx-mint); } .mx-moment.missed small { color: var(--mx-coral); }
+    .mx-moment.next { border-color: var(--mx-saffron); background: color-mix(in srgb, var(--mx-saffron) 9%, var(--card-bg)); } .mx-moment.next small, .mx-moment.next i { color: var(--mx-saffron-ink); }
+
+    /* ---------- Medicines: a timeline for the day ---------- */
+    html.nx-app-ui .progress-bar-fill { background: linear-gradient(90deg, var(--mx-mint), var(--mx-saffron)) !important; border-radius: 6px; }
+    html.nx-app-ui #slotList { position: relative; }
+    html.nx-app-ui .slot-block { position: relative; margin: 14px 0 0 !important; padding: 0 0 4px 60px; }
+    html.nx-app-ui .slot-block::after { content: ''; position: absolute; left: 23px; top: 50px; bottom: -14px; width: 2px; background: var(--border-color); }
+    html.nx-app-ui .slot-block.st-done::after { background: var(--mx-mint); }
+    html.nx-app-ui .slot-block:last-of-type::after { display: none; }
+    html.nx-app-ui .slot-block::before { content: attr(data-time); position: absolute; left: 0; top: 0; width: 48px; height: 48px; border-radius: 50%; box-sizing: border-box;
+        display: grid; place-items: center; font: 800 11.5px Inter, system-ui, sans-serif; background: var(--card-bg); border: 2px solid var(--border-color); color: var(--text-muted); z-index: 1; }
+    html.nx-app-ui .slot-block.st-done::before { content: '✓'; font-size: 20px; background: var(--mx-mint); border-color: var(--mx-mint); color: #052a23; animation: mxPop .45s cubic-bezier(.3, 1.6, .4, 1) both; }
+    html.nx-app-ui .slot-block.st-missed::before { content: '!'; font-size: 20px; border-color: var(--mx-saffron); color: var(--mx-saffron-ink); background: color-mix(in srgb, var(--mx-saffron) 14%, var(--card-bg)); }
+    html.nx-app-ui .slot-block.st-next::before { border-color: var(--mx-saffron); color: var(--mx-saffron-ink); animation: mxGlow 2s ease-in-out infinite; }
+    @keyframes mxGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 181, 71, .5); } 50% { box-shadow: 0 0 0 9px rgba(255, 181, 71, 0); } }
+    html.nx-app-ui .slot-title { min-height: 48px; display: flex; align-items: center; justify-content: space-between; margin: 0 0 6px !important; font-family: var(--mx-font); }
+    html.nx-app-ui .slot-block.st-next .slot-title > span:first-child::after { content: ' · NEXT'; color: var(--mx-saffron-ink); font: 800 11px Inter, sans-serif; letter-spacing: .1em; }
+    html.nx-app-ui .slot-block.st-done .slot-count { color: var(--mx-mint); }
+    html.nx-app-ui .slot-block.st-missed .slot-count { color: var(--mx-saffron-ink); }
+    html.nx-app-ui .dose-row { border-radius: 18px !important; border: 1px solid var(--border-color) !important; border-left-width: 1px !important; background: var(--card-bg) !important; margin-bottom: 8px; }
+    html.nx-app-ui .slot-block.st-next .dose-row { border-color: color-mix(in srgb, var(--mx-saffron) 60%, transparent) !important; }
+    html.nx-app-ui .dose-row.taken { background: color-mix(in srgb, var(--mx-mint) 8%, var(--card-bg)) !important; }
+    html.nx-app-ui .slot-take { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin: 2px 0 6px; border-radius: 999px;
+        border: 1.5px solid var(--mx-mint); background: transparent; color: var(--mx-mint); font: 800 14.5px Inter, system-ui, sans-serif; cursor: pointer; }
+    html.nx-app-ui .slot-take.next { background: var(--mx-saffron); border-color: var(--mx-saffron); color: var(--mx-on-saffron); min-height: 52px; font-size: 15.5px; }
+    html.nx-app-ui .slot-block.st-missed .slot-take { border-color: var(--mx-saffron); color: var(--mx-saffron-ink); }
+
+    /* ---------- Emma: full screen with a big breathing orb ---------- */
+    html.nx-app-ui.nx-app-ui #nxa-dock:not(.collapsed) { inset: 0 !important; width: auto !important; max-height: none !important; height: 100% !important; border-radius: 0 !important; border: 0 !important;
+        padding: var(--nx-top) 0 calc(10px + var(--nx-bottom)) !important; box-shadow: none !important; z-index: 2147483200 !important;
+        background: radial-gradient(120% 55% at 50% 22%, color-mix(in srgb, var(--mx-mint) 20%, var(--bg-workspace)), var(--bg-workspace) 62%) !important; animation: mxRise .35s cubic-bezier(.2, .8, .2, 1); }
+    html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-handle { top: calc(14px + var(--nx-top)); left: 16px; transform: none; min-width: 44px; height: 44px; border-radius: 50%; padding: 0; box-shadow: none; background: var(--card-bg); border-color: var(--border-color); }
+    html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-head { flex-direction: column; justify-content: center; gap: 0; padding: 74px 16px 6px; border: 0; text-align: center; position: relative; }
+    html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-close { position: absolute; top: 14px; right: 16px; width: 44px; height: 44px; background: var(--card-bg); border: 1px solid var(--border-color); }
+    html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-orb { width: min(150px, 34vw); height: min(150px, 34vw); margin-bottom: 18px; border-radius: 50% !important;
+        background: radial-gradient(circle at 34% 28%, #d4fff5, #4fe0c1 38%, #138a76 70%, #0a4b44) !important; box-shadow: 0 0 80px rgba(79, 224, 193, .45), inset -16px -24px 50px rgba(4, 40, 36, .55) !important;
+        animation: mxOrbBreathe 3.2s ease-in-out infinite !important; }
+    html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-orb::after { display: none; }
+    html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-orb::before { content: ''; position: absolute; inset: -14px; border-radius: 50%; border: 2px solid rgba(79, 224, 193, .45); animation: mxHalo 2.4s ease-out infinite; }
+    html.nx-app-ui #nxa-dock:not(.collapsed)[data-mode="listening"] .nxa-orb { animation: mxOrbBreathe 1s ease-in-out infinite !important; }
+    html.nx-app-ui #nxa-dock:not(.collapsed)[data-mode="listening"] .nxa-orb::before { border-color: rgba(255, 181, 71, .7); animation-duration: 1.1s; }
+    html.nx-app-ui #nxa-dock:not(.collapsed)[data-mode="thinking"] .nxa-orb, html.nx-app-ui #nxa-dock:not(.collapsed)[data-mode="working"] .nxa-orb { animation: mxOrbThink 1.4s ease-in-out infinite !important; }
+    html.nx-app-ui #nxa-dock:not(.collapsed)[data-mode="speaking"] .nxa-orb { animation: mxOrbBreathe .6s ease-in-out infinite !important; }
+    @keyframes mxOrbBreathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+    @keyframes mxOrbThink { 0%, 100% { transform: scale(.96) rotate(0); filter: hue-rotate(0); } 50% { transform: scale(1.03) rotate(8deg); filter: hue-rotate(25deg); } }
+    html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-title { font: 800 20px var(--mx-font); }
+    html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-status { margin-top: 4px; font: 800 11.5px Inter, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--mx-mint); }
+    html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-log { padding: 10px 16px; gap: 10px; }
+    html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-msg { font-size: 15.5px; padding: 11px 14px; border-radius: 20px; max-width: 86%; }
+    html.nx-app-ui #nxa-dock .nxa-msg.me { background: var(--pill-bg) !important; color: var(--text-primary) !important; border-bottom-right-radius: 6px; }
+    html.nx-app-ui #nxa-dock .nxa-msg.ai { background: color-mix(in srgb, var(--mx-mint) 12%, transparent) !important; border: 1px solid color-mix(in srgb, var(--mx-mint) 35%, transparent); border-bottom-left-radius: 6px; }
+    html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-chips { padding: 4px 16px 8px; gap: 8px; }
+    html.nx-app-ui #nxa-dock .nxa-chip { min-height: 36px; padding: 0 14px; border-radius: 18px; background: var(--card-bg); }
+    html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-opts { padding: 0 16px 8px; }
+    html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-bar { border: 0; padding: 6px 16px; gap: 10px; }
+    html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-input { min-height: 54px; border-radius: 28px !important; padding: 0 18px; background: var(--card-bg); }
+    html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-mic { width: 62px; height: 62px; background: radial-gradient(circle at 35% 30%, #ffe2b3, #ffb547 50%, #c77700) !important; color: #2a1800 !important; box-shadow: 0 10px 30px rgba(255, 181, 71, .4); }
+    html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-mic svg { width: 24px; height: 24px; }
+
+    /* ---------- Emergency: hold to call 108 ---------- */
+    .mx-sos { position: fixed; inset: 0; z-index: 2147483300; overflow-y: auto; box-sizing: border-box; padding: calc(12px + var(--nx-top)) 16px calc(20px + var(--nx-bottom));
+        background: radial-gradient(120% 55% at 50% 34%, #3a0f12, #12080a 55%, #071417); color: #fff2f0; font-family: Inter, system-ui, sans-serif; animation: mxRise .3s cubic-bezier(.2, .8, .2, 1); }
+    .mx-sos-top { display: flex; align-items: center; gap: 10px; }
+    .mx-sos-x { width: 44px; height: 44px; border-radius: 50%; border: 1px solid #4a1f24; background: #1e0d10; color: #fff2f0; display: grid; place-items: center; cursor: pointer; }
+    .mx-sos-x svg { width: 22px; height: 22px; }
+    .mx-sos h2 { margin: 0; font: 800 24px var(--mx-font); }
+    .mx-sos-tip { text-align: center; margin: 14px 18px 0; color: #ffb3ac; font-size: 14.5px; line-height: 1.45; }
+    .mx-sos-stage { position: relative; height: 290px; display: grid; place-items: center; }
+    .mx-sos-stage i { position: absolute; width: 196px; height: 196px; border-radius: 50%; background: rgba(255, 93, 93, .3); animation: mxSosPulse 2s ease-out infinite; }
+    .mx-sos-stage i + i { animation-delay: 1s; }
+    @keyframes mxSosPulse { from { transform: scale(.85); opacity: .7; } to { transform: scale(1.5); opacity: 0; } }
+    .mx-sos-btn { position: relative; width: 196px; height: 196px; border-radius: 50%; border: 0; padding: 0; color: #fff; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;
+        background: radial-gradient(circle at 35% 30%, #ff9a8f, #ff5d5d 45%, #c1272d); box-shadow: 0 20px 60px rgba(255, 93, 93, .55); transition: transform .15s; }
+    .mx-sos-btn.holding { transform: scale(.95); }
+    .mx-sos-btn svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
+    .mx-sos-btn circle { stroke: #fff; stroke-width: 6; fill: none; stroke-linecap: round; stroke-dasharray: 584; stroke-dashoffset: 584; opacity: 0; }
+    .mx-sos-btn.holding circle { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset 2s linear; }
+    .mx-sos-btn b { display: block; font: 800 46px/1 var(--mx-font); } .mx-sos-btn small { display: block; margin-top: 6px; font: 800 12.5px Inter, sans-serif; letter-spacing: .12em; }
+    .mx-sos-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .mx-sos-row a, .mx-sos-row button { min-height: 56px; border-radius: 20px; background: #1e0d10; border: 1px solid #4a1f24; color: #fff2f0; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px;
+        font: 700 14.5px Inter, sans-serif; padding: 0 10px; cursor: pointer; text-align: center; }
+    .mx-sos-row .wide { grid-column: 1 / -1; min-height: 48px; color: #ffb3ac; font-weight: 600; }
+    .mx-sos-card { margin-top: 14px; border-radius: 24px; padding: 16px; background: #fff2f0; color: #2a0b0d; text-decoration: none; display: block; }
+    .mx-sos-card-k { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .12em; color: #c1272d; }
+    .mx-sos-card-n { margin-top: 4px; font: 800 20px var(--mx-font); }
+    .mx-sos-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .mx-sos-tags span { padding: 6px 10px; border-radius: 12px; background: #ffd9d4; font-size: 12.5px; font-weight: 700; } .mx-sos-tags span.y { background: #ffe7c2; }
+    .mx-sos-msg { text-align: center; color: #ffb3ac; font-size: 13px; min-height: 1.2em; margin: 8px 0 0; }
     @media (prefers-reduced-motion: reduce) {
         .mx-intro { display: none !important; }
-        .mx-ripple, html.nx-app-ui input[type=checkbox]:checked, html.nx-app-ui .nxn-toast, html.nx-app-ui .nxn-bell.has svg, .mx-perm-btn.ok { animation: none !important; }
+        .mx-ripple, html.nx-app-ui input[type=checkbox]:checked, html.nx-app-ui .nxn-toast, html.nx-app-ui .nxn-bell.has svg, .mx-perm-btn.ok,
+        .mx-sos-stage i, .mx-sos, html.nx-app-ui .slot-block::before, html.nx-app-ui #nxa-dock .nxa-orb, html.nx-app-ui #nxa-dock .nxa-orb::before, html.nx-app-ui #nxa-dock { animation: none !important; }
     }
     @media (prefers-reduced-motion: reduce) {
         html.nx-app-ui body.nx-app-ready .ehr-workspace > *, html.nx-app-ui body.nx-app-ready .mx-rise, .nx-tab-emma, .nx-ab-sos i, .mx-ecg path, .nx-load::after { animation: none !important; }

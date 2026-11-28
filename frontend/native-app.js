@@ -104,6 +104,7 @@
     function closeTopPopup() {
         if (window.NxCloseUpdate && NxCloseUpdate()) return true;
         if (window.NxAppUI && NxAppUI.closeSheet && NxAppUI.closeSheet()) return true;
+        if (window.NxAppUI && NxAppUI.closeSOS && NxAppUI.closeSOS()) return true;
         if (window.NxAssistant && NxAssistant.isOpen && NxAssistant.isOpen()) { NxAssistant.close(); return true; }
         const np = document.querySelector('.nxn-panel.open');
         if (np) { const x = np.querySelector('[data-close], .nxn-x, button[aria-label]'); if (x) x.click(); else np.classList.remove('open'); return true; }
