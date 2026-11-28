@@ -1,6 +1,7 @@
 # Builds the Neutrix Android app (APK) and publishes it as a download on GitHub.
-# The app (Capacitor, folder app/) shows the live Neutrix website in its own app window and keeps a copy
-# on the phone for offline use, so website changes reach the app without a new build.
+# The app (Capacitor, folder app/) carries the website's pages inside the APK, so they open instantly and work offline.
+# Website changes still reach the app without a new APK: web.yml publishes them as a "web-latest" zip that the app
+# downloads and switches to (live update).
 # Runs when anything in app/ changes, or by hand: Actions -> Build Android app -> Run workflow.
 name: Build Android app
 
@@ -8,6 +9,7 @@ on:
   push:
     branches: [main]
     paths: ["app/**", ".github/workflows/android.yml"]
+  # a new APK is only needed for app changes; website changes go out as live updates (web.yml)
   workflow_dispatch:
 
 permissions:
@@ -21,6 +23,8 @@ jobs:
         working-directory: app
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -62,6 +66,13 @@ jobs:
           else
             echo "::warning::No NEUTRIX_KEYSTORE_BASE64 secret: building with a temporary key."
           fi
+
+      - name: Put the website's pages inside the app
+        run: |
+          SHA=$(git log -1 --format=%h -- ../frontend)
+          rm -rf www && mkdir -p www && cp -r ../frontend/. www/
+          printf '{"sha":"%s"}' "$SHA" > www/nx-build.json
+          echo "Bundled website build $SHA ($(du -sh www | cut -f1))"
 
       - name: Make the Android project
         env:
@@ -106,7 +117,7 @@ jobs:
           gh release delete android-latest --yes --cleanup-tag || true
           gh release create android-latest out/NeutrixHealth.apk \
             --title "Neutrix Health Android app (latest)" \
-            --notes "Install on Android: delete the old Neutrix app first, then download NeutrixHealth.apk, open it, and allow 'Install unknown apps' if asked. Works offline after the first launch, and syncs with the website both ways. Built from ${GITHUB_SHA::7}.
+            --notes "Install on Android: download NeutrixHealth.apk, open it, and allow 'Install unknown apps' if asked. Updates install over the old app (same signing key), so your data stays. Works fully offline, and syncs with the website both ways. Built from ${GITHUB_SHA::7}.
 
           versionCode: ${VC}
           versionName: ${VN}" \

@@ -30,6 +30,8 @@ const perms = [
     // Medicine reminders (Android 13+ asks before showing notifications)
     '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
     '<uses-permission android:name="android.permission.VIBRATE" />',
+    // one-tap "Update": the app downloads the new APK and opens Android's installer
+    '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />',
     '<queries><intent><action android:name="android.speech.RecognitionService" /></intent><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>'
 ];
 perms.forEach(p => { if (!manifest.includes(p)) manifest = manifest.replace('</manifest>', `    ${p}\n</manifest>`); });

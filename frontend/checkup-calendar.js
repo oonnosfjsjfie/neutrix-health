@@ -41,7 +41,7 @@
     }
     function pageLink() {
         const issue = window.neutrixActiveIssue;
-        return `${location.origin}${location.pathname.replace(/[^/]*$/, '')}checkups.html${issue ? '?issue=' + encodeURIComponent(issue.id) : ''}`;
+        return `${window.NX_PUBLIC_BASE || location.origin + location.pathname.replace(/[^/]*$/, '')}checkups.html${issue ? '?issue=' + encodeURIComponent(issue.id) : ''}`;
     }
     const nextDay = k => dayKeyShift(k, 1);
     const flat = k => k.replace(/-/g, '');

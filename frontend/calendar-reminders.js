@@ -52,7 +52,7 @@
     }
     function tickLink() {
         const issue = window.neutrixActiveIssue;
-        return `${location.origin}${location.pathname.replace(/[^/]*$/, '')}schedule.html${issue ? '?issue=' + encodeURIComponent(issue.id) : ''}`;
+        return `${window.NX_PUBLIC_BASE || location.origin + location.pathname.replace(/[^/]*$/, '')}schedule.html${issue ? '?issue=' + encodeURIComponent(issue.id) : ''}`;
     }
     // Medicines for each time of day (today's version of the schedule), and when the last one ends
     function plan() {

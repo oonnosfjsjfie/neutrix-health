@@ -1,0 +1,40 @@
+# Live updates for the Android app: when the website (frontend/) changes, zip it and publish it as the
+# "web-latest" release. The app (native-app.js) sees the new webBuild, downloads web.zip and switches to it.
+name: Publish app live update
+
+on:
+  push:
+    branches: [main]
+    paths: ["frontend/**", ".github/workflows/web.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Zip the website pages
+        run: |
+          SHA=$(git log -1 --format=%h -- frontend)
+          echo "SHA=$SHA" >> "$GITHUB_ENV"
+          printf '{"sha":"%s"}' "$SHA" > frontend/nx-build.json
+          cd frontend && zip -qr ../web.zip . && cd ..
+          ls -la web.zip
+
+      - name: Publish (Releases -> web-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete web-latest --yes --cleanup-tag || true
+          gh release create web-latest web.zip \
+            --title "Neutrix app live update (latest)" \
+            --notes "Website pages for the Neutrix Android app, downloaded by the app itself. Built from ${GITHUB_SHA::7}.
+
+          webBuild: ${SHA}" \
+            --latest=false

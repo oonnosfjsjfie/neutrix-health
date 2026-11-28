@@ -31,7 +31,14 @@
         return token;
     }
 
-    window.NxNative = { isApp, googleIdToken };
+    // Bundled app: the pages come from inside the APK (https://localhost), not from the website.
+    // Server calls and links people share must still point to the real website.
+    const PUBLIC = 'https://neutrix-health.onrender.com';
+    const bundled = isApp && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !location.port;
+    window.NX_BUNDLED = bundled;
+    if (bundled) window.NX_PUBLIC_BASE = PUBLIC + '/';
+
+    window.NxNative = { isApp, bundled, googleIdToken };
     if (!isApp) return;
 
     document.documentElement.classList.add('nx-app');
@@ -135,13 +142,15 @@
     // this app's own build number, the user is asked to update: the button opens the download page
     // (get-app.html) in the phone's browser, which tells them to delete the old app and install the new one.
     const RELEASE_API = 'https://api.github.com/repos/oonnosfjsjfie/neutrix-health/releases/tags/android-latest';
-    const GET_APP_URL = location.origin + '/get-app.html';
+    const GET_APP_URL = PUBLIC + '/get-app.html';
     const SNOOZE_KEY = 'nxUpdateSnooze';
-    let checking = false, lastCheck = 0;
+    let checking = false;
+    const lastCheckAt = () => +sessionStorage.getItem('nxApkCheck') || 0;
     async function checkForUpdate() {
         if (checking || !navigator.onLine || !P.App || !P.App.getInfo) return;
-        if (Date.now() - lastCheck < 30 * 60 * 1000) return;          // at most every 30 minutes
-        checking = true; lastCheck = Date.now();
+        if (Date.now() - lastCheckAt() < 30 * 60 * 1000) return;          // at most every 30 minutes
+        checking = true;
+        try { sessionStorage.setItem('nxApkCheck', String(Date.now())); } catch (e) {}
         try {
             const info = await P.App.getInfo();
             const mine = parseInt(info && info.build, 10);
@@ -153,51 +162,119 @@
             let snooze = {};
             try { snooze = JSON.parse(sessionStorage.getItem(SNOOZE_KEY) || '{}'); } catch (e) {}
             if (snooze.v === latest) return;                           // "Later" pressed for this version
-            showUpdate(latest, nameMatch ? nameMatch[1] : '');
+            const apk = (rel.assets || []).find(a => /\.apk$/i.test(a.name));
+            showUpdate(latest, nameMatch ? nameMatch[1] : '', apk && apk.browser_download_url);
         } catch (e) {
             console.warn('[app] update check', e);
         } finally {
             checking = false;
         }
     }
-    function showUpdate(latest, name) {
+    function showUpdate(latest, name, apkUrl) {
         if (document.getElementById('nx-update')) return;
         const style = document.createElement('style');
         style.textContent = `
-            #nx-update { position: fixed; inset: 0; z-index: 2147483000; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; justify-content: center; }
-            #nx-update .box { background: #141414; color: #f5f5f5; width: 100%; max-width: 480px; border-radius: 22px 22px 0 0; padding: 22px 20px calc(20px + env(safe-area-inset-bottom));
-                              font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; box-shadow: 0 -10px 40px rgba(0,0,0,.5); animation: nxUp .25s ease-out; }
+            #nx-update { position: fixed; inset: 0; z-index: 2147483000; background: rgba(2,10,12,.6); display: flex; align-items: flex-end; justify-content: center; }
+            #nx-update .box { background: #0d2026; color: #eaf6f4; width: 100%; max-width: 480px; border-radius: 26px 26px 0 0; padding: 22px 20px calc(20px + env(safe-area-inset-bottom));
+                              font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; box-shadow: 0 -10px 40px rgba(0,0,0,.5); border-top: 1px solid #1d3d47; animation: nxUp .3s cubic-bezier(.2,.8,.2,1); }
             @keyframes nxUp { from { transform: translateY(100%); } to { transform: none; } }
-            #nx-update h3 { margin: 0 0 6px; font-size: 19px; }
-            #nx-update p { margin: 0 0 12px; color: #b5b5b5; font-size: 14.5px; line-height: 1.45; }
-            #nx-update .warn { background: #2a1a06; border: 1px solid #b45309; color: #fcd34d; border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.4; margin-bottom: 16px; }
+            #nx-update h3 { margin: 0 0 6px; font: 800 21px 'Bricolage Grotesque', Inter, sans-serif; }
+            #nx-update p { margin: 0 0 16px; color: #8fb3b0; font-size: 14.5px; line-height: 1.45; }
+            #nx-update .bar { height: 8px; border-radius: 4px; background: #12303a; overflow: hidden; margin: 0 0 16px; display: none; }
+            #nx-update .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #4fe0c1, #ffb547); transition: width .2s; }
+            #nx-update.busy .bar { display: block; }
             #nx-update .row { display: flex; gap: 10px; }
-            #nx-update button { flex: 1; padding: 13px; border-radius: 26px; font-size: 15.5px; font-weight: 700; border: 1px solid #333; background: transparent; color: #ddd; }
-            #nx-update button.go { background: #fff; color: #000; border-color: #fff; }`;
+            #nx-update button { flex: 1; min-height: 50px; border-radius: 26px; font-size: 15.5px; font-weight: 800; border: 1px solid #1d3d47; background: transparent; color: #eaf6f4; }
+            #nx-update button.go { background: #ffb547; color: #2a1800; border-color: #ffb547; }
+            #nx-update button:disabled { opacity: .6; }`;
         const wrap = document.createElement('div');
         wrap.id = 'nx-update';
         wrap.innerHTML = `<div class="box" role="dialog" aria-labelledby="nx-up-t">
             <h3 id="nx-up-t">Update available${name ? ' · v' + name : ''}</h3>
-            <p>A new version of the Neutrix app is ready with the latest changes.<br>പുതിയ അപ്ഡേറ്റ് ലഭ്യമാണ്.</p>
-            <div class="warn">⚠️ <b>Delete the current (old) Neutrix app first</b>, then install the new one. Your data is safe in your account and comes back when you sign in.</div>
-            <div class="row"><button type="button" data-later>Later</button><button type="button" class="go" data-go>Update app</button></div>
+            <p class="msg">A new version of the Neutrix app is ready. Tap Update, then Install. Your data stays.<br>പുതിയ അപ്ഡേറ്റ് ലഭ്യമാണ്.</p>
+            <div class="bar"><i></i></div>
+            <div class="row"><button type="button" data-later>Later</button><button type="button" class="go" data-go>Update</button></div>
         </div>`;
         document.head.appendChild(style);
         document.body.appendChild(wrap);
         const close = () => { wrap.remove(); style.remove(); };
+        const msg = wrap.querySelector('.msg'), fill = wrap.querySelector('.bar i'), go = wrap.querySelector('[data-go]');
         wrap.querySelector('[data-later]').onclick = () => {
             try { sessionStorage.setItem(SNOOZE_KEY, JSON.stringify({ v: latest })); } catch (e) {}
             close();
         };
-        wrap.querySelector('[data-go]').onclick = () => {
-            if (P.Browser) P.Browser.open({ url: GET_APP_URL }); else location.href = GET_APP_URL;
+        const openPage = () => { if (P.Browser) P.Browser.open({ url: GET_APP_URL }); else location.href = GET_APP_URL; };
+        go.onclick = async () => {
+            // One tap: the app downloads the new version itself and opens Android's Install screen
+            if (!apkUrl || !P.Filesystem || !P.Filesystem.downloadFile || !P.FileOpener) { openPage(); return; }
+            go.disabled = true; wrap.classList.add('busy');
+            msg.textContent = 'Downloading the update…';
+            let sub = null;
+            try {
+                if (P.Filesystem.addListener) sub = await P.Filesystem.addListener('progress', e => { if (e && e.contentLength) fill.style.width = Math.round(100 * e.bytes / e.contentLength) + '%'; });
+                const r = await P.Filesystem.downloadFile({ url: apkUrl, path: 'NeutrixHealth-update.apk', directory: 'CACHE', progress: true });
+                fill.style.width = '100%';
+                const uri = r.path && !/^file:|^content:/.test(r.path) ? 'file://' + r.path : r.path;
+                msg.textContent = 'Tap Install on the next screen. If Android asks, allow Neutrix to install updates.';
+                await P.FileOpener.open({ filePath: uri, contentType: 'application/vnd.android.package-archive', openWithDefault: true });
+                go.disabled = false; go.textContent = 'Open installer again';
+            } catch (e) {
+                console.warn('[app] apk update', e);
+                msg.textContent = 'Could not download here. Opening the download page instead…';
+                setTimeout(openPage, 800);
+                go.disabled = false;
+            } finally {
+                if (sub && sub.remove) sub.remove();
+            }
         };
         window.NxCloseUpdate = () => { if (document.getElementById('nx-update')) { wrap.querySelector('[data-later]').click(); return true; } return false; };
     }
+
+    // ---------- Live updates for the bundled app ----------
+    // Pages are inside the APK, so they open instantly and work offline. When the website changes, GitHub publishes
+    // a "web-latest" zip; the app downloads it quietly and switches to it the next time it opens (or now, if you tap Restart).
+    const UP = P.CapacitorUpdater;
+    const WEB_API = 'https://api.github.com/repos/oonnosfjsjfie/neutrix-health/releases/tags/web-latest';
+    if (bundled && UP) {
+        try { UP.notifyAppReady(); } catch (e) {}                       // this version started fine (else it rolls back)
+        const webCheck = async () => {
+            if (!navigator.onLine || Date.now() - (+sessionStorage.getItem('nxWebCheck') || 0) < 20 * 60 * 1000) return;
+            try { sessionStorage.setItem('nxWebCheck', String(Date.now())); } catch (e) {}
+            try {
+                const mine = await fetch('nx-build.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+                const rel = await fetch(WEB_API, { cache: 'no-store' }).then(r => r.ok ? r.json() : null);
+                const m = rel && /webBuild:\s*(\w+)/.exec(rel.body || '');
+                const zip = rel && (rel.assets || []).find(a => a.name === 'web.zip');
+                if (!m || !zip || !mine || m[1] === mine.sha) return;
+                if (localStorage.getItem('nxWebReady') === m[1]) return;      // already downloaded, waiting for a restart
+                const bundle = await UP.download({ url: zip.browser_download_url, version: m[1] });
+                await UP.next({ id: bundle.id });
+                localStorage.setItem('nxWebReady', m[1]);
+                readyBar(bundle.id);
+            } catch (e) { console.warn('[app] web update', e); }
+        };
+        const readyBar = id => {
+            if (document.getElementById('nx-webready') || !document.body) return;
+            const bar = document.createElement('div');
+            bar.id = 'nx-webready';
+            bar.setAttribute('role', 'status');
+            bar.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(70px + env(safe-area-inset-top));z-index:5600;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;background:#0d2026;color:#eaf6f4;border:1px solid #4fe0c1;font:600 14px Inter,system-ui,sans-serif;box-shadow:0 14px 36px rgba(0,0,0,.4)';
+            bar.innerHTML = '<span style="flex:1">✨ New version ready</span><button type="button" style="min-height:40px;padding:0 16px;border-radius:20px;border:0;background:#4fe0c1;color:#052a23;font:800 13.5px Inter,sans-serif">Restart</button><button type="button" aria-label="Later" style="width:40px;height:40px;border:0;background:none;color:#8fb3b0;font-size:16px">✕</button>';
+            const [now, later] = bar.querySelectorAll('button');
+            now.onclick = () => { if (id) UP.set({ id }); else UP.reload(); };
+            later.onclick = () => bar.remove();
+            document.body.appendChild(bar);
+        };
+        addEventListener('load', () => setTimeout(webCheck, 2500));
+        if (P.App && P.App.addListener) P.App.addListener('resume', () => setTimeout(webCheck, 1500));
+        // a new version starts: forget the "ready" note
+        fetch('nx-build.json', { cache: 'no-store' }).then(r => r.json()).then(b => { if (b && localStorage.getItem('nxWebReady') === b.sha) localStorage.removeItem('nxWebReady'); }).catch(() => {});
+    }
+
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(checkForUpdate, 1500));
     else setTimeout(checkForUpdate, 1500);
     window.addEventListener('online', () => setTimeout(checkForUpdate, 1500));
-    if (P.App && P.App.addListener) P.App.addListener('resume', () => { lastCheck = 0; checkForUpdate(); });
+    if (P.App && P.App.addListener) P.App.addListener('resume', () => { try { sessionStorage.removeItem('nxApkCheck'); } catch (e) {} checkForUpdate(); });
 
 
     // ---------- Medicine reminders: real phone notifications, even when the app is closed ----------

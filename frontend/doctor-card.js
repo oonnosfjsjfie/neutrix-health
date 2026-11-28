@@ -159,7 +159,7 @@
             const z = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(cs)).arrayBuffer());
             if (z.length < raw.length) { tag = 'z'; bytes = z; }
         } catch (e) {}
-        return location.origin + location.pathname.replace(/[^/]*$/, '') + 'emergency.html#' + tag + '.' + b64url(bytes);
+        return (window.NX_PUBLIC_BASE || location.origin + location.pathname.replace(/[^/]*$/, '')) + 'emergency.html#' + tag + '.' + b64url(bytes);
     }
     function qrSvg(text) {
         const qr = qrcode(0, 'M');

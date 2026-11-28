@@ -259,7 +259,7 @@ function renderSidebar() {
 
     document.getElementById('startedOn').textContent =
         keyToDate(schedule.startDate).toLocaleDateString(localeFor(), { day: 'numeric', month: 'long', year: 'numeric' });
-    document.getElementById('pageLink').value = window.location.href;
+    document.getElementById('pageLink').value = window.NX_PUBLIC_BASE ? window.NX_PUBLIC_BASE + 'schedule.html' : window.location.href;
     document.getElementById('linkStatus').textContent = linkMsgKey ? t(linkMsgKey) : '';
 }
 

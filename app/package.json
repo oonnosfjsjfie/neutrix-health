@@ -1,8 +1,8 @@
 {
   "name": "neutrix-health-app",
-  "version": "2.2.0",
+  "version": "3.0.0",
   "private": true,
-  "description": "Neutrix Health Android app (Capacitor). Opens the live Neutrix website in its own app window, works offline, syncs with the website.",
+  "description": "Neutrix Health Android app (Capacitor). The website's pages are bundled inside the APK (instant, fully offline) and update live from GitHub (web-latest release).",
   "scripts": {
     "setup:android": "npx cap add android && npx @capacitor/assets generate --android --iconBackgroundColor '#000000' --iconBackgroundColorDark '#000000' --splashBackgroundColor '#071417' --splashBackgroundColorDark '#071417' && node scripts/patch-android.js && npx cap sync android"
   },
@@ -15,7 +15,8 @@
     "@capacitor/haptics": "^6.0.0",
     "@capacitor/local-notifications": "^6.0.0",
     "@capacitor/share": "^6.0.2",
-    "@capacitor/splash-screen": "^6.0.2"
+    "@capacitor/splash-screen": "^6.0.2",
+    "@capgo/capacitor-updater": "^6.0.0"
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",

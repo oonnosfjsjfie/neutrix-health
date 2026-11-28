@@ -3,12 +3,8 @@
   "appName": "Neutrix Health",
   "webDir": "www",
   "server": {
-    "url": "https://neutrix-health.onrender.com/issues.html?source=app",
-    "errorPath": "offline.html",
     "androidScheme": "https",
-    "allowNavigation": [
-      "neutrix-health.onrender.com"
-    ]
+    "hostname": "localhost"
   },
   "android": {
     "backgroundColor": "#071417",
@@ -29,6 +25,12 @@
     },
     "LocalNotifications": {
       "iconColor": "#4fe0c1"
+    },
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "statsUrl": "",
+      "resetWhenUpdate": true,
+      "appReadyTimeout": 15000
     }
   }
 }

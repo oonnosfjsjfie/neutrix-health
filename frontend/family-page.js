@@ -39,7 +39,7 @@
                 busy = false; render();
             });
         } else {
-            const link = location.origin + location.pathname.replace(/[^/]*$/, '') + 'caregiver.html?code=' + share.code;
+            const link = (window.NX_PUBLIC_BASE || location.origin + location.pathname.replace(/[^/]*$/, '')) + 'caregiver.html?code=' + share.code;
             const msg = L(`I'm sharing how my medicines are going on Neutrix Health. Open ${link} (sign in) and use code ${F.fmtCode(share.code)}.`, `Neutrix Health-ൽ എന്റെ മരുന്നുകൾ പങ്കിടുന്നു. ${link} തുറന്ന് (സൈൻ ഇൻ ചെയ്ത്) ${F.fmtCode(share.code)} കോഡ് ഉപയോഗിക്കുക.`);
             $('famOwner').innerHTML = `<div class="card-header"><div><h2>👨‍👩‍👧 ${esc(L('Sharing is on', 'പങ്കിടൽ ഓണാണ്'))}</h2>
                 <p class="subtitle">${esc(L(`For “${issue}”, since ${new Date(share.since).toLocaleDateString(localeFor(), { day: 'numeric', month: 'short', year: 'numeric' })}.`, `“${issue}”, ${new Date(share.since).toLocaleDateString(localeFor())} മുതൽ.`))}</p></div></div>

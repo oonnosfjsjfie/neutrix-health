@@ -414,7 +414,7 @@
         try {
             await loadOnce('history.js?v=20261126a', () => window.NxHist);
             await loadOnce('nx-care.js?v=20261127c', () => window.NxCare);
-            await loadOnce('doctor-card.js?v=20261128b', () => window.NxEmergency);
+            await loadOnce('doctor-card.js?v=20261128s', () => window.NxEmergency);
             const d = (await NxEmergency.build()).data || {};
             const W = { bleed: M ? 'രക്തം നേർപ്പിക്കുന്ന മരുന്ന്' : 'On blood thinners', sugar: M ? 'ഷുഗർ കുറയാം' : 'Low sugar risk', device: '' };
             const tags = (d.w || []).map(([k, v]) => k === 'device' ? `${M ? 'ഇംപ്ലാന്റ്' : 'Has'} ${v}` : W[k]).filter(Boolean);
