@@ -55,7 +55,7 @@ class MCard extends StatelessWidget {
   final EdgeInsets padding;
   final Color? border, color;
   final VoidCallback? onTap;
-  const MCard({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.border, this.color, this.onTap});
+  const MCard({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.border, this.color, this.onTap});
   @override
   Widget build(BuildContext context) {
     final m = MX.of(context);
@@ -160,7 +160,7 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = MX.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 18, 4, 10),
+      padding: const EdgeInsets.fromLTRB(2, 28, 2, 12),
       child: Row(children: [
         Expanded(child: Text(text, style: display(19, m.text, weight: FontWeight.w700))),
         if (action != null) TextButton(onPressed: onAction, child: Text(action!, style: TextStyle(color: m.mint))),

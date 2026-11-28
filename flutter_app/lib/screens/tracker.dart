@@ -60,7 +60,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
         final list = Data.tracker().reversed.toList();
         return SafeArea(
           bottom: false,
-          child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 130), children: [
+          child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 150), children: [
             Text('Tracker', style: display(32, m.text)),
             const SizedBox(height: 4),
             Text('Add today’s readings. Your family and doctor see the trend.', style: TextStyle(color: m.muted)),
@@ -69,24 +69,24 @@ class _TrackerScreenState extends State<TrackerScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
                   Expanded(child: TextField(controller: bp, decoration: const InputDecoration(labelText: 'BP (130/85)'), keyboardType: TextInputType.datetime)),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(child: TextField(controller: sugar, decoration: const InputDecoration(labelText: 'Sugar mg/dL'), keyboardType: TextInputType.number)),
                 ]),
-                const SizedBox(height: 10),
+                const SizedBox(height: 14),
                 Row(children: [
                   Expanded(child: TextField(controller: weight, decoration: const InputDecoration(labelText: 'Weight kg'), keyboardType: const TextInputType.numberWithOptions(decimal: true))),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(child: TextField(controller: temp, decoration: const InputDecoration(labelText: 'Temp °F'), keyboardType: const TextInputType.numberWithOptions(decimal: true))),
                 ]),
-                const SizedBox(height: 10),
+                const SizedBox(height: 14),
                 TextField(controller: sym, decoration: const InputDecoration(labelText: 'How do you feel? Any symptoms?'), maxLines: 2),
-                const SizedBox(height: 12),
+                const SizedBox(height: 18),
                 FilledButton(onPressed: save, child: const Text('Save readings')),
               ]),
             ),
             SectionTitle('Recent'),
             if (list.isEmpty) Text('Nothing saved yet.', style: TextStyle(color: m.muted)),
-            for (var n = 0; n < list.length && n < 30; n++) Padding(padding: const EdgeInsets.only(bottom: 8), child: Rise(index: n, child: _Row(r: list[n]))),
+            for (var n = 0; n < list.length && n < 30; n++) Padding(padding: const EdgeInsets.only(bottom: 12), child: Rise(index: n, child: _Row(r: list[n]))),
           ]),
         );
       },

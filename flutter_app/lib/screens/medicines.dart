@@ -113,7 +113,7 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
 
         return SafeArea(
           bottom: false,
-          child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 130), children: [
+          child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 150), children: [
             Text('${isToday ? 'Today' : _label(day)} · $done of $total taken', style: TextStyle(color: m.muted, fontSize: 13)),
             const SizedBox(height: 4),
             Row(children: [
@@ -137,7 +137,7 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
               ),
             ),
             if (future) Padding(padding: const EdgeInsets.only(top: 12), child: Text('This day is in the future. You can tick doses on the day.', style: TextStyle(color: m.saffronInk))),
-            const SizedBox(height: 16),
+            const SizedBox(height: 22),
             for (var n = 0; n < blocks.length; n++) Rise(index: n, child: blocks[n]),
           ]),
         );
@@ -177,10 +177,10 @@ class _SlotBlock extends StatelessWidget {
             Expanded(child: Container(width: 2, color: state == 'done' ? m.mint : m.line)),
           ]),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 12),
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.only(bottom: 18),
+            padding: const EdgeInsets.only(bottom: 24),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               SizedBox(
                 height: 48,
@@ -251,9 +251,9 @@ class _DoseTile extends StatelessWidget {
     final at = on ? DateTime.tryParse('$taken')?.toLocal() : null;
     final info = [d['dose'], d['instruction'], d['purpose']].where((x) => x != null && '$x'.isNotEmpty).join(' · ');
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 10),
       child: MCard(
-        padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
+        padding: const EdgeInsets.fromLTRB(8, 10, 16, 10),
         color: on ? Color.alphaBlend(m.mint.withValues(alpha: .08), m.surface) : null,
         border: next && !on ? m.saffron.withValues(alpha: .6) : null,
         onTap: locked ? null : () => onTick(d, !on),

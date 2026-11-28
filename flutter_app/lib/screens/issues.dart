@@ -30,7 +30,7 @@ class IssuesScreen extends StatelessWidget {
           body: SafeArea(
             child: RefreshIndicator(
               onRefresh: () => Cloud.i.pull(),
-              child: ListView(padding: const EdgeInsets.fromLTRB(16, 20, 16, 32), children: [
+              child: ListView(padding: const EdgeInsets.fromLTRB(20, 24, 20, 40), children: [
                 if (root) ...[
                   Text('Your medical\nissues.', style: display(34, m.text)),
                   const SizedBox(height: 6),

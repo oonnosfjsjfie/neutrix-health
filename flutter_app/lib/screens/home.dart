@@ -46,7 +46,7 @@ class HomeScreen extends StatelessWidget {
           bottom: false,
           child: RefreshIndicator(
             onRefresh: () => Cloud.i.pull(),
-            child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 130), children: [
+            child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 150), children: [
               Rise(
                 index: i++,
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -64,7 +64,7 @@ class HomeScreen extends StatelessWidget {
                   _SosPill(onTap: () => openSOS(context)),
                 ]),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 22),
               if (s == null)
                 Rise(index: i++, child: _NoSchedule(m: m))
               else if (doses.isNotEmpty)
@@ -102,7 +102,7 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
               if (chips.isNotEmpty) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 Rise(
                   index: i++,
                   child: Row(children: [
@@ -121,7 +121,7 @@ class HomeScreen extends StatelessWidget {
               Rise(
                 index: i++,
                 child: GridView.count(
-                  crossAxisCount: 3, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: .95,
+                  crossAxisCount: 3, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: .9,
                   shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
                   children: [
                     _Tool('📄', 'Reports', () => openReports(context)),
@@ -251,7 +251,7 @@ class _YourDay extends StatelessWidget {
         ]),
       ));
     }
-    return SizedBox(height: 94, child: ListView(scrollDirection: Axis.horizontal, children: cards));
+    return SizedBox(height: 100, child: ListView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, children: cards));
   }
 }
 

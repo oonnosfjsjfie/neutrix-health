@@ -31,7 +31,7 @@ class MoreScreen extends StatelessWidget {
             );
         return SafeArea(
           bottom: false,
-          child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 130), children: [
+          child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 150), children: [
             Text('More', style: display(32, m.text)),
             const SizedBox(height: 14),
             MCard(
@@ -44,7 +44,7 @@ class MoreScreen extends StatelessWidget {
                 row('🗂', 'My issues', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const IssuesScreen()))),
               ]),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 18),
             MCard(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Column(children: [
@@ -65,7 +65,7 @@ class MoreScreen extends StatelessWidget {
                 row('🌍', 'Open the website', () => launchUrl(Uri.parse(kServer), mode: LaunchMode.externalApplication)),
               ]),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 18),
             MCard(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Column(children: [

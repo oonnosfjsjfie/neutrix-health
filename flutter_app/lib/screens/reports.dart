@@ -42,7 +42,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         return Scaffold(
           appBar: AppBar(title: const Text('Reports')),
           body: r == null
-              ? ListView(padding: const EdgeInsets.all(16), children: [
+              ? ListView(padding: const EdgeInsets.all(20), children: [
                   Text('Upload your report', style: display(28, m.text)),
                   const SizedBox(height: 6),
                   Text('Discharge summary, prescriptions or lab reports. Photos or PDFs. The AI explains them in simple words and makes your medicine schedule.',
@@ -50,14 +50,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   const SizedBox(height: 18),
                   FilledButton.icon(onPressed: () => _upload(context, UploadKind.first), icon: const Icon(Icons.upload_file), label: const Text('Add report files')),
                 ])
-              : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 40), children: [
-                  Wrap(spacing: 8, runSpacing: 8, children: [
+              : ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 48), children: [
+                  Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     OutlinedButton.icon(onPressed: () => _upload(context, UploadKind.more), icon: const Icon(Icons.add), label: const Text('Add more to this summary')),
-                    OutlinedButton.icon(onPressed: () => _upload(context, UploadKind.compare), icon: const Icon(Icons.compare_arrows), label: const Text('New report: compare')),
-                    if (pics.isNotEmpty)
-                      OutlinedButton.icon(onPressed: () => openVisuals(context, pics, 0), icon: const Icon(Icons.image_outlined), label: Text('Pictures (${pics.length})')),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(onPressed: () => _upload(context, UploadKind.compare), icon: const Icon(Icons.compare_arrows), label: const Text('New, later report: compare')),
+                    if (pics.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(onPressed: () => openVisuals(context, pics, 0), icon: const Icon(Icons.image_outlined), label: Text('Pictures from your report (${pics.length})')),
+                    ],
                   ]),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 18),
                   Text('Files: ${r['dischargeName'] ?? ''}', style: TextStyle(color: m.muted, fontSize: 12.5)),
                   const SizedBox(height: 10),
                   MCard(

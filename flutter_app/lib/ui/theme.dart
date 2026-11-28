@@ -40,14 +40,14 @@ ThemeData buildTheme(bool dark) {
     ),
     extensions: [m],
   );
-  final inter = GoogleFonts.interTextTheme(base.textTheme).apply(bodyColor: m.text, displayColor: m.text);
+  final inter = GoogleFonts.interTextTheme(base.textTheme).apply(bodyColor: m.text, displayColor: m.text, fontSizeFactor: 1.04);
   return base.copyWith(
     textTheme: inter,
     appBarTheme: AppBarTheme(backgroundColor: m.bg, foregroundColor: m.text, elevation: 0, scrolledUnderElevation: 0,
         titleTextStyle: display(22, m.text)),
     inputDecorationTheme: InputDecorationTheme(
       filled: true, fillColor: m.surface,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: m.line)),
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: m.line)),
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: m.mint, width: 2)),
