@@ -103,15 +103,36 @@
     }
 
     // ---------- place ----------
+    // Town name for a position (free, no key); falls back to "Your location"
+    async function townName(lat, lon) {
+        try {
+            const r = await fetchJson(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
+            return [r.city || r.locality, r.principalSubdivision].filter(Boolean).join(', ');
+        } catch (e) { return ''; }
+    }
     async function useLocation() {
         return new Promise((res, rej) => {
             if (!navigator.geolocation) return rej(new Error('no geolocation'));
             navigator.geolocation.getCurrentPosition(async pos => {
                 const lat = +pos.coords.latitude.toFixed(2), lon = +pos.coords.longitude.toFixed(2);  // town-level, not the exact house
-                set(PLACE, { name: L('Your location', 'നിങ്ങളുടെ സ്ഥലം'), lat, lon });
+                const name = await townName(lat, lon);
+                set(PLACE, { name: name || L('Your location', 'നിങ്ങളുടെ സ്ഥലം'), lat, lon, auto: true, at: Date.now() });
                 res();
-            }, rej, { maximumAge: 3600000, timeout: 15000 });
+            }, rej, { maximumAge: 3600000, timeout: 15000, enableHighAccuracy: false });
         });
+    }
+    // Place came from the location: follow the phone when it moves to another town (only if location is already allowed)
+    async function refreshLocation() {
+        const p = get(PLACE);
+        if (!p || !(p.auto || /^(Your location|നിങ്ങളുടെ സ്ഥലം)$/.test(p.name)) || Date.now() - (p.at || 0) < 3 * 3600 * 1000) return false;
+        try {
+            if (navigator.permissions && navigator.permissions.query) {
+                const st = await navigator.permissions.query({ name: 'geolocation' });
+                if (st.state !== 'granted') return false;
+            }
+            await useLocation();
+            return true;
+        } catch (e) { return false; }
     }
     async function findTown(q) {
         const d = await fetchJson(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=en&format=json`);
@@ -151,6 +172,7 @@
     }
     async function render(box, opts = {}, force) {
         if (!box) return;
+        if (!force && await refreshLocation()) force = true;
         const p = get(PLACE);
         if (!p) {
             if (opts.compact) { box.innerHTML = ''; return; }         // dashboard: set up from My Care
@@ -175,5 +197,5 @@
             <p class="nxe-credit">${esc(L('Weather and air data: ', 'കാലാവസ്ഥ ഡാറ്റ: '))}<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>. ${esc(L('General advice only. Follow your doctor’s advice first.', 'പൊതുവായ ഉപദേശം മാത്രം. ഡോക്ടറുടെ ഉപദേശം ആദ്യം.'))}</p>`;
         wire(box, opts);
     }
-    window.NxEnv = { render, alerts, load };
+    window.NxEnv = { render, alerts, load, useLocation, hasPlace: () => !!get(PLACE) };
 })();

@@ -23,11 +23,18 @@ const perms = [
     '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
     // Emma's real-time voice (Gemini Live) records and plays audio inside the app window
     '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
+    // Weather and air alerts use the phone's location (town level), asked on first use
+    '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
+    '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
+    '<uses-feature android:name="android.hardware.location" android:required="false" />',
+    // Medicine reminders (Android 13+ asks before showing notifications)
+    '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+    '<uses-permission android:name="android.permission.VIBRATE" />',
     '<queries><intent><action android:name="android.speech.RecognitionService" /></intent><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>'
 ];
 perms.forEach(p => { if (!manifest.includes(p)) manifest = manifest.replace('</manifest>', `    ${p}\n</manifest>`); });
 write(manifestPath, manifest);
-console.log('patch-android: camera + microphone permissions added');
+console.log('patch-android: camera, microphone, location and notification permissions added');
 
 // ---------- app/build.gradle: version + signing ----------
 const gradlePath = 'app/build.gradle';

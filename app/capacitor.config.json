@@ -6,22 +6,29 @@
     "url": "https://neutrix-health.onrender.com/issues.html?source=app",
     "errorPath": "offline.html",
     "androidScheme": "https",
-    "allowNavigation": ["neutrix-health.onrender.com"]
+    "allowNavigation": [
+      "neutrix-health.onrender.com"
+    ]
   },
   "android": {
-    "backgroundColor": "#000000",
+    "backgroundColor": "#071417",
     "allowMixedContent": false
   },
   "plugins": {
     "SplashScreen": {
-      "launchShowDuration": 1200,
+      "launchShowDuration": 600,
       "launchAutoHide": true,
-      "backgroundColor": "#000000",
+      "backgroundColor": "#071417",
       "showSpinner": false
     },
     "FirebaseAuthentication": {
       "skipNativeAuth": true,
-      "providers": ["google.com"]
+      "providers": [
+        "google.com"
+      ]
+    },
+    "LocalNotifications": {
+      "iconColor": "#4fe0c1"
     }
   }
 }

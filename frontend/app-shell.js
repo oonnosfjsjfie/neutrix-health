@@ -50,7 +50,7 @@
             progress: 'Progress report', body3d: '3D View', care: 'My Care', doctorcard: 'Doctor card', emergencycard: 'Emergency card', family: 'Family sharing', privacy: 'Privacy & data', issues: 'My issues', profile: 'My profile', admin: 'Admin',
             dashboard: 'Home', language: 'മലയാളം', dark: 'Dark mode', light: 'Light mode', problem: 'Report a problem',
             signout: 'Sign out', signingOut: 'Signing out…', back: 'Back', close: 'Close', pickIssue: 'Pick a medical issue first.',
-            reminders: 'Medicine reminders', lock: 'Fingerprint lock', on: 'On', off: 'Off', policy: 'Privacy policy'
+            reminders: 'Medicine reminders', lock: 'Fingerprint lock', on: 'On', off: 'Off', policy: 'Privacy policy', perms: 'App permissions'
         },
         Malayalam: {
             home: 'ഹോം', medicines: 'മരുന്നുകൾ', ai: 'AI-യോട്', emma: 'എമ്മ', chat: 'AI ചാറ്റ്', tracker: 'ട്രാക്കർ', more: 'കൂടുതൽ',
@@ -60,7 +60,7 @@
             progress: 'പുരോഗതി റിപ്പോർട്ട്', body3d: '3D വ്യൂ', care: 'എന്റെ പരിചരണം', doctorcard: 'ഡോക്ടർ കാർഡ്', emergencycard: 'എമർജൻസി കാർഡ്', family: 'കുടുംബം', privacy: 'സ്വകാര്യത', issues: 'എന്റെ പ്രശ്നങ്ങൾ', profile: 'എന്റെ പ്രൊഫൈൽ', admin: 'അഡ്മിൻ',
             dashboard: 'ഹോം', language: 'English', dark: 'ഡാർക്ക് മോഡ്', light: 'ലൈറ്റ് മോഡ്', problem: 'പ്രശ്നം റിപ്പോർട്ട് ചെയ്യുക',
             signout: 'സൈൻ ഔട്ട്', signingOut: 'സൈൻ ഔട്ട് ചെയ്യുന്നു…', back: 'പിന്നോട്ട്', close: 'അടയ്ക്കുക', pickIssue: 'ആദ്യം ഒരു പ്രശ്നം തിരഞ്ഞെടുക്കുക.',
-            reminders: 'മരുന്ന് ഓർമ്മപ്പെടുത്തൽ', lock: 'ഫിംഗർപ്രിന്റ് ലോക്ക്', on: 'ഓൺ', off: 'ഓഫ്', policy: 'സ്വകാര്യതാ നയം'
+            reminders: 'മരുന്ന് ഓർമ്മപ്പെടുത്തൽ', lock: 'ഫിംഗർപ്രിന്റ് ലോക്ക്', on: 'ഓൺ', off: 'ഓഫ്', policy: 'സ്വകാര്യതാ നയം', perms: 'ആപ്പ് അനുമതികൾ'
         }
     };
     const lang = () => { try { return localStorage.getItem('neutrixLang') === 'Malayalam' ? 'Malayalam' : 'English'; } catch (e) { return 'English'; } };
@@ -144,6 +144,7 @@
         // Opened from the Ask AI tab on a page without the chat
         if (qs.get('chat') === '1') setTimeout(() => openChat(true), 400);
         document.body.classList.add('nx-app-ready');
+        maybeAskPermissions();
     }
 
     function paint() {
@@ -264,6 +265,13 @@
         requestAnimationFrame(() => requestAnimationFrame(() => {
             const fg = box.querySelector('.fg');
             if (fg) fg.style.strokeDashoffset = String(C * (1 - done / doses.length));
+            // count up to the number of doses taken
+            const num = box.querySelector('.mx-ring-num b');
+            if (num && done && !old) {
+                const t0 = performance.now();
+                const step = now => { const k = Math.min(1, (now - t0) / 1100); num.textContent = `${Math.round(done * (1 - Math.pow(1 - k, 3)))}/${doses.length}`; if (k < 1) requestAnimationFrame(step); };
+                requestAnimationFrame(step);
+            }
         }));
     }
     document.addEventListener('visibilitychange', () => { if (!document.hidden && page === 'dashboard') homeHero(); });
@@ -330,6 +338,7 @@
             ['🌐', t('language'), '#lang'],
             [dark ? '☀️' : '🌙', dark ? t('light') : t('dark'), '#theme'],
             window.NxNative && NxNative.reminders && NxNative.reminders.available && ['⏰', `${t('reminders')}: ${NxNative.reminders.on() ? t('on') : t('off')}`, '#remind'],
+            ['🛂', t('perms'), '#perms'],
             ['📜', t('policy'), 'privacy-policy.html'],
             ['🚩', t('problem'), '#problem'],
             ['🚪', t('signout'), '#signout']
@@ -369,6 +378,7 @@
             else if (href === '#lang') { close(); clickFirst('#langToggle', '#langToggleBtn'); setTimeout(paint, 50); }
             else if (href === '#theme') { close(); clickFirst('#themeToggle', '#themeToggleBtn'); }
             else if (href === '#problem') { close(); clickFirst('#nxReportBtn'); }
+            else if (href === '#perms') { close(); setTimeout(openPermissions, 250); }
             else if (href === '#remind') {
                 const on = !NxNative.reminders.on();
                 await NxNative.reminders.set(on);
@@ -384,6 +394,115 @@
                 location.href = 'signin.html';
             }
         });
+    }
+
+    // ---------- Tap ripple ----------
+    document.addEventListener('pointerdown', e => {
+        const el = e.target.closest && e.target.closest('.btn-primary, .btn-secondary, .btn-success, .dash-tile, .nx-tool, .nx-row, .mx-take');
+        if (!el || el.disabled) return;
+        const r = el.getBoundingClientRect(), size = Math.max(r.width, r.height) * 2.2;
+        const dot = document.createElement('span');
+        dot.className = 'mx-ripple';
+        dot.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX - r.left - size / 2}px;top:${e.clientY - r.top - size / 2}px`;
+        el.appendChild(dot);
+        setTimeout(() => dot.remove(), 600);
+    }, { passive: true });
+
+    // ---------- Phone permissions: ask Android for everything the app uses, with a reason for each ----------
+    const PERM_T = {
+        English: { title: 'Set up your phone', sub: 'Neutrix works best with these. Android will ask you for each one. You can change them later in phone Settings.',
+            notif: ['Notifications', 'Medicine reminders, even when the app is closed'], loc: ['Location', 'Weather and air alerts for your town (never your exact address)'],
+            cam: ['Camera', 'Photograph reports and medicine strips'], mic: ['Microphone', 'Talk to Emma with your voice'],
+            allow: 'Allow', ok: 'Allowed', no: 'Blocked', later: 'Done', blocked: 'Blocked? Open phone Settings → Apps → Neutrix Health → Permissions and turn it on.' },
+        Malayalam: { title: 'ഫോൺ സജ്ജമാക്കുക', sub: 'ഇവ ഉണ്ടെങ്കിൽ Neutrix നന്നായി പ്രവർത്തിക്കും. ഓരോന്നിനും Android ചോദിക്കും. പിന്നീട് ഫോൺ Settings-ൽ മാറ്റാം.',
+            notif: ['അറിയിപ്പുകൾ', 'ആപ്പ് അടച്ചാലും മരുന്ന് ഓർമ്മപ്പെടുത്തൽ'], loc: ['ലൊക്കേഷൻ', 'നിങ്ങളുടെ പട്ടണത്തിലെ കാലാവസ്ഥ, വായു മുന്നറിയിപ്പുകൾ'],
+            cam: ['ക്യാമറ', 'റിപ്പോർട്ടുകളുടെയും മരുന്നുകളുടെയും ഫോട്ടോ'], mic: ['മൈക്രോഫോൺ', 'എമ്മയോട് ശബ്ദത്തിൽ സംസാരിക്കാൻ'],
+            allow: 'അനുവദിക്കുക', ok: 'അനുവദിച്ചു', no: 'തടഞ്ഞു', later: 'കഴിഞ്ഞു', blocked: 'തടഞ്ഞോ? ഫോൺ Settings → Apps → Neutrix Health → Permissions-ൽ ഓൺ ചെയ്യുക.' }
+    };
+    const pt = k => (PERM_T[lang()] || PERM_T.English)[k];
+    const permMem = k => { try { return localStorage.getItem('nxPerm_' + k); } catch (e) { return null; } };
+    const permSave = (k, v) => { try { localStorage.setItem('nxPerm_' + k, v); } catch (e) {} };
+    async function permState(k) {
+        try {
+            const LN = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications;
+            if (k === 'notif') {
+                if (LN) return (await LN.checkPermissions()).display === 'granted' ? 'granted' : permMem(k) === 'denied' ? 'denied' : 'prompt';
+                return window.Notification ? (Notification.permission === 'default' ? 'prompt' : Notification.permission) : 'denied';
+            }
+            const name = { loc: 'geolocation', cam: 'camera', mic: 'microphone' }[k];
+            if (navigator.permissions && navigator.permissions.query) {
+                const st = (await navigator.permissions.query({ name })).state;
+                if (st !== 'prompt') return st;
+            }
+        } catch (e) {}
+        return permMem(k) || 'prompt';
+    }
+    function loadScript(src) {
+        return new Promise(res => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = res; document.head.appendChild(sc); });
+    }
+    async function permAsk(k) {
+        try {
+            if (k === 'notif') {
+                const LN = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications;
+                const ok = LN ? (await LN.requestPermissions()).display === 'granted' : (await Notification.requestPermission()) === 'granted';
+                if (ok && window.NxNative && NxNative.reminders) NxNative.reminders.set(true);
+                return ok;
+            }
+            if (k === 'loc') {
+                if (!window.NxEnv) await loadScript('nx-env.js?v=20261128p');
+                if (window.NxEnv && NxEnv.useLocation) { await NxEnv.useLocation(); return true; }
+                await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { timeout: 15000 }));
+                return true;
+            }
+            const stream = await navigator.mediaDevices.getUserMedia(k === 'cam' ? { video: true } : { audio: true });
+            stream.getTracks().forEach(tr => tr.stop());
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+    async function openPermissions() {
+        if (document.querySelector('.mx-perm-wrap')) return;
+        const keys = ['notif', 'loc', 'cam', 'mic'];
+        const icons = { notif: '🔔', loc: '📍', cam: '📷', mic: '🎙️' };
+        const wrap = document.createElement('div');
+        wrap.className = 'mx-perm-wrap';
+        wrap.innerHTML = `<div class="mx-perm" role="dialog" aria-modal="true" aria-labelledby="mxPermT"><div class="nx-sheet-grip"></div>
+            <h2 id="mxPermT">${esc(pt('title'))}</h2><p>${esc(pt('sub'))}</p>
+            ${keys.map(k => `<div class="mx-perm-row" data-k="${k}"><span class="mx-perm-ic" aria-hidden="true">${icons[k]}</span>
+                <span><b>${esc(pt(k)[0])}</b><small>${esc(pt(k)[1])}</small></span><button type="button" class="mx-perm-btn">${esc(pt('allow'))}</button></div>`).join('')}
+            <p class="mx-perm-note" aria-live="polite"></p>
+            <button type="button" class="mx-perm-go">${esc(pt('later'))}</button></div>`;
+        document.body.appendChild(wrap);
+        requestAnimationFrame(() => wrap.classList.add('open'));
+        const mark = (row, st) => {
+            const b = row.querySelector('.mx-perm-btn');
+            b.className = 'mx-perm-btn' + (st === 'granted' ? ' ok' : st === 'denied' ? ' no' : '');
+            b.textContent = st === 'granted' ? '✓ ' + pt('ok') : st === 'denied' ? pt('no') : pt('allow');
+        };
+        keys.forEach(async k => mark(wrap.querySelector(`[data-k="${k}"]`), await permState(k)));
+        const close = () => { try { localStorage.setItem('nxPermsShown', '1'); } catch (e) {} wrap.classList.remove('open'); setTimeout(() => wrap.remove(), 300); };
+        wrap.addEventListener('click', async e => {
+            if (e.target === wrap || e.target.closest('.mx-perm-go')) { close(); return; }
+            const row = e.target.closest('.mx-perm-row');
+            if (!row || !e.target.closest('.mx-perm-btn')) return;
+            const k = row.dataset.k;
+            const ok = await permAsk(k);
+            permSave(k, ok ? 'granted' : 'denied');
+            mark(row, ok ? 'granted' : 'denied');
+            if (ok) buzz('ok');
+            wrap.querySelector('.mx-perm-note').textContent = ok ? '' : pt('blocked');
+            if (ok && k === 'loc' && page === 'dashboard' && window.NxEnv) { const box = document.getElementById('dashEnv'); if (box) NxEnv.render(box, { compact: true }, true); }
+        });
+    }
+    window.NxAppUI.permissions = openPermissions;
+    // First time the Android app opens (after sign-in): ask for everything once
+    function maybeAskPermissions() {
+        const native = window.NxNative && NxNative.isApp;
+        let shown = false; try { shown = !!localStorage.getItem('nxPermsShown'); } catch (e) {}
+        if (!native || shown || page === 'signin' || !document.querySelector('.nx-tabbar')) return;
+        const go = () => setTimeout(openPermissions, 500);
+        if (window.NxAppUI.introPlaying) document.addEventListener('nx:introdone', go, { once: true }); else go();
     }
     window.NxAppUI.openMore = openMore;
     window.NxAppUI.closeSheet = () => { const w = document.querySelector('.nx-sheet-wrap'); if (w) { w.remove(); return true; } return false; };
@@ -585,6 +704,61 @@
     .nx-row-ic { width: 24px; text-align: center; font-size: 18px; }
     .nx-row-go { margin-left: auto; color: var(--text-muted); font-size: 20px; }
 
+
+    /* ---------- opening animation ---------- */
+    .mx-intro { position: fixed; inset: 0; z-index: 2147483500; display: grid; place-items: center; background: radial-gradient(120% 60% at 50% 42%, #0f3a3a, #071417 62%);
+        color: #eaf6f4; font-family: Inter, system-ui, sans-serif; transition: opacity .45s ease, transform .55s cubic-bezier(.2, .8, .2, 1); }
+    .mx-intro.out { opacity: 0; transform: scale(1.08); pointer-events: none; }
+    .mx-intro-c { position: relative; display: grid; justify-items: center; }
+    .mx-intro-orb { width: 96px; height: 96px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #d4fff5, #4fe0c1 40%, #138a76 72%, #0a4b44);
+        box-shadow: 0 0 70px rgba(79, 224, 193, .5); display: grid; place-items: center; animation: mxOrbIn .7s cubic-bezier(.3, 1.5, .4, 1) both; }
+    .mx-intro-orb svg { width: 40px; height: 40px; fill: #052a23; animation: mxSpin 1.2s .2s cubic-bezier(.3, .9, .2, 1) both; }
+    .mx-intro-ring { position: absolute; top: 0; left: 50%; width: 96px; height: 96px; margin-left: -48px; border-radius: 50%; border: 2px solid rgba(79, 224, 193, .7); animation: mxHalo 1.4s .25s ease-out both; }
+    .mx-intro-ring.b { border-color: rgba(255, 181, 71, .6); animation-delay: .55s; }
+    .mx-intro-name { margin-top: 22px; font: 800 34px/1 'Bricolage Grotesque', Inter, sans-serif; letter-spacing: -.01em; display: flex; }
+    .mx-intro-name span { display: inline-block; animation: mxRise .5s cubic-bezier(.2, .8, .2, 1) both; }
+    .mx-intro-tag { margin-top: 10px; font-size: 14px; color: #8fb3b0; animation: mxRise .5s .75s both; }
+    .mx-intro-tag b { color: #ffb547; font-weight: 700; }
+    @keyframes mxOrbIn { from { transform: scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes mxSpin { from { transform: rotate(-120deg) scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes mxHalo { from { transform: scale(.9); opacity: .9; } to { transform: scale(2.4); opacity: 0; } }
+
+    /* ---------- little animations inside the app ---------- */
+    html.nx-app-ui :is(.btn-primary, .btn-secondary, .btn-success, .dash-tile, .nx-tool, .nx-row, .mx-take) { position: relative; overflow: hidden; }
+    .mx-ripple { position: absolute; border-radius: 50%; pointer-events: none; background: currentColor; opacity: .22; transform: scale(0); animation: mxRipple .55s ease-out forwards; }
+    @keyframes mxRipple { to { transform: scale(1); opacity: 0; } }
+    html.nx-app-ui input[type=checkbox]:checked { animation: mxPop .35s cubic-bezier(.3, 1.6, .4, 1); }
+    @keyframes mxPop { 0% { transform: scale(.7); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }
+    html.nx-app-ui .nxn-toast { animation: mxDrop .4s cubic-bezier(.2, .9, .3, 1.2) both !important; }
+    @keyframes mxDrop { from { opacity: 0; transform: translateY(-18px) scale(.97); } to { opacity: 1; transform: none; } }
+    html.nx-app-ui .nxn-bell.has svg { animation: mxBell 1s .8s ease-in-out 1; transform-origin: 50% 10%; }
+    @keyframes mxBell { 0%, 100% { transform: none; } 20% { transform: rotate(16deg); } 40% { transform: rotate(-13deg); } 60% { transform: rotate(8deg); } 80% { transform: rotate(-4deg); } }
+    html.nx-app-ui body.nx-leaving .ehr-workspace { transform: translateY(6px); transition: opacity .15s, transform .15s; }
+    .nx-tab svg { transition: transform .2s cubic-bezier(.3, 1.5, .4, 1); }
+    .nx-tab.active svg { transform: translateY(-2px); }
+    html.nx-app-ui .nx-tab.active::after { animation: mxPop .35s both; }
+
+    /* ---------- phone permissions setup ---------- */
+    .mx-perm-wrap { position: fixed; inset: 0; z-index: 5700; display: flex; align-items: flex-end; background: rgba(2, 10, 12, 0); transition: background .25s; }
+    .mx-perm-wrap.open { background: rgba(2, 10, 12, .6); }
+    .mx-perm { width: 100%; max-height: 92vh; overflow-y: auto; box-sizing: border-box; padding: 10px 16px calc(18px + var(--nx-bottom)); border-radius: 28px 28px 0 0;
+        background: var(--card-bg); color: var(--text-primary); border-top: 1px solid var(--border-color); transform: translateY(100%); transition: transform .32s cubic-bezier(.2, .8, .2, 1); }
+    .mx-perm-wrap.open .mx-perm { transform: none; }
+    .mx-perm h2 { margin: 10px 4px 4px; font: 800 24px/1.15 var(--mx-font); }
+    .mx-perm > p { margin: 0 4px 14px; color: var(--text-muted); font-size: 14.5px; line-height: 1.45; }
+    .mx-perm-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px; border-radius: 20px; background: var(--pill-bg); margin-bottom: 10px; }
+    .mx-perm-ic { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; background: var(--card-bg); }
+    .mx-perm-row b { display: block; font-size: 15px; } .mx-perm-row small { display: block; color: var(--text-muted); font-size: 12.5px; line-height: 1.35; margin-top: 2px; }
+    .mx-perm-btn { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--mx-mint); background: transparent; color: var(--mx-mint); font: 800 13.5px Inter, system-ui, sans-serif; white-space: nowrap; }
+    .mx-perm-btn.ok { background: var(--mx-mint); color: #052a23; border-color: var(--mx-mint); animation: mxPop .35s; }
+    .mx-perm-btn.no { border-color: var(--mx-coral); color: var(--mx-coral); }
+    .mx-perm-note { font-size: 12.5px; color: var(--text-muted); margin: 6px 4px 12px; min-height: 1em; }
+    .mx-perm-go { width: 100%; height: 52px; border-radius: 999px; border: 0; background: var(--mx-saffron); color: var(--mx-on-saffron); font: 800 16px Inter, system-ui, sans-serif; }
+
+    @media (prefers-reduced-motion: reduce) {
+        .mx-intro { display: none !important; }
+        .mx-ripple, html.nx-app-ui input[type=checkbox]:checked, html.nx-app-ui .nxn-toast, html.nx-app-ui .nxn-bell.has svg, .mx-perm-btn.ok { animation: none !important; }
+    }
     @media (prefers-reduced-motion: reduce) {
         html.nx-app-ui body.nx-app-ready .ehr-workspace > *, html.nx-app-ui body.nx-app-ready .mx-rise, .nx-tab-emma, .nx-ab-sos i, .mx-ecg path, .nx-load::after { animation: none !important; }
         .mx-ring .fg, .nx-sheet { transition: none; }
@@ -594,6 +768,24 @@
     style.textContent = css;
     document.head.appendChild(style);
 
+
+    // ---------- Opening animation (once each time the app is opened) ----------
+    (function intro() {
+        let seen = false;
+        try { seen = !!sessionStorage.getItem('nxIntro'); sessionStorage.setItem('nxIntro', '1'); } catch (e) { seen = true; }
+        if (seen || page === 'signin' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+        const el = document.createElement('div');
+        el.className = 'mx-intro';
+        el.setAttribute('aria-hidden', 'true');
+        el.innerHTML = `<div class="mx-intro-c"><span class="mx-intro-ring"></span><span class="mx-intro-ring b"></span>
+            <div class="mx-intro-orb"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg></div>
+            <div class="mx-intro-name">${'Neutrix'.split('').map((c, i) => `<span style="animation-delay:${.3 + i * .05}s">${c}</span>`).join('')}</div>
+            <div class="mx-intro-tag">${lang() === 'Malayalam' ? 'നിങ്ങളുടെ വീണ്ടെടുപ്പ്, <b>എല്ലാ ദിവസവും</b>' : 'Your recovery, <b>every day</b>'}</div></div>`;
+        document.documentElement.appendChild(el);
+        setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); document.dispatchEvent(new Event('nx:introdone')); }, 560); }, 1500);
+        window.NxAppUI.introPlaying = true;
+        document.addEventListener('nx:introdone', () => { window.NxAppUI.introPlaying = false; }, { once: true });
+    })();
     if (document.body) build(); else document.addEventListener('DOMContentLoaded', build);
     document.addEventListener('neutrix:langchange', () => setTimeout(paint, 0));
 })();

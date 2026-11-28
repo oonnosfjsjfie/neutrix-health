@@ -77,7 +77,7 @@ jobs:
           fi
           npx @capacitor/assets generate --android \
             --iconBackgroundColor '#000000' --iconBackgroundColorDark '#000000' \
-            --splashBackgroundColor '#000000' --splashBackgroundColorDark '#000000'
+            --splashBackgroundColor '#071417' --splashBackgroundColorDark '#071417'
           node scripts/patch-android.js
           npx cap sync android
 
