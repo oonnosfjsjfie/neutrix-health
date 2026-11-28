@@ -255,6 +255,17 @@ write(manifestPath, manifest);
 gradle = read(gradlePath);
 if (!gradle.includes('androidx.biometric:biometric')) gradle = gradle.replace(/dependencies\s*\{/, 'dependencies {\n    implementation "androidx.biometric:biometric:1.1.0"');
 must(gradle.includes('androidx.biometric:biometric'), 'add the biometric library');
+// The live updater (@capgo/capacitor-updater) asks for androidx.work 2.10, which needs Android SDK 35 to compile.
+// This app compiles against SDK 34 (Capacitor 6), so keep androidx.work on 2.9.1, which works the same here.
+if (!gradle.includes("force 'androidx.work:work-runtime:2.9.1'")) {
+    gradle += `
+configurations.all {
+    resolutionStrategy {
+        force 'androidx.work:work-runtime:2.9.1'
+    }
+}
+`;
+}
 write(gradlePath, gradle);
 
 // register the plugin in MainActivity
