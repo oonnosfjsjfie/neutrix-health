@@ -33,6 +33,11 @@ class NeutrixApp extends StatelessWidget {
           theme: buildTheme(false),
           darkTheme: buildTheme(true),
           themeMode: mode,
+          // Follow the phone's text size, but at most 15% bigger, so screens don't get cramped
+          builder: (context, child) {
+            final mq = MediaQuery.of(context);
+            return MediaQuery(data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: .85, maxScaleFactor: 1.15)), child: child!);
+          },
           home: const IntroGate(child: Root()),
         );
       },

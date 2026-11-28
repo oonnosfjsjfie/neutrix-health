@@ -738,7 +738,7 @@
         show('liveBadge', false);
         show('stageTools', false);
         $('pauseBtn').disabled = true;
-        if (window.NxVoice) NxVoice.stop(); else if (window.speechSynthesis) speechSynthesis.cancel();
+        if (window.speechSynthesis) speechSynthesis.cancel();
     }
 
     function loop() {
@@ -831,13 +831,12 @@
     let lastSpoken = '';
     let lastSpokenAt = 0;
     function say(text, force) {
-        if (!voiceOn || !text || !(window.NxVoice || window.speechSynthesis)) return;
+        if (!voiceOn || !window.speechSynthesis || !text) return;
         const now = Date.now();
         if (!force && (text === lastSpoken && now - lastSpokenAt < 6000 || now - lastSpokenAt < 2500)) return;
         lastSpoken = text;
         lastSpokenAt = now;
-        // Same voice as the Neutrix Assistant everywhere on the site (assistant.js)
-        if (window.NxVoice) { NxVoice.stop(); NxVoice.speak(text, ml() ? 'ml-IN' : 'en-IN'); return; }
+        // The coach keeps its own voice (the phone's built-in voice), separate from Emma
         speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text.replace(/[✓⚠️]/g, '').trim());
         u.lang = ml() ? 'ml-IN' : 'en-IN';
@@ -933,7 +932,7 @@
         voiceOn = !voiceOn;
         try { localStorage.setItem('nxExerciseVoice', voiceOn ? 'on' : 'off'); } catch (e) {}
         $('voiceBtn').textContent = voiceOn ? x('voiceOn') : x('voiceOff');
-        if (!voiceOn) { if (window.NxVoice) NxVoice.stop(); else if (window.speechSynthesis) speechSynthesis.cancel(); }
+        if (!voiceOn) { if (window.speechSynthesis) speechSynthesis.cancel(); }
     });
     $('flipBtn').addEventListener('click', async () => {
         facing = facing === 'user' ? 'environment' : 'user';

@@ -546,6 +546,34 @@
         });
     }
 
+
+    // ---------- Tables on a phone: each row becomes a small card ("Medicine: …, What it is for: …") ----------
+    function tableCards() {
+        document.querySelectorAll('.ehr-workspace table:not(.mx-cards):not(.mx-skip)').forEach(tb => {
+            if (tb.closest('.dc-paper, .nxb-page, .ec-preview')) { tb.classList.add('mx-skip'); return; }
+            const rows = [...tb.rows];
+            if (!rows.length) return;
+            const head = tb.tHead ? tb.tHead.rows[0] : (rows[0].querySelector('th') ? rows[0] : null);
+            const labels = head ? [...head.cells].map(c => c.textContent.trim()) : [];
+            if (labels.length < 3) { tb.classList.add('mx-skip'); return; }
+            if (head && !tb.tHead) head.classList.add('mx-head');
+            rows.forEach(r => { if (r === head) return; [...r.cells].forEach((c, i) => { if (labels[i]) c.dataset.label = labels[i]; }); });
+            tb.classList.add('mx-cards');
+        });
+    }
+    let tcTimer = 0;
+    new MutationObserver(() => { clearTimeout(tcTimer); tcTimer = setTimeout(tableCards, 250); })
+        .observe(document.documentElement, { childList: true, subtree: true });
+    addEventListener('load', tableCards);
+
+    // ---------- Keyboard open: make room ----------
+    if (window.visualViewport) {
+        const kb = () => document.documentElement.classList.toggle('nx-kb', window.innerHeight - visualViewport.height > 150 || (screen.height - visualViewport.height > screen.height * 0.38 && document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)));
+        visualViewport.addEventListener('resize', kb);
+        addEventListener('focusin', () => setTimeout(kb, 350));
+        addEventListener('focusout', () => setTimeout(kb, 350));
+    }
+
     // ---------- Tap ripple ----------
     document.addEventListener('pointerdown', e => {
         const el = e.target.closest && e.target.closest('.btn-primary, .btn-secondary, .btn-success, .dash-tile, .nx-tool, .nx-row, .mx-take');
@@ -946,6 +974,44 @@
     html.nx-app-ui .bb-radio:has(input:checked) * { color: #052a23 !important; opacity: 1 !important; }
     /* small print at the end */
     html.nx-app-ui .ehr-disclaimer { font-size: 12.5px !important; margin-top: 18px !important; padding-top: 16px !important; }
+
+    /* ---------- Breathing room fixes from phone screenshots ---------- */
+    /* report summaries and AI pages: no small scrolling box inside the page */
+    html.nx-app-ui .output-text { max-height: none !important; overflow: visible !important; padding-right: 0 !important; font-size: 15.5px !important; }
+    /* medicine rows: name and instructions get the full width; the "Taken" time goes on its own line */
+    html.nx-app-ui .dose-row { display: flex !important; flex-wrap: wrap !important; align-items: flex-start !important; gap: 6px 12px !important; padding: 14px 14px !important; }
+    html.nx-app-ui .dose-row .dose-check { margin-top: 2px; flex: none; }
+    html.nx-app-ui .dose-info { flex: 1 1 0 !important; min-width: 0 !important; }
+    html.nx-app-ui .dose-time { flex: 1 0 100% !important; order: 3; padding-left: 38px; white-space: normal !important; font-size: 13px !important; }
+    html.nx-app-ui .dose-name { font-size: 16px; line-height: 1.35; }
+    html.nx-app-ui .dose-instr, html.nx-app-ui .dose-purpose { font-size: 14px; line-height: 1.45; margin-top: 3px; }
+    html.nx-app-ui .dose-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    html.nx-app-ui .slot-title { text-transform: none !important; letter-spacing: 0 !important; font-size: 18px !important; font-weight: 800 !important; color: var(--text-primary) !important; }
+    /* test result cards: title, trend and "Where it says this" wrap instead of running off the screen */
+    html.nx-app-ui .lt-head { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px 10px !important; }
+    html.nx-app-ui .lt-head b { font-size: 18px; }
+    html.nx-app-ui .lt-trend { white-space: nowrap; }
+    html.nx-app-ui .lt-head .nxc-src-btn { flex-basis: 100%; justify-content: center; margin: 2px 0 0 !important; }
+    html.nx-app-ui .lt-grid { display: flex !important; flex-direction: column; gap: 14px !important; }
+    /* Exercise coach: LIVE badge and the camera buttons never overlap */
+    html.nx-app-ui .stage-tools { top: 58px !important; left: 12px !important; right: auto !important; flex-wrap: wrap; }
+    /* tables turned into cards on the phone (see tableCards below) */
+    html.nx-app-ui table.mx-cards, html.nx-app-ui table.mx-cards tbody, html.nx-app-ui table.mx-cards tr, html.nx-app-ui table.mx-cards td { display: block !important; width: auto !important; }
+    html.nx-app-ui table.mx-cards { border: 0 !important; background: none !important; margin: 10px 0 !important; }
+    html.nx-app-ui table.mx-cards thead, html.nx-app-ui table.mx-cards tr.mx-head { display: none !important; }
+    html.nx-app-ui table.mx-cards tr { border: 1px solid var(--border-color) !important; border-radius: 18px; padding: 12px 14px !important; margin: 0 0 10px !important; background: var(--card-bg) !important; }
+    html.nx-app-ui table.mx-cards td { border: 0 !important; padding: 5px 0 !important; background: none !important; font-size: 15px; line-height: 1.45; word-break: normal; overflow-wrap: anywhere; }
+    html.nx-app-ui table.mx-cards td[data-label]::before { content: attr(data-label); display: block; font: 700 12.5px/1.3 Inter, system-ui, sans-serif; color: var(--text-muted); margin-bottom: 1px; }
+    html.nx-app-ui table.mx-cards td:first-child { font: 800 17px/1.3 var(--mx-font); padding-bottom: 6px !important; }
+    html.nx-app-ui table.mx-cards td:first-child::before { display: none; }
+    html.nx-app-ui table.mx-cards td:empty { display: none !important; }
+    /* doctor card keeps real tables (it is printed): they slide sideways instead of squeezing */
+    html.nx-app-ui .dc-paper table { display: block !important; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+    html.nx-app-ui .dc-paper td, html.nx-app-ui .dc-paper th { white-space: normal; min-width: 72px; }
+    /* keyboard open: hide the bottom bar so typing has room */
+    html.nx-kb .nx-tabbar, html.nx-kb .nx-net-bar { display: none !important; }
+    html.nx-app-ui.nx-kb .chat-panel { bottom: 0 !important; }
+    html.nx-app-ui.nx-kb.nx-app-ui #nxa-dock { bottom: 8px !important; }
     /* ---------- Home: greeting, alert chips, "Your day" ---------- */
     html.nx-app-ui .dash-hero { display: none !important; }
     html.nx-app-ui .ehr-card:has(> #dashAlerts) { background: transparent !important; border: 0 !important; padding: 4px 0 0 !important; }

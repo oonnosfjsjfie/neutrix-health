@@ -283,6 +283,11 @@ if (!main.includes('NxKitPlugin')) {
     public void onCreate(android.os.Bundle savedInstanceState) {
         registerPlugin(NxKitPlugin.class);
         super.onCreate(savedInstanceState);
+        // Follow the phone's text size, but at most 15% bigger, so screens don't get cramped
+        try {
+            int zoom = Math.round(getResources().getConfiguration().fontScale * 100);
+            getBridge().getWebView().getSettings().setTextZoom(Math.max(85, Math.min(115, zoom)));
+        } catch (Exception e) { }
     }
 }`);
 }
