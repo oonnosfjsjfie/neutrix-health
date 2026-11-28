@@ -30,5 +30,26 @@ g2 = re.sub(r'minSdk\s*=\s*[^\n]+', 'minSdk = 23', g)
 g2 = re.sub(r'minSdkVersion\s+[^\n]+', 'minSdkVersion 23', g2)
 if g2 == g:
     sys.exit('patch_android: could not set minSdk in ' + str(gradle))
+# Android's release code checker (lint) crashes inside some plugins; it isn't needed to build the app
+if gradle.suffix == '.kts' and 'checkReleaseBuilds' not in g2:
+    g2 = g2.replace('android {', 'android {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }', 1)
+# Sign with the Neutrix key (same as the main app), so the fingerprint never changes (needed for Google sign-in)
+import os
+if os.environ.get('NEUTRIX_KEYSTORE_FILE') and gradle.suffix == '.kts' and 'create("neutrix")' not in g2:
+    sign = '''    signingConfigs {
+        create("neutrix") {
+            storeFile = file(System.getenv("NEUTRIX_KEYSTORE_FILE"))
+            storePassword = System.getenv("NEUTRIX_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("NEUTRIX_KEY_ALIAS") ?: "neutrix"
+            keyPassword = System.getenv("NEUTRIX_KEYSTORE_PASSWORD")
+        }
+    }
+
+    buildTypes {'''
+    g2 = g2.replace('    buildTypes {', sign, 1)
+    g2 = g2.replace('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("neutrix")')
+    if 'getByName("neutrix")' not in g2:
+        sys.exit('patch_android: could not set the Neutrix signing key')
+    print('patch_android: signing with the Neutrix key')
 gradle.write_text(g2)
-print('patch_android: label, permissions, queries, minSdk 23 ->', gradle.name)
+print('patch_android: label, permissions, queries, minSdk 23, lint ->', gradle.name)

@@ -30,7 +30,37 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Signing key (the same Neutrix key as the main app)
+        env:
+          KEYSTORE_B64: ${{ secrets.NEUTRIX_KEYSTORE_BASE64 }}
+          NEUTRIX_KEYSTORE_PASSWORD: ${{ secrets.NEUTRIX_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/neutrix-release.jks"
+            echo "NEUTRIX_KEYSTORE_FILE=$RUNNER_TEMP/neutrix-release.jks" >> "$GITHUB_ENV"
+            # The app's fingerprint (public): add it in Firebase for Google sign-in
+            keytool -list -v -keystore "$RUNNER_TEMP/neutrix-release.jks" -storepass "$NEUTRIX_KEYSTORE_PASSWORD" -alias "${NEUTRIX_KEY_ALIAS:-neutrix}" | grep -E "SHA1:|SHA256:" | sed 's/^/APP FINGERPRINT /'
+          else
+            echo "::warning::No NEUTRIX_KEYSTORE_BASE64 secret: temporary key, Google sign-in will not work."
+          fi
+
+      - name: Google sign-in client (public id from google-services.json)
+        env:
+          GOOGLE_SERVICES_B64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > "$RUNNER_TEMP/gs.json"
+          elif [ -n "$GOOGLE_SERVICES_B64" ]; then echo "$GOOGLE_SERVICES_B64" | base64 -d > "$RUNNER_TEMP/gs.json"; fi
+          if [ -f "$RUNNER_TEMP/gs.json" ]; then
+            ID=$(python3 -c "import json;j=json.load(open('$RUNNER_TEMP/gs.json'));print(next((o['client_id'] for c in j.get('client',[]) for o in c.get('oauth_client',[]) if o.get('client_type')==3),''))")
+            rm -f "$RUNNER_TEMP/gs.json"
+            echo "GOOGLE_WEB_CLIENT_ID=$ID" >> "$GITHUB_ENV"
+            [ -n "$ID" ] && echo "Google web client found" || echo "::warning::No web client in google-services.json"
+          fi
+
       - name: Make the Android project
+        env:
+          NEUTRIX_KEYSTORE_PASSWORD: ${{ secrets.NEUTRIX_KEYSTORE_PASSWORD }}
         run: |
           flutter --version
           flutter create --platforms android --org com.neutrinos --project-name neutrix_flutter .
@@ -46,8 +76,11 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Build the APK
+        env:
+          NEUTRIX_KEYSTORE_PASSWORD: ${{ secrets.NEUTRIX_KEYSTORE_PASSWORD }}
         run: |
-          flutter build apk --release --target-platform android-arm64 --build-number=$GITHUB_RUN_NUMBER --build-name=0.2.$GITHUB_RUN_NUMBER
+          flutter build apk --release --target-platform android-arm64 --build-number=$GITHUB_RUN_NUMBER --build-name=0.2.$GITHUB_RUN_NUMBER \
+            --dart-define=GOOGLE_WEB_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID
           mkdir -p out && cp build/app/outputs/flutter-apk/app-release.apk out/NeutrixFlutter.apk
           ls -la out
 

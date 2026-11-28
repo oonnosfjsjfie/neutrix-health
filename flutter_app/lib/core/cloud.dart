@@ -8,6 +8,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 
 import 'kv.dart';
@@ -139,6 +140,21 @@ class Cloud extends ChangeNotifier {
     await _afterSignIn(cred.user!, name.trim());
   }
 
+  // Google: the phone's own account picker, then the same Firebase account as on the website
+  static const _webClientId = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
+  GoogleSignIn get _google => GoogleSignIn(scopes: const ['email'], serverClientId: _webClientId.isEmpty ? null : _webClientId);
+
+  /// Returns false when the person closed the account picker.
+  Future<bool> signInGoogle() async {
+    final acc = await _google.signIn();
+    if (acc == null) return false;
+    final a = await acc.authentication;
+    if (a.idToken == null) throw Exception('Google sign-in is not set up for this app yet.');
+    final cred = await FirebaseAuth.instance.signInWithCredential(GoogleAuthProvider.credential(idToken: a.idToken, accessToken: a.accessToken));
+    await _afterSignIn(cred.user!, cred.user!.displayName);
+    return true;
+  }
+
   Future<void> resetPassword(String email) => FirebaseAuth.instance.sendPasswordResetEmail(email: email.trim());
 
   Future<void> _afterSignIn(User u, String? name) async {
@@ -162,6 +178,9 @@ class Cloud extends ChangeNotifier {
       await flush();
     } catch (_) {}
     await FirebaseAuth.instance.signOut();
+    try {
+      await _google.signOut();
+    } catch (_) {}
     _clearLocal();
     _pullTimer?.cancel();
     user = null;

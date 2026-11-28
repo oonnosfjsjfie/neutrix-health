@@ -55,6 +55,23 @@ class _SignInScreenState extends State<SignInScreen> {
     if (mounted) setState(() => busy = false);
   }
 
+  Future<void> google() async {
+    if (!Cloud.i.ready) {
+      setState(() => msg = Cloud.i.error ?? 'Still connecting…');
+      return;
+    }
+    setState(() { busy = true; msg = ''; });
+    try {
+      await Cloud.i.signInGoogle();
+    } catch (e) {
+      final t = '$e';
+      setState(() => msg = t.contains('ApiException: 10') || t.contains('sign_in_failed') || t.contains('not set up')
+          ? 'Google sign-in is not switched on for this app yet. Use email and password for now.'
+          : _err(e));
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
   Future<void> forgot() async {
     if (email.text.trim().isEmpty) {
       setState(() => msg = 'Type your email first, then tap “Forgot password”.');
@@ -89,6 +106,15 @@ class _SignInScreenState extends State<SignInScreen> {
           TextField(controller: pass, decoration: const InputDecoration(labelText: 'Password'), obscureText: true, onSubmitted: (_) => go()),
           const SizedBox(height: 18),
           FilledButton(onPressed: busy ? null : go, child: busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)) : Text(signUp ? 'Create account' : 'Sign in')),
+          const SizedBox(height: 10),
+          Row(children: [Expanded(child: Divider(color: m.line)), Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text('or', style: TextStyle(color: m.muted))), Expanded(child: Divider(color: m.line))]),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: busy ? null : google,
+            style: OutlinedButton.styleFrom(foregroundColor: m.text, side: BorderSide(color: m.line, width: 1.5)),
+            icon: Text('G', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: m.sky)),
+            label: const Text('Continue with Google'),
+          ),
           if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(msg, style: TextStyle(color: m.coral))),
           if (Cloud.i.error != null && msg.isEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(Cloud.i.error!, style: TextStyle(color: m.coral))),
           const SizedBox(height: 8),
