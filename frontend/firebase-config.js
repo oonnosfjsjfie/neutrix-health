@@ -13,3 +13,26 @@ window.NEUTRIX_FIREBASE_CONFIG = {
     messagingSenderId: "PASTE_SENDER_ID",
     appId: "PASTE_APP_ID"
 };
+
+// Android app with the pages inside the APK: this file only has the blanks above, so take the real settings
+// from the live server (the same file the website gets), and keep a copy on the phone for offline starts.
+(function () {
+    const C = window.NEUTRIX_FIREBASE_CONFIG;
+    if (!window.NX_BUNDLED || !C || !/PASTE/.test(C.apiKey || '')) return;
+    const URL = 'https://neutrix-health.onrender.com/firebase-config.js';
+    const good = c => c && c.apiKey && !/PASTE/.test(c.apiKey);
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem('nxFbConfig') || 'null'); } catch (e) {}
+    if (good(saved)) {
+        window.NEUTRIX_FIREBASE_CONFIG = saved;
+        // refresh the copy quietly
+        fetch(URL, { cache: 'no-store' }).then(r => r.text()).then(t => {
+            const m = t.match(/NEUTRIX_FIREBASE_CONFIG\s*=\s*(\{[\s\S]*\})\s*;?/);
+            const c = m && JSON.parse(m[1]);
+            if (good(c)) localStorage.setItem('nxFbConfig', JSON.stringify(c));
+        }).catch(() => {});
+        return;
+    }
+    // first start: load it now, before the sign-in code runs
+    document.write('<script src="' + URL + '"><\/script><script>try{var c=window.NEUTRIX_FIREBASE_CONFIG;if(c&&c.apiKey&&!/PASTE/.test(c.apiKey))localStorage.setItem("nxFbConfig",JSON.stringify(c))}catch(e){}<\/script>');
+})();
