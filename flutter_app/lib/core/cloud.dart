@@ -72,7 +72,8 @@ class Cloud extends ChangeNotifier {
       await Firebase.initializeApp(
         options: FirebaseOptions(
           apiKey: cfg['apiKey'] ?? '',
-          appId: cfg['appId'] ?? '',
+          // This app's own Firebase Android app id (public; registered with its signing fingerprint for Google sign-in)
+          appId: (cfg['projectId'] ?? '') == 'neutrix-health' ? '1:164234679645:android:cc0d4e66066632c6ca04b4' : (cfg['appId'] ?? ''),
           messagingSenderId: cfg['messagingSenderId'] ?? '',
           projectId: cfg['projectId'] ?? '',
           storageBucket: cfg['storageBucket'],
