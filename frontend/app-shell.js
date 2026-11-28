@@ -906,6 +906,46 @@
     .mx-perm-go { width: 100%; height: 52px; border-radius: 999px; border: 0; background: var(--mx-saffron); color: var(--mx-on-saffron); font: 800 16px Inter, system-ui, sans-serif; }
 
 
+
+    /* ---------- Phone-first pages: no website box around everything, real section titles, room to breathe ---------- */
+    html.nx-app-ui .ehr-workspace, html.nx-app-ui .nx-site .ehr-workspace { margin: 8px 14px 24px !important; gap: 26px !important; }
+    html.nx-app-ui .ehr-card { background: transparent !important; border: 0 !important; border-radius: 0 !important; padding: 2px 2px 4px !important; }
+    html.nx-app-ui .ehr-card + .ehr-card, html.nx-app-ui .ehr-sidebar .ehr-card { border-top: 1px solid var(--border-color) !important; padding-top: 22px !important; }
+    html.nx-app-ui .card-header { margin-bottom: 14px !important; padding-bottom: 0 !important; border: 0 !important; }
+    html.nx-app-ui .card-header h2, html.nx-app-ui .ehr-card > h2, html.nx-app-ui .ehr-card h2 { font: 800 23px/1.15 var(--mx-font) !important; letter-spacing: -.01em; margin: 0 0 4px !important; }
+    html.nx-app-ui .ehr-card h3 { font: 700 18.5px/1.25 var(--mx-font) !important; margin: 22px 0 8px !important; }
+    html.nx-app-ui .card-header .subtitle, html.nx-app-ui .ehr-card .subtitle { font-size: 14.5px !important; line-height: 1.45 !important; color: var(--text-muted) !important; }
+    html.nx-app-ui p, html.nx-app-ui li { line-height: 1.55; }
+    /* tiny capital labels -> readable section labels */
+    html.nx-app-ui .section-title, html.nx-app-ui .field-label, html.nx-app-ui .chart-header h3, html.nx-app-ui .output-block h3.block-title,
+    html.nx-app-ui .bb-field label, html.nx-app-ui .bb-field .choice-label, html.nx-app-ui .ec-cap, html.nx-app-ui .tb-progress {
+        text-transform: none !important; letter-spacing: 0 !important; font: 700 15px/1.3 Inter, system-ui, sans-serif !important; color: var(--text-secondary) !important; }
+    html.nx-app-ui .section-title { font: 800 19px/1.25 var(--mx-font) !important; color: var(--text-primary) !important; margin: 4px 0 14px !important; }
+    html.nx-app-ui .bb-field + .bb-field, html.nx-app-ui .bb-grid + .bb-field { margin-top: 18px !important; }
+    /* blocks inside pages become the cards (one level only) */
+    html.nx-app-ui .output-block, html.nx-app-ui .chart-card, html.nx-app-ui .nxh-item, html.nx-app-ui .nxc-issue, html.nx-app-ui .ck-item, html.nx-app-ui .hist-item {
+        border-radius: 20px !important; }
+    html.nx-app-ui .output-block { padding: 18px 16px !important; background: var(--card-bg) !important; border: 1px solid var(--border-color) !important; border-left-width: 1px !important; }
+    /* empty-state screens: centred, calm */
+    html.nx-app-ui .empty-state { padding: 36px 8px !important; }
+    /* 3D preview on Reports: a short preview, not a whole screen */
+    html.nx-app-ui .nx-body-card .nxb-box:not(.full) { height: 300px !important; min-height: 0 !important; }
+    /* Doctor card paper: edge to edge, readable tables */
+    html.nx-app-ui .dc-paper { margin: 0 -8px !important; padding: 18px 14px !important; border-radius: 18px !important; }
+    html.nx-app-ui .dc-paper table { font-size: 13.5px; }
+    html.nx-app-ui .dc-paper td, html.nx-app-ui .dc-paper th { padding: 7px 6px !important; }
+    /* side columns stack under the main content with clear spacing */
+    html.nx-app-ui .ehr-sidebar { display: flex; flex-direction: column; gap: 22px; }
+    /* headings written in capitals in the page text: show them as normal words */
+    html.nx-app-ui .chart-header h3 { text-transform: lowercase !important; font: 800 19px/1.25 var(--mx-font) !important; color: var(--text-primary) !important; }
+    html.nx-app-ui .chart-header h3::first-letter { text-transform: uppercase; }
+    /* choice pills (Yes / No / Partially, Mild / Moderate / Severe): clear selected state */
+    html.nx-app-ui .bb-radio { min-height: 44px; display: inline-flex !important; align-items: center; border-radius: 999px !important; }
+    html.nx-app-ui .bb-radio input { position: absolute !important; opacity: 0 !important; width: 1px !important; height: 1px !important; pointer-events: none; }
+    html.nx-app-ui .bb-radio:has(input:checked) { background: var(--mx-mint) !important; border-color: var(--mx-mint) !important; color: #052a23 !important; }
+    html.nx-app-ui .bb-radio:has(input:checked) * { color: #052a23 !important; opacity: 1 !important; }
+    /* small print at the end */
+    html.nx-app-ui .ehr-disclaimer { font-size: 12.5px !important; margin-top: 18px !important; padding-top: 16px !important; }
     /* ---------- Home: greeting, alert chips, "Your day" ---------- */
     html.nx-app-ui .dash-hero { display: none !important; }
     html.nx-app-ui .ehr-card:has(> #dashAlerts) { background: transparent !important; border: 0 !important; padding: 4px 0 0 !important; }
