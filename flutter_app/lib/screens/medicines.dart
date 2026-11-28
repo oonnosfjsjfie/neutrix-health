@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../core/data.dart';
 import '../core/kv.dart';
+import '../core/reports.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -15,6 +16,24 @@ class MedicinesScreen extends StatefulWidget {
 
 class _MedicinesScreenState extends State<MedicinesScreen> {
   String day = Data.dayKey(DateTime.now());
+  Future<void>? making;
+  String makeError = '';
+
+  @override
+  void initState() {
+    super.initState();
+    // keep the schedule up to date with the reports (new report -> new medicines from today)
+    if (Data.report() != null) _make();
+  }
+
+  void _make() {
+    makeError = '';
+    making = Reports.syncSchedule().catchError((e) {
+      if (mounted) setState(() => makeError = '$e'.replaceFirst('Exception: ', ''));
+    }).whenComplete(() {
+      if (mounted) setState(() => making = null);
+    });
+  }
 
   void tick(Map d, bool on) {
     final today = Data.dayKey(DateTime.now());
@@ -52,11 +71,20 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
         final s = Data.schedule();
         final today = Data.dayKey(DateTime.now());
         if (s == null) {
+          final hasReport = Data.report() != null;
           return SafeArea(
             child: ListView(padding: const EdgeInsets.all(20), children: [
               Text('Medicines', style: display(32, m.text)),
               const SizedBox(height: 16),
-              MCard(child: Text('No schedule yet. Upload your discharge summary on the Neutrix website or app, and it appears here.', style: TextStyle(color: m.muted, height: 1.4))),
+              MCard(
+                child: making != null
+                    ? Row(children: [const Orb(size: 44, fast: true), const SizedBox(width: 14), Expanded(child: Text('Making your medicine schedule from your report… (up to 1 min)', style: TextStyle(color: m.muted)))])
+                    : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Text(makeError.isNotEmpty ? makeError : hasReport ? 'Your schedule is not made yet.' : 'No schedule yet. Upload your report in Reports and your schedule is made from it.',
+                            style: TextStyle(color: makeError.isNotEmpty ? m.coral : m.muted, height: 1.4)),
+                        if (hasReport) ...[const SizedBox(height: 12), FilledButton(onPressed: () => setState(_make), child: const Text('Make my schedule'))],
+                      ]),
+              ),
             ]),
           );
         }
@@ -237,6 +265,10 @@ class _DoseTile extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(Data.doseName(d), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, decoration: on ? TextDecoration.lineThrough : null, color: on ? m.muted : m.text)),
                 if (info.isNotEmpty) Text(info, style: TextStyle(color: m.muted, fontSize: 13)),
+                GestureDetector(
+                  onTap: () => _whereItSays(context, Data.doseName(d)),
+                  child: Padding(padding: const EdgeInsets.only(top: 6), child: Text('🔎 Where it says this', style: TextStyle(color: m.mint, fontSize: 13, fontWeight: FontWeight.w600))),
+                ),
               ]),
             ),
           ),
@@ -245,4 +277,31 @@ class _DoseTile extends StatelessWidget {
       ),
     );
   }
+}
+
+
+void _whereItSays(BuildContext context, String name) {
+  final lines = Reports.whereItSays(name);
+  final m = MX.of(context);
+  showModalBottomSheet(
+    context: context,
+    showDragHandle: true,
+    builder: (_) => Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('Where it says “$name”', style: display(19, m.text, weight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        if (lines.isEmpty) Text('Not found word for word in your report. Check your paper report or ask your doctor.', style: TextStyle(color: m.muted)),
+        for (final l in lines)
+          Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: m.surface2, borderRadius: BorderRadius.circular(14), border: Border(left: BorderSide(color: m.mint, width: 3))),
+            child: Text(l, style: const TextStyle(height: 1.4)),
+          ),
+        const SizedBox(height: 4),
+        Text('From your report, read by AI. Trust your paper report and your doctor first.', style: TextStyle(color: m.muted, fontSize: 12)),
+      ]),
+    ),
+  );
 }

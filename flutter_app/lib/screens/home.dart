@@ -7,6 +7,7 @@ import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'doc_view.dart';
 import 'issues.dart';
+import 'reports.dart';
 import 'shell.dart';
 import 'sos.dart';
 
@@ -123,7 +124,7 @@ class HomeScreen extends StatelessWidget {
                   crossAxisCount: 3, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: .95,
                   shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
                   children: [
-                    _Tool('📄', 'Report summary', () => openDoc(context, DocKind.summary)),
+                    _Tool('📄', 'Reports', () => openReports(context)),
                     _Tool('💊', 'Medicine plan', () => openDoc(context, DocKind.plan)),
                     _Tool('📅', 'Check-ups', () => openDoc(context, DocKind.checkups)),
                     _Tool('🩺', 'Tracker', () => Shell.goTab(context, 2)),
@@ -190,9 +191,18 @@ class _NoSchedule extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('No medicine schedule yet', style: display(19, m.text, weight: FontWeight.w700)),
+          Text(Data.report() == null ? 'Start with your report' : 'No medicine schedule yet', style: display(19, m.text, weight: FontWeight.w700)),
           const SizedBox(height: 6),
-          Text('Upload your discharge summary on the Neutrix website or app. Your schedule appears here automatically.', style: TextStyle(color: m.muted, height: 1.4)),
+          Text(Data.report() == null
+              ? 'Upload your discharge summary or prescription. The AI explains it and makes your medicine schedule.'
+              : 'Open Medicines to make your schedule from your report.', style: TextStyle(color: m.muted, height: 1.4)),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: Data.report() == null
+                ? FilledButton.icon(onPressed: () => openReports(context), icon: const Icon(Icons.upload_file), label: const Text('Upload report'))
+                : FilledButton(onPressed: () => Shell.goTab(context, 1), child: const Text('Open Medicines')),
+          ),
         ]),
       );
 }

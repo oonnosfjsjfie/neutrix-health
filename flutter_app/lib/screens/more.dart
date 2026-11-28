@@ -37,7 +37,7 @@ class MoreScreen extends StatelessWidget {
             MCard(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Column(children: [
-                row('📄', 'Report summary', () => openDoc(context, DocKind.summary)),
+                row('📄', 'Reports & summary', () => openDoc(context, DocKind.summary)),
                 row('💊', 'Medicine plan', () => openDoc(context, DocKind.plan)),
                 row('📅', 'Check-ups', () => openDoc(context, DocKind.checkups)),
                 row('🆘', 'Emergency', () => openSOS(context)),

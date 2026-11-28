@@ -1,7 +1,7 @@
 name: neutrix_flutter
 description: Neutrix Health as a native Flutter app (separate from the web-based app; same account and data).
 publish_to: "none"
-version: 0.1.0+1
+version: 0.2.0+1
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -19,6 +19,8 @@ dependencies:
   url_launcher: ^6.3.1
   share_plus: ^10.0.2
   geolocator: ^13.0.1
+  image_picker: ^1.1.2
+  file_selector: ^1.0.3
 
 dev_dependencies:
   flutter_lints: ^4.0.0
