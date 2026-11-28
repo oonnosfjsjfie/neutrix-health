@@ -268,6 +268,12 @@ configurations.all {
 }
 write(gradlePath, gradle);
 
+// The live updater needs Android 6.0 (SDK 23) or newer (almost every phone in use)
+let vars2 = read('variables.gradle');
+vars2 = vars2.replace(/minSdkVersion\s*=\s*\d+/, 'minSdkVersion = 23');
+must(/minSdkVersion = 23/.test(vars2), 'set minSdk 23');
+write('variables.gradle', vars2);
+
 // register the plugin in MainActivity
 const mainPath = path.join(javaDir, 'MainActivity.java');
 let main = fs.readFileSync(mainPath, 'utf8');
