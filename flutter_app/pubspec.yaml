@@ -1,0 +1,37 @@
+name: neutrix_flutter
+description: Neutrix Health as a native Flutter app (separate from the web-based app; same account and data).
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  firebase_core: ^3.6.0
+  firebase_auth: ^5.3.1
+  cloud_firestore: ^5.4.4
+  http: ^1.2.2
+  path_provider: ^2.1.4
+  google_fonts: ^6.2.1
+  flutter_markdown: ^0.7.4
+  url_launcher: ^6.3.1
+  share_plus: ^10.0.2
+  geolocator: ^13.0.1
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.1
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icon.png
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon.png"
+  adaptive_icon_background: "#071417"
+  adaptive_icon_foreground: "assets/icon.png"

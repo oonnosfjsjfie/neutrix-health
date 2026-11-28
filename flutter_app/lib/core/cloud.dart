@@ -1,0 +1,271 @@
+// Neutrix account + online saving, using exactly the same Firestore layout as the website
+// (neutrix-cloud.js): users/{uid}/store/{encodeURIComponent(key)} = { k, v, n, t } and big values split
+// into users/{uid}/chunks/{id}~{i}. So data added here shows on the website and the web app, and back.
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+
+import 'kv.dart';
+
+const String kServer = 'https://neutrix-health.onrender.com';
+const int kChunk = 250000; // characters per Firestore document, same as the website
+
+const Set<String> kDeviceOnly = {
+  'neutrix_authenticated', 'neutrixTheme', 'neutrixLang', 'neutrixChatOpen', 'neutrixActiveIssue',
+  'neutrixCloudDirty', 'neutrixCloudPull', 'neutrixCloudUid', 'neutrixCloudProfile', 'neutrixCloudContact',
+};
+
+bool isSynced(String key) => key.toLowerCase().startsWith('neutrix') && !kDeviceOnly.contains(key);
+
+/// The same id the website makes: encodeURIComponent(key) with dots as %2E.
+String docId(String key) {
+  const keep = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_!~*'()";
+  final out = StringBuffer();
+  for (final rune in key.runes) {
+    final ch = String.fromCharCode(rune);
+    if (keep.contains(ch)) {
+      out.write(ch);
+    } else {
+      for (final b in utf8.encode(ch)) {
+        out.write('%${b.toRadixString(16).toUpperCase().padLeft(2, '0')}');
+      }
+    }
+  }
+  return out.toString();
+}
+
+class Cloud extends ChangeNotifier {
+  Cloud._();
+  static final Cloud i = Cloud._();
+
+  bool ready = false;
+  String? error;
+  User? user;
+  bool syncing = false;
+  DateTime? lastSync;
+  Timer? _flushTimer;
+  Timer? _pullTimer;
+
+  FirebaseFirestore get _db => FirebaseFirestore.instance;
+  CollectionReference<Map<String, dynamic>> _store(String uid) => _db.collection('users').doc(uid).collection('store');
+  CollectionReference<Map<String, dynamic>> _chunks(String uid) => _db.collection('users').doc(uid).collection('chunks');
+
+  // ---------- start ----------
+  Future<void> start() async {
+    KV.i.onLocalChange = (key) {
+      if (!isSynced(key)) return;
+      final d = _dirty();
+      d[key] = DateTime.now().millisecondsSinceEpoch;
+      KV.i.setJson('neutrixCloudDirty', d);
+      _flushTimer?.cancel();
+      _flushTimer = Timer(const Duration(milliseconds: 1500), () => flush());
+    };
+    try {
+      final cfg = await _config();
+      if (cfg == null) throw Exception('Could not reach the Neutrix server for the sign-in settings.');
+      await Firebase.initializeApp(
+        options: FirebaseOptions(
+          apiKey: cfg['apiKey'] ?? '',
+          appId: cfg['appId'] ?? '',
+          messagingSenderId: cfg['messagingSenderId'] ?? '',
+          projectId: cfg['projectId'] ?? '',
+          storageBucket: cfg['storageBucket'],
+          authDomain: cfg['authDomain'],
+        ),
+      );
+      ready = true;
+      user = FirebaseAuth.instance.currentUser;
+      FirebaseAuth.instance.authStateChanges().listen((u) {
+        user = u;
+        notifyListeners();
+      });
+      if (user != null) {
+        unawaited(pull());
+        _startTimers();
+      }
+    } catch (e) {
+      error = '$e';
+    }
+    notifyListeners();
+  }
+
+  /// Firebase web settings: from the live server (same as the website), with a copy kept for offline starts.
+  Future<Map<String, String>?> _config() async {
+    Map<String, String>? saved;
+    final raw = KV.i.json('nxFbConfig');
+    if (raw is Map && raw['apiKey'] is String && !(raw['apiKey'] as String).contains('PASTE')) {
+      saved = raw.map((k, v) => MapEntry('$k', '$v'));
+    }
+    Future<Map<String, String>?> fetch() async {
+      try {
+        final r = await http.get(Uri.parse('$kServer/firebase-config.js')).timeout(const Duration(seconds: 60));
+        final m = RegExp(r'NEUTRIX_FIREBASE_CONFIG\s*=\s*(\{[\s\S]*\})').firstMatch(r.body);
+        if (m == null) return null;
+        final j = (jsonDecode(m.group(1)!) as Map).map((k, v) => MapEntry('$k', '$v'));
+        if ((j['apiKey'] ?? '').isEmpty || j['apiKey']!.contains('PASTE')) return null;
+        KV.i.setJson('nxFbConfig', j);
+        return j;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    if (saved != null) {
+      unawaited(fetch());
+      return saved;
+    }
+    return fetch();
+  }
+
+  void _startTimers() {
+    _pullTimer?.cancel();
+    _pullTimer = Timer.periodic(const Duration(seconds: 60), (_) => pull());
+  }
+
+  // ---------- sign in / out ----------
+  Future<void> signIn(String email, String password) async {
+    final cred = await FirebaseAuth.instance.signInWithEmailAndPassword(email: email.trim(), password: password);
+    await _afterSignIn(cred.user!, null);
+  }
+
+  Future<void> signUp(String name, String email, String password) async {
+    final cred = await FirebaseAuth.instance.createUserWithEmailAndPassword(email: email.trim(), password: password);
+    if (name.trim().isNotEmpty) await cred.user!.updateDisplayName(name.trim());
+    await _afterSignIn(cred.user!, name.trim());
+  }
+
+  Future<void> resetPassword(String email) => FirebaseAuth.instance.sendPasswordResetEmail(email: email.trim());
+
+  Future<void> _afterSignIn(User u, String? name) async {
+    final prev = KV.i.get('neutrixCloudUid');
+    if (prev != null && prev != u.uid) _clearLocal();
+    await _db.collection('users').doc(u.uid).set({
+      'name': name ?? u.displayName ?? '',
+      'email': u.email ?? '',
+      'lastLogin': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+    KV.i.set('neutrixCloudUid', u.uid);
+    KV.i.set('neutrix_authenticated', 'true');
+    user = u;
+    await pull(full: true);
+    _startTimers();
+    notifyListeners();
+  }
+
+  Future<void> signOut() async {
+    try {
+      await flush();
+    } catch (_) {}
+    await FirebaseAuth.instance.signOut();
+    _clearLocal();
+    _pullTimer?.cancel();
+    user = null;
+    notifyListeners();
+  }
+
+  void _clearLocal() {
+    for (final k in KV.i.keys.toList()) {
+      if (isSynced(k)) KV.i.remove(k, fromSync: true);
+    }
+    for (final k in ['neutrixCloudDirty', 'neutrixCloudPull', 'neutrixCloudUid', 'neutrix_authenticated', 'neutrixActiveIssue']) {
+      KV.i.remove(k, fromSync: true);
+    }
+  }
+
+  // ---------- upload ----------
+  Map<String, dynamic> _dirty() {
+    final d = KV.i.json('neutrixCloudDirty');
+    return d is Map<String, dynamic> ? Map<String, dynamic>.from(d) : <String, dynamic>{};
+  }
+
+  Future<void>? _flushing;
+  Future<void> flush() {
+    final f = _flushing;
+    if (f != null) return f;
+    final run = _doFlush().whenComplete(() => _flushing = null);
+    _flushing = run;
+    return run;
+  }
+
+  Future<void> _doFlush() async {
+    final u = user;
+    if (u == null || !ready) return;
+    final dirty = _dirty();
+    for (final key in dirty.keys.toList()) {
+      final marked = dirty[key];
+      final value = KV.i.get(key);
+      final id = docId(key);
+      final ts = FieldValue.serverTimestamp();
+      if (value == null) {
+        await _store(u.uid).doc(id).set({'k': key, 'v': null, 'n': 0, 't': ts});
+      } else if (value.length <= kChunk) {
+        await _store(u.uid).doc(id).set({'k': key, 'v': value, 'n': 0, 't': ts});
+      } else {
+        final parts = (value.length / kChunk).ceil();
+        for (var p = 0; p < parts; p++) {
+          final end = (p + 1) * kChunk > value.length ? value.length : (p + 1) * kChunk;
+          await _chunks(u.uid).doc('$id~$p').set({'v': value.substring(p * kChunk, end)});
+        }
+        await _store(u.uid).doc(id).set({'k': key, 'v': null, 'n': parts, 't': ts});
+      }
+      final now = _dirty();
+      if (now[key] == marked) {
+        now.remove(key);
+        KV.i.set('neutrixCloudDirty', jsonEncode(now), fromSync: true);
+      }
+    }
+  }
+
+  // ---------- download ----------
+  Future<int> pull({bool full = false}) async {
+    final u = user;
+    if (u == null || !ready || syncing) return 0;
+    syncing = true;
+    notifyListeners();
+    var changed = 0;
+    try {
+      await flush();
+      final since = full ? 0 : int.tryParse(KV.i.get('neutrixCloudPull') ?? '') ?? 0;
+      Query<Map<String, dynamic>> q = _store(u.uid);
+      if (since > 0) q = q.where('t', isGreaterThan: Timestamp.fromMillisecondsSinceEpoch(since));
+      final snap = await q.get();
+      final dirty = _dirty();
+      var latest = since;
+      for (final doc in snap.docs) {
+        final d = doc.data();
+        final key = d['k'];
+        final t = d['t'];
+        if (t is Timestamp) latest = latest > t.millisecondsSinceEpoch ? latest : t.millisecondsSinceEpoch;
+        if (key is! String || !isSynced(key) || dirty.containsKey(key)) continue;
+        String? value;
+        final n = (d['n'] ?? 0) as num;
+        if (n == 0) {
+          value = d['v'] as String?;
+        } else {
+          final sb = StringBuffer();
+          for (var p = 0; p < n; p++) {
+            final part = await _chunks(u.uid).doc('${doc.id}~$p').get();
+            sb.write(part.data()?['v'] ?? '');
+          }
+          value = sb.toString();
+        }
+        if (value == KV.i.get(key)) continue;
+        KV.i.set(key, value, fromSync: true);
+        changed++;
+      }
+      if (latest > 0) KV.i.set('neutrixCloudPull', '$latest', fromSync: true);
+      lastSync = DateTime.now();
+    } catch (e) {
+      debugPrint('[cloud] pull $e');
+    } finally {
+      syncing = false;
+      notifyListeners();
+    }
+    return changed;
+  }
+}

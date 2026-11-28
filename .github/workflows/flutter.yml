@@ -1,0 +1,67 @@
+# Builds the separate Neutrix Flutter app (folder flutter_app/) and publishes it as "flutter-latest".
+# It installs next to the main app (different package), and uses the same Neutrix account and data.
+name: Build Flutter app
+
+on:
+  push:
+    branches: [main]
+    paths: ["flutter_app/**", ".github/workflows/flutter.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Make the Android project
+        run: |
+          flutter --version
+          flutter create --platforms android --org com.neutrinos --project-name neutrix_flutter .
+          rm -rf test
+          python3 tool/patch_android.py
+
+      - name: Packages and app icon
+        run: |
+          flutter pub get
+          dart run flutter_launcher_icons
+
+      - name: Check the code
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Build the APK
+        run: |
+          flutter build apk --release --build-number=$GITHUB_RUN_NUMBER --build-name=0.1.$GITHUB_RUN_NUMBER
+          mkdir -p out && cp build/app/outputs/flutter-apk/app-release.apk out/NeutrixFlutter.apk
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NeutrixFlutter-apk
+          path: flutter_app/out/NeutrixFlutter.apk
+
+      - name: Publish (Releases -> flutter-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete flutter-latest --yes --cleanup-tag || true
+          gh release create flutter-latest out/NeutrixFlutter.apk \
+            --title "Neutrix Flutter app (preview)" \
+            --notes "Separate native Flutter version of Neutrix, for comparing with the main app. Installs next to it and uses the same account. Built from ${GITHUB_SHA::7}." \
+            --latest=false

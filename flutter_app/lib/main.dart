@@ -1,0 +1,59 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import 'core/cloud.dart';
+import 'core/data.dart';
+import 'core/kv.dart';
+import 'screens/intro.dart';
+import 'screens/issues.dart';
+import 'screens/shell.dart';
+import 'screens/signin.dart';
+import 'ui/theme.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent));
+  await KV.i.load();
+  runApp(const NeutrixApp());
+  Cloud.i.start();
+}
+
+class NeutrixApp extends StatelessWidget {
+  const NeutrixApp({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: KV.i,
+      builder: (context, _) {
+        final t = KV.i.get('neutrixTheme');
+        final mode = t == 'light' ? ThemeMode.light : t == 'dark' ? ThemeMode.dark : ThemeMode.system;
+        return MaterialApp(
+          title: 'Neutrix Flutter',
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(false),
+          darkTheme: buildTheme(true),
+          themeMode: mode,
+          home: const IntroGate(child: Root()),
+        );
+      },
+    );
+  }
+}
+
+/// Decides the first screen: sign in -> pick a medical issue -> the app.
+class Root extends StatelessWidget {
+  const Root({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([Cloud.i, KV.i]),
+      builder: (context, _) {
+        final c = Cloud.i;
+        if (!c.ready && c.error == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        if (c.user == null) return const SignInScreen();
+        if (Data.active() == null) return const IssuesScreen(root: true);
+        return const Shell();
+      },
+    );
+  }
+}

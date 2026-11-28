@@ -1,0 +1,142 @@
+// The app frame: pages + a floating dock with Emma's orb in the middle.
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../core/api.dart';
+import '../core/cloud.dart';
+import '../ui/theme.dart';
+import '../ui/widgets.dart';
+import 'emma.dart';
+import 'home.dart';
+import 'medicines.dart';
+import 'more.dart';
+import 'tracker.dart';
+
+class Shell extends StatefulWidget {
+  const Shell({super.key});
+  static void goTab(BuildContext context, int i) => context.findAncestorStateOfType<_ShellState>()?.go(i);
+  @override
+  State<Shell> createState() => _ShellState();
+}
+
+class _ShellState extends State<Shell> with WidgetsBindingObserver {
+  int tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    Api.ping();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed) Cloud.i.pull();
+    if (s == AppLifecycleState.paused) Cloud.i.flush();
+  }
+
+  void go(int i) {
+    HapticFeedback.selectionClick();
+    setState(() => tab = i);
+  }
+
+  void openEmma() {
+    HapticFeedback.lightImpact();
+    Navigator.of(context).push(PageRouteBuilder(
+      pageBuilder: (_, __, ___) => const EmmaScreen(),
+      transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: .96, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)), child: child)),
+      transitionDuration: const Duration(milliseconds: 320),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = MX.of(context);
+    const pages = [HomeScreen(), MedicinesScreen(), TrackerScreen(), MoreScreen()];
+    return PopScope(
+      canPop: tab == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) go(0);
+      },
+      child: Scaffold(
+        extendBody: true,
+        body: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 260),
+          switchInCurve: Curves.easeOutCubic,
+          transitionBuilder: (c, a) => FadeTransition(opacity: a, child: SlideTransition(position: Tween(begin: const Offset(0, .02), end: Offset.zero).animate(a), child: c)),
+          child: KeyedSubtree(key: ValueKey(tab), child: pages[tab]),
+        ),
+        bottomNavigationBar: SafeArea(
+          minimum: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          child: SizedBox(
+            height: 96,
+            child: Stack(clipBehavior: Clip.none, alignment: Alignment.bottomCenter, children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(26),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                  child: Container(
+                    height: 68,
+                    decoration: BoxDecoration(color: m.surface.withValues(alpha: .9), borderRadius: BorderRadius.circular(26), border: Border.all(color: m.line)),
+                    child: Row(children: [
+                      _tab(0, Icons.home_rounded, 'Home'),
+                      _tab(1, Icons.medication_rounded, 'Medicines'),
+                      const Expanded(child: SizedBox()),
+                      _tab(2, Icons.monitor_heart_outlined, 'Tracker'),
+                      _tab(3, Icons.more_horiz_rounded, 'More'),
+                    ]),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 22,
+                child: Semantics(
+                  button: true,
+                  label: 'Emma',
+                  child: GestureDetector(
+                    onTap: openEmma,
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(color: m.bg, shape: BoxShape.circle),
+                      child: const Orb(size: 58, child: Icon(Icons.auto_awesome, color: Color(0xFF052A23), size: 24)),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(bottom: 6, child: IgnorePointer(child: Text('Emma', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: m.text)))),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tab(int i, IconData icon, String label) {
+    final m = MX.of(context);
+    final on = tab == i;
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => go(i),
+        child: SizedBox(
+          height: 68,
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            AnimatedScale(scale: on ? 1.1 : 1, duration: const Duration(milliseconds: 220), curve: Curves.easeOutBack, child: Icon(icon, size: 23, color: on ? m.text : m.muted)),
+            const SizedBox(height: 3),
+            Text(label, style: TextStyle(fontSize: 11, fontWeight: on ? FontWeight.w800 : FontWeight.w500, color: on ? m.text : m.muted)),
+            const SizedBox(height: 3),
+            AnimatedContainer(duration: const Duration(milliseconds: 220), width: on ? 5 : 0, height: 5, decoration: BoxDecoration(color: m.mint, shape: BoxShape.circle)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
