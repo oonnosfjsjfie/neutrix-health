@@ -107,13 +107,13 @@ class UploadSheet extends StatefulWidget {
 }
 
 class _UploadSheetState extends State<UploadSheet> {
-  final reports = <PickedFile>[], bills = <PickedFile>[];
+  final reports = <ReportFile>[], bills = <ReportFile>[];
   final notes = <String, String>{};
   bool busy = false;
   String msg = '';
   final picker = ImagePicker();
 
-  Future<void> _addPhoto(List<PickedFile> to, ImageSource src) async {
+  Future<void> _addPhoto(List<ReportFile> to, ImageSource src) async {
     final List<XFile> list;
     if (src == ImageSource.camera) {
       final x = await picker.pickImage(source: src, imageQuality: 85, maxWidth: 2400);
@@ -122,22 +122,22 @@ class _UploadSheetState extends State<UploadSheet> {
       list = await picker.pickMultiImage(imageQuality: 85, maxWidth: 2400);
     }
     for (final x in list) {
-      final f = PickedFile(x.name, await x.readAsBytes());
+      final f = ReportFile(x.name, await x.readAsBytes());
       setState(() => to.add(f));
       _check(f);
     }
   }
 
-  Future<void> _addPdf(List<PickedFile> to) async {
+  Future<void> _addPdf(List<ReportFile> to) async {
     final files = await openFiles(acceptedTypeGroups: [const XTypeGroup(label: 'PDF', extensions: ['pdf'], mimeTypes: ['application/pdf'])]);
     for (final x in files) {
-      final f = PickedFile(x.name, await x.readAsBytes());
+      final f = ReportFile(x.name, await x.readAsBytes());
       setState(() => to.add(f));
     }
   }
 
   // Photos are checked first: blurry, cut-off or dark photos give wrong summaries
-  Future<void> _check(PickedFile f) async {
+  Future<void> _check(ReportFile f) async {
     setState(() => notes[f.name] = 'Checking photo…');
     final c = await Reports.checkPhoto(f);
     final st = '${c['status'] ?? ''}';
@@ -173,7 +173,7 @@ class _UploadSheetState extends State<UploadSheet> {
     }
   }
 
-  Widget _picker(String title, List<PickedFile> list, {bool pdf = true}) {
+  Widget _picker(String title, List<ReportFile> list, {bool pdf = true}) {
     final m = MX.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),

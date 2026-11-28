@@ -9,10 +9,10 @@ import 'api.dart';
 import 'cloud.dart';
 import 'data.dart';
 
-class PickedFile {
+class ReportFile {
   final String name;
   final Uint8List bytes;
-  PickedFile(this.name, this.bytes);
+  ReportFile(this.name, this.bytes);
   bool get isImage => RegExp(r'\.(jpe?g|png|webp|heic|heif)$', caseSensitive: false).hasMatch(name);
   Map<String, dynamic> get info => {'name': name, 'size': bytes.length};
 }
@@ -42,7 +42,7 @@ class Reports {
   }
 
   // ---------- server calls with files ----------
-  static Future<Map<String, dynamic>> _multipart(String path, Map<String, List<PickedFile>> files, Map<String, String> fields) async {
+  static Future<Map<String, dynamic>> _multipart(String path, Map<String, List<ReportFile>> files, Map<String, String> fields) async {
     final req = http.MultipartRequest('POST', Uri.parse('$kServer$path'));
     files.forEach((field, list) {
       for (final f in list) {
@@ -56,7 +56,7 @@ class Reports {
   }
 
   /// Photo check before use: 'ok', or a problem the person should fix (blurry, cut off...).
-  static Future<Map<String, dynamic>> checkPhoto(PickedFile f) async {
+  static Future<Map<String, dynamic>> checkPhoto(ReportFile f) async {
     try {
       return await _multipart('/api/check-photo', {'file': [f]}, {});
     } catch (_) {
@@ -65,7 +65,7 @@ class Reports {
   }
 
   // ---------- first upload ----------
-  static Future<String?> summarizeFirst(List<PickedFile> reports, List<PickedFile> bills) async {
+  static Future<String?> summarizeFirst(List<ReportFile> reports, List<ReportFile> bills) async {
     final d = await _multipart('/api/summarize', {'files': reports, 'bills': bills}, {'language': lang});
     if (d['ok'] == false) return '${d['summary'] ?? 'The AI could not read these files.'}';
     final t = now();
@@ -97,7 +97,7 @@ class Reports {
   }
 
   // ---------- add more files to the same summary ----------
-  static Future<String?> addMore(List<PickedFile> reports, List<PickedFile> bills) async {
+  static Future<String?> addMore(List<ReportFile> reports, List<ReportFile> bills) async {
     final saved = Data.report();
     if (saved == null) return 'No report yet.';
     final d = await _multipart('/api/summarize', {'files': reports, 'bills': bills}, {
@@ -134,7 +134,7 @@ class Reports {
   }
 
   // ---------- a new, later report: compare with the earlier ones ----------
-  static Future<String?> compareNew(List<PickedFile> files) async {
+  static Future<String?> compareNew(List<ReportFile> files) async {
     final saved = Data.report();
     if (saved == null) return 'No report yet.';
     final d = await _multipart('/api/compare', {'files': files}, {'previous_text': fullText(saved), 'language': lang});
@@ -149,7 +149,7 @@ class Reports {
   }
 
   // ---------- pictures inside PDF reports (X-ray, scans, ECG) ----------
-  static Future<void> _visuals(List<PickedFile> files, String hint, String group) async {
+  static Future<void> _visuals(List<ReportFile> files, String hint, String group) async {
     final pdfs = files.where((f) => !f.isImage).toList();
     if (pdfs.isEmpty) return;
     try {
