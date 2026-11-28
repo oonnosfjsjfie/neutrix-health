@@ -108,6 +108,9 @@
     #nxa-dock { overflow: visible; }
     #nxa-dock.collapsed .nxa-head, #nxa-dock.collapsed .nxa-log, #nxa-dock.collapsed .nxa-chips, #nxa-dock.collapsed .nxa-opts { display: none; }
     #nxa-dock.collapsed .nxa-bar { border-top: none; }
+    /* close button in the small bar too (the big header with its close button is hidden while collapsed) */
+    #nxa-dock .nxa-bar-close { flex: none; width: 40px; height: 40px; display: none; }
+    #nxa-dock.collapsed .nxa-bar-close { display: inline-grid; place-items: center; }
     .nxa-handle { position: absolute; left: 50%; top: -15px; transform: translateX(-50%); z-index: 2; height: 22px; min-width: 64px; padding: 0 12px;
         display: flex; align-items: center; justify-content: center; gap: 5px; border-radius: 12px; cursor: pointer;
         border: 1px solid var(--border-color, rgba(0,0,0,.14)); background: var(--card-bg, #fff); color: inherit; box-shadow: 0 -3px 10px rgba(15,23,42,.12);
@@ -240,6 +243,7 @@
             <form class="nxa-bar">
                 <input class="nxa-input" type="text" autocomplete="off" enterkeyhint="send">
                 <button type="button" class="nxa-mic"></button>
+                <button type="button" class="nxa-icon nxa-bar-close">${ICON.close}</button>
             </form>
             <div class="nxa-sr" aria-live="polite"></div>`;
         document.body.appendChild(dock);
@@ -250,6 +254,7 @@
         live = dock.querySelector('.nxa-sr');
         chipsEl = dock.querySelector('.nxa-chips');
         dock.querySelector('.nxa-close').addEventListener('click', close);
+        dock.querySelector('.nxa-bar-close').addEventListener('click', close);
         dock.querySelector('.nxa-handle').addEventListener('click', () => setExpanded(dock.classList.contains('collapsed')));
         dock.classList.add('collapsed');
         dock.querySelector('form').addEventListener('submit', e => {
@@ -307,6 +312,7 @@
         dock.setAttribute('aria-label', t('title'));
         dock.querySelector('.nxa-title').textContent = t('title');
         dock.querySelector('.nxa-close').setAttribute('aria-label', t('close'));
+        dock.querySelector('.nxa-bar-close').setAttribute('aria-label', t('close'));
         paintPlaceholder();
         input.setAttribute('aria-label', t('placeholder'));
         const h = dock.querySelector('.nxa-handle');
@@ -410,7 +416,7 @@
         document.documentElement.classList.remove('nxa-open', 'nxa-exp');
         hideCursor();
         paint();
-        btn.focus();
+        if (btn && btn.offsetParent) btn.focus();
     }
 
     // ---------- speaking (text to speech) ----------
@@ -1743,7 +1749,7 @@
             if (tries > 10) clearInterval(iv);
         }, 300);
     }
-    window.NxAssistant = { open: () => open(true), close, say: userSays, snapshot };
+    window.NxAssistant = { open: () => open(true), close, isOpen: () => !!state.open, toggle: () => (state.open ? close() : open(true)), say: userSays, snapshot };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
     else start();
 })();

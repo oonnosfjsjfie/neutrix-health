@@ -184,7 +184,11 @@
         if (key === 'home') location.href = issue ? 'index.html' : 'issues.html';
         else if (key === 'medicines') needIssue('schedule.html');
         else if (key === 'tracker') needIssue('tracking.html');
-        else if (key === 'emma') { if (window.NxAssistant) NxAssistant.open(); else openChat(false); }
+        else if (key === 'emma') {
+            // tap Emma again to close her
+            if (window.NxAssistant) { if (NxAssistant.isOpen && NxAssistant.isOpen()) NxAssistant.close(); else NxAssistant.open(); }
+            else openChat(false);
+        }
         else if (key === 'ai') openChat(false);
         else if (key === 'more') openMore();
     }
@@ -405,8 +409,9 @@
     html.nx-app-ui body { padding-top: calc(62px + var(--nx-top)) !important; padding-bottom: calc(100px + var(--nx-bottom)) !important;
         -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
         background: radial-gradient(520px 380px at 105% -6%, var(--mx-glow), transparent 70%) fixed, var(--bg-workspace) !important; color: var(--text-primary); }
-    html.nx-app-ui.nxa-open body.nx-app-ready { padding-bottom: calc(176px + var(--nx-bottom)) !important; }
-    html.nx-app-ui.nxa-open.nxa-exp body.nx-app-ready { padding-bottom: calc(40vh + 100px) !important; }
+    html.nx-app-ui.nxa-open body.nx-app-ready { padding-bottom: calc(196px + var(--nx-bottom)) !important; }
+    html.nx-app-ui.nxa-open.nxa-exp body.nx-app-ready { padding-bottom: calc(40vh + 130px) !important; }
+    html.nx-app-ui #nxa-dock .nxa-mic { background: radial-gradient(circle at 35% 30%, #c9fff2, #4fe0c1 45%, #138a76) !important; color: #052a23 !important; }
 
     /* screens open with their cards rising in one after another */
     @keyframes mxRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
@@ -469,11 +474,14 @@
         background: radial-gradient(circle at 35% 30%, #c9fff2, #4fe0c1 45%, #138a76); border: 4px solid var(--bg-workspace); box-sizing: border-box;
         animation: mxBreathe 3s ease-in-out infinite; transition: transform .15s; }
     .nx-tab[data-tab="emma"]:active .nx-tab-emma { transform: scale(.92); }
+    html.nxa-open .nx-tab-emma { background: radial-gradient(circle at 35% 30%, #ffe2b3, #ffb547 45%, #c77700); animation: none; color: #2a1800; }
+    html.nxa-open .nx-tab-emma svg { display: none; }
+    html.nxa-open .nx-tab-emma::after { content: '✕'; font: 800 20px/1 Inter, system-ui, sans-serif; }
     .nx-tab-emma svg { width: 24px !important; height: 24px !important; }
     html.nx-app-ui #nxaButton.nxa-ab { display: none !important; }
 
     /* Emma's type / mic bar sits just above the dock, never on top of page buttons */
-    html.nx-app-ui.nx-app-ui #nxa-dock { left: 12px; right: 12px; width: auto; bottom: calc(88px + var(--nx-bottom)); border-radius: 22px; max-height: 40vh;
+    html.nx-app-ui.nx-app-ui #nxa-dock { left: 12px; right: 12px; width: auto; bottom: calc(116px + var(--nx-bottom)); border-radius: 22px; max-height: 40vh;
         background: var(--card-bg); border: 1px solid var(--border-color); box-shadow: var(--mx-shadow); }
 
     /* notifications: one slim card under the app bar instead of a stack */
