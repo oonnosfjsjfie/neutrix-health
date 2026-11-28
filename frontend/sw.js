@@ -8,14 +8,14 @@
 //   when the internet comes back.
 // - Never cached: the AI (/api/...), sign-in and the database (Firebase) — they need the internet.
 // =====================================================
-const VERSION = 'neutrix-v40';
+const VERSION = 'neutrix-v41';
 const CACHE = VERSION;
 
 // Saved on the first visit, so every page works offline even if it was never opened before
 const PAGES = [
     '/', 'home.html', 'signin.html', 'issues.html', 'index.html', 'summary.html', 'report.html', 'medplan.html',
     'schedule.html', 'checkups.html', 'improvements.html', 'exercise.html', 'tracking.html', 'briefing.html',
-    'progress.html', 'profile.html', 'body3d.html', 'care.html', 'doctor-card.html', 'family.html', 'caregiver.html', 'privacy.html', 'emergency.html', 'emergency-card.html', 'offline.html'
+    'progress.html', 'profile.html', 'body3d.html', 'care.html', 'doctor-card.html', 'family.html', 'caregiver.html', 'privacy.html', 'emergency.html', 'emergency-card.html', 'privacy-policy.html', 'offline.html'
 ];
 const FILES = [
     'common.js', 'issue-scope.js', 'neutrix-cloud.js', 'firebase-config.js', 'account-menu.js', 'feedback.js', 'chat.js',

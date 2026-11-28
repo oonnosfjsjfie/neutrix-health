@@ -4,6 +4,7 @@
 //  - version number from the build number
 //  - signing with the Neutrix key from GitHub secrets (or the debug key if the secrets are missing)
 //  - Google sign-in, only when google-services.json is present
+//  - next-dose home-screen widget and fingerprint app lock (NxKit plugin, written below)
 const fs = require('fs');
 const path = require('path');
 
@@ -69,3 +70,196 @@ if (fs.existsSync(services)) {
 } else {
     console.log('patch-android: no google-services.json, Google sign-in off (email sign-in still works)');
 }
+
+// ---------- Neutrix native extras: next-dose home-screen widget + fingerprint app lock ----------
+// A small Capacitor plugin ("NxKit") written here, so no extra npm package is needed:
+//  - NxKit.setWidget({ title, line, sub })  saves the next dose and refreshes the widget
+//  - NxKit.canLock() / NxKit.unlock({ title, subtitle })  uses Android's own fingerprint / face / PIN screen
+const pkg = 'com.neutrinos.neutrixhealth';
+const javaDir = path.join(root, 'app/src/main/java', ...pkg.split('.'));
+const resDir = path.join(root, 'app/src/main/res');
+const put = (file, text) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); };
+
+put(path.join(javaDir, 'NxKitPlugin.java'), `package ${pkg};
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import androidx.biometric.BiometricManager;
+import androidx.biometric.BiometricPrompt;
+import androidx.core.content.ContextCompat;
+import androidx.fragment.app.FragmentActivity;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+@CapacitorPlugin(name = "NxKit")
+public class NxKitPlugin extends Plugin {
+    private static final int AUTH = BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL;
+
+    @PluginMethod
+    public void setWidget(PluginCall call) {
+        SharedPreferences p = getContext().getSharedPreferences(NxWidget.PREFS, Context.MODE_PRIVATE);
+        p.edit()
+            .putString("title", call.getString("title", "Neutrix Health"))
+            .putString("line", call.getString("line", ""))
+            .putString("sub", call.getString("sub", ""))
+            .apply();
+        NxWidget.refresh(getContext());
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void canLock(PluginCall call) {
+        JSObject o = new JSObject();
+        o.put("available", BiometricManager.from(getContext()).canAuthenticate(AUTH) == BiometricManager.BIOMETRIC_SUCCESS);
+        call.resolve(o);
+    }
+
+    @PluginMethod
+    public void unlock(final PluginCall call) {
+        final FragmentActivity activity = (FragmentActivity) getActivity();
+        activity.runOnUiThread(() -> {
+            BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
+                .setTitle(call.getString("title", "Unlock Neutrix"))
+                .setSubtitle(call.getString("subtitle", ""))
+                .setAllowedAuthenticators(AUTH)
+                .build();
+            BiometricPrompt prompt = new BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), new BiometricPrompt.AuthenticationCallback() {
+                @Override
+                public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                    JSObject o = new JSObject();
+                    o.put("ok", true);
+                    call.resolve(o);
+                }
+                @Override
+                public void onAuthenticationError(int code, CharSequence msg) {
+                    JSObject o = new JSObject();
+                    o.put("ok", false);
+                    o.put("error", String.valueOf(msg));
+                    call.resolve(o);
+                }
+            });
+            prompt.authenticate(info);
+        });
+    }
+}
+`);
+
+put(path.join(javaDir, 'NxWidget.java'), `package ${pkg};
+
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.widget.RemoteViews;
+
+public class NxWidget extends AppWidgetProvider {
+    static final String PREFS = "nx_widget";
+
+    @Override
+    public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
+        for (int id : ids) manager.updateAppWidget(id, views(context));
+    }
+
+    static RemoteViews views(Context c) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.nx_widget);
+        v.setTextViewText(R.id.nxw_title, p.getString("title", "Neutrix Health"));
+        v.setTextViewText(R.id.nxw_line, p.getString("line", "Open the app to see your medicines"));
+        v.setTextViewText(R.id.nxw_sub, p.getString("sub", ""));
+        Intent open = new Intent(c, MainActivity.class);
+        open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent pi = PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        v.setOnClickPendingIntent(R.id.nxw_root, pi);
+        return v;
+    }
+
+    static void refresh(Context c) {
+        AppWidgetManager m = AppWidgetManager.getInstance(c);
+        int[] ids = m.getAppWidgetIds(new ComponentName(c, NxWidget.class));
+        for (int id : ids) m.updateAppWidget(id, views(c));
+    }
+}
+`);
+
+put(path.join(resDir, 'drawable/nx_widget_bg.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:startColor="#0f3a3a" android:endColor="#071417" android:angle="315" />
+    <corners android:radius="24dp" />
+    <stroke android:width="1dp" android:color="#1d3d47" />
+</shape>
+`);
+put(path.join(resDir, 'layout/nx_widget.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/nxw_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center_vertical"
+    android:padding="14dp"
+    android:background="@drawable/nx_widget_bg">
+    <TextView android:id="@+id/nxw_title" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="Next dose" android:textColor="#ffb547" android:textSize="12sp" android:textStyle="bold" android:letterSpacing="0.08" />
+    <TextView android:id="@+id/nxw_line" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:text="Neutrix Health" android:textColor="#eaf6f4" android:textSize="17sp" android:textStyle="bold"
+        android:maxLines="2" android:ellipsize="end" />
+    <TextView android:id="@+id/nxw_sub" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:textColor="#8fb3b0" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
+</LinearLayout>
+`);
+put(path.join(resDir, 'xml/nx_widget_info.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="180dp"
+    android:minHeight="80dp"
+    android:targetCellWidth="3"
+    android:targetCellHeight="1"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/nx_widget"
+    android:description="@string/nx_widget_desc"
+    android:widgetCategory="home_screen" />
+`);
+put(path.join(resDir, 'values/nx_widget_strings.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nx_widget_desc">Your next medicine dose</string>
+</resources>
+`);
+
+// widget receiver in the manifest
+manifest = read(manifestPath);
+const receiver = `<receiver android:name=".NxWidget" android:exported="false" android:label="Neutrix: next dose">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/nx_widget_info" />
+        </receiver>`;
+if (!manifest.includes('.NxWidget')) manifest = manifest.replace('</application>', `    ${receiver}\n    </application>`);
+must(manifest.includes('.NxWidget'), 'add the widget to the manifest');
+const bio = '<uses-permission android:name="android.permission.USE_BIOMETRIC" />';
+if (!manifest.includes(bio)) manifest = manifest.replace('</manifest>', `    ${bio}\n</manifest>`);
+write(manifestPath, manifest);
+
+// biometric library
+gradle = read(gradlePath);
+if (!gradle.includes('androidx.biometric:biometric')) gradle = gradle.replace(/dependencies\s*\{/, 'dependencies {\n    implementation "androidx.biometric:biometric:1.1.0"');
+must(gradle.includes('androidx.biometric:biometric'), 'add the biometric library');
+write(gradlePath, gradle);
+
+// register the plugin in MainActivity
+const mainPath = path.join(javaDir, 'MainActivity.java');
+let main = fs.readFileSync(mainPath, 'utf8');
+if (!main.includes('NxKitPlugin')) {
+    main = main.replace(/public class MainActivity extends BridgeActivity\s*\{\s*\}/, `public class MainActivity extends BridgeActivity {
+    @Override
+    public void onCreate(android.os.Bundle savedInstanceState) {
+        registerPlugin(NxKitPlugin.class);
+        super.onCreate(savedInstanceState);
+    }
+}`);
+}
+must(main.includes('registerPlugin(NxKitPlugin.class)'), 'register NxKit in MainActivity');
+fs.writeFileSync(mainPath, main);
+console.log('patch-android: next-dose widget + fingerprint lock (NxKit) added');

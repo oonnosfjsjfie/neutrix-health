@@ -104,6 +104,8 @@
     function closeTopPopup() {
         if (window.NxCloseUpdate && NxCloseUpdate()) return true;
         if (window.NxAppUI && NxAppUI.closeSheet && NxAppUI.closeSheet()) return true;
+        const np = document.querySelector('.nxn-panel.open');
+        if (np) { const x = np.querySelector('[data-close], .nxn-x, button[aria-label]'); if (x) x.click(); else np.classList.remove('open'); return true; }
         const sel = '.vis-modal, .cal-modal, .nx-cam-modal, .nx-fb-modal';
         if (document.querySelector(sel)) {
             document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -194,6 +196,166 @@
     else setTimeout(checkForUpdate, 1500);
     window.addEventListener('online', () => setTimeout(checkForUpdate, 1500));
     if (P.App && P.App.addListener) P.App.addListener('resume', () => { lastCheck = 0; checkForUpdate(); });
+
+
+    // ---------- Medicine reminders: real phone notifications, even when the app is closed ----------
+    // The next 2 days of doses (every medical issue) are scheduled on the phone itself, grouped by time.
+    // Ticked doses are skipped; the list is redone each time a page opens or the app goes to the background.
+    const LN = P.LocalNotifications;
+    const SLOT_AT = { morning: [8, '8 AM'], afternoon: [13, '1 PM'], evening: [18, '6 PM'], night: [21, '9 PM'] };
+    const rawGet = k => { try { return Storage.prototype.getItem.call(localStorage, k); } catch (e) { return null; } };
+    const jget = k => { try { return JSON.parse(rawGet(k) || 'null'); } catch (e) { return null; } };
+    const remindersOn = () => rawGet('nxReminders') !== '0';
+    function issues() { return (jget('neutrixIssues') || []).filter(i => i && i.id); }
+    function dayKeyOf(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+    function slotsFor(issue, date) {
+        const sch = jget('neutrixSchedule::' + issue.id) || (issue.id === rawGet('neutrixActiveIssue') ? jget('neutrixSchedule') : null);
+        if (!sch || !window.dosesForDay) return [];
+        const key = dayKeyOf(date), ticks = (sch.ticks && sch.ticks[key]) || {};
+        const by = {};
+        (dosesForDay(sch, key) || []).forEach(d => { if (SLOT_AT[d.slot] && !ticks[d.id]) (by[d.slot] = by[d.slot] || []).push(d); });
+        return Object.keys(by).map(slot => ({ slot, doses: by[slot], at: new Date(date.getFullYear(), date.getMonth(), date.getDate(), SLOT_AT[slot][0], 0, 0) }));
+    }
+    let syncing = false;
+    async function syncReminders() {
+        if (!LN || syncing) return;
+        syncing = true;
+        try {
+            const pending = await LN.getPending().catch(() => ({ notifications: [] }));
+            const mine = (pending.notifications || []).filter(n => n.id >= 70000 && n.id < 80000).map(n => ({ id: n.id }));
+            if (mine.length) await LN.cancel({ notifications: mine });
+            if (!remindersOn()) return;
+            const now = new Date(), list = [];
+            let n = 0;
+            for (const issue of issues()) for (const off of [0, 1]) {
+                const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off);
+                for (const s of slotsFor(issue, day)) {
+                    if (s.at <= now) continue;
+                    const names = s.doses.map(d => `${d.medicine} ${d.strength || ''}`.trim());
+                    list.push({ id: 70000 + (n++), title: `💊 ${SLOT_AT[s.slot][1]} medicines`,
+                        body: `${names.slice(0, 3).join(', ')}${names.length > 3 ? ` +${names.length - 3}` : ''} · ${issue.title || ''}`.trim(),
+                        schedule: { at: s.at, allowWhileIdle: true }, extra: { url: 'schedule.html', issue: issue.id } });
+                }
+            }
+            if (!list.length) return;
+            let perm = await LN.checkPermissions().catch(() => ({ display: 'denied' }));
+            if (perm.display !== 'granted' && !rawGet('nxNotifAsked')) {
+                try { localStorage.setItem('nxNotifAsked', '1'); } catch (e) {}
+                perm = await LN.requestPermissions().catch(() => perm);
+            }
+            if (perm.display === 'granted') await LN.schedule({ notifications: list.slice(0, 60) });
+        } catch (e) {
+            console.warn('[app] reminders', e);
+        } finally {
+            syncing = false;
+        }
+    }
+    if (LN && LN.addListener) {
+        LN.addListener('localNotificationActionPerformed', a => {
+            const x = (a && a.notification && a.notification.extra) || {};
+            try { if (x.issue) localStorage.setItem('neutrixActiveIssue', x.issue); } catch (e) {}
+            location.href = x.url || 'schedule.html';
+        });
+    }
+
+    // ---------- Home-screen widget: next dose ----------
+    const KIT = P.NxKit;
+    function updateWidget() {
+        if (!KIT || !KIT.setWidget) return;
+        const id = rawGet('neutrixActiveIssue');
+        const issue = issues().find(i => i.id === id);
+        const sch = issue && jget('neutrixSchedule::' + issue.id);
+        let title = 'Neutrix Health', line = 'Open the app to see your medicines', sub = '';
+        if (issue && sch && window.dosesForDay) {
+            const today = dayKeyOf(new Date()), ticks = (sch.ticks && sch.ticks[today]) || {};
+            const all = (dosesForDay(sch, today) || []).filter(d => SLOT_AT[d.slot]);
+            const done = all.filter(d => ticks[d.id]).length;
+            const left = slotsFor(issue, new Date()).sort((a, b) => a.at - b.at);
+            const h = new Date().getHours();
+            const next = left.find(s => h < SLOT_AT[s.slot][0] + 3) || left[0];
+            sub = `${done} of ${all.length} taken today · ${issue.title || ''}`;
+            if (next) {
+                title = `${h >= SLOT_AT[next.slot][0] + 3 ? 'Missed' : 'Next dose'} · ${SLOT_AT[next.slot][1]}`;
+                line = next.doses.map(d => `${d.medicine} ${d.strength || ''}`.trim()).join(', ');
+            } else if (all.length) { title = 'All done today 🎉'; line = 'Every dose is ticked.'; }
+        }
+        KIT.setWidget({ title, line, sub }).catch(() => {});
+    }
+
+    let syncTimer = 0;
+    const resync = () => { clearTimeout(syncTimer); syncTimer = setTimeout(() => { syncReminders(); updateWidget(); }, 800); };
+    addEventListener('load', resync);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { syncReminders(); updateWidget(); } });
+    addEventListener('pagehide', () => { syncReminders(); updateWidget(); });
+
+    // ---------- App lock: fingerprint / face / phone PIN ----------
+    // Off by default. When on, the app asks to unlock when it opens and after 1 minute in the background.
+    const lockOn = () => rawGet('nxLock') === '1';
+    const lockStyle = document.createElement('style');
+    lockStyle.textContent = `html.nx-locked body > *:not(#nx-lock) { visibility: hidden !important; }
+        #nx-lock { position: fixed; inset: 0; z-index: 2147483600; display: grid; place-items: center; text-align: center; padding: 24px;
+            background: radial-gradient(120% 60% at 50% 30%, #0f3a3a, #071417 65%); color: #eaf6f4; font-family: Inter, system-ui, sans-serif; }
+        #nx-lock .orb { width: 96px; height: 96px; margin: 0 auto 20px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #c9fff2, #4fe0c1 45%, #138a76);
+            box-shadow: 0 0 60px rgba(79,224,193,.45); display: grid; place-items: center; font-size: 38px; }
+        #nx-lock h2 { margin: 0 0 6px; font: 800 24px/1.2 'Bricolage Grotesque', Inter, sans-serif; }
+        #nx-lock p { margin: 0 0 22px; color: #8fb3b0; }
+        #nx-lock button { min-width: 200px; height: 52px; border-radius: 26px; border: 0; background: #ffb547; color: #2a1800; font: 800 16px Inter, sans-serif; }`;
+    document.head.appendChild(lockStyle);
+    let unlocking = false;
+    async function lockNow() {
+        if (!KIT || !KIT.unlock || !lockOn() || unlocking) return;
+        document.documentElement.classList.add('nx-locked');
+        const show = () => {
+            if (document.getElementById('nx-lock') || !document.body) return;
+            const box = document.createElement('div');
+            box.id = 'nx-lock';
+            box.innerHTML = '<div><div class="orb" aria-hidden="true">🔒</div><h2>Neutrix is locked</h2><p>Use your fingerprint, face or phone PIN.</p><button type="button">Unlock</button></div>';
+            box.querySelector('button').onclick = ask;
+            document.body.appendChild(box);
+        };
+        if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+        ask();
+    }
+    async function ask() {
+        if (unlocking) return;
+        unlocking = true;
+        try {
+            const r = await KIT.unlock({ title: 'Unlock Neutrix', subtitle: 'Your health data is protected' });
+            if (r && r.ok) {
+                try { sessionStorage.setItem('nxUnlocked', String(Date.now())); } catch (e) {}
+                document.documentElement.classList.remove('nx-locked');
+                const box = document.getElementById('nx-lock'); if (box) box.remove();
+            }
+        } catch (e) { console.warn('[app] unlock', e); }
+        unlocking = false;
+    }
+    if (lockOn() && !sessionStorage.getItem('nxUnlocked')) lockNow();
+    if (P.App && P.App.addListener) {
+        P.App.addListener('pause', () => { try { sessionStorage.setItem('nxPausedAt', String(Date.now())); } catch (e) {} });
+        P.App.addListener('resume', () => {
+            const at = +sessionStorage.getItem('nxPausedAt') || 0;
+            if (lockOn() && at && Date.now() - at > 60 * 1000) { try { sessionStorage.removeItem('nxUnlocked'); } catch (e) {} lockNow(); }
+        });
+    }
+
+    // Settings used by the More sheet
+    window.NxNative.reminders = {
+        available: !!LN, on: remindersOn,
+        set(on) { try { localStorage.setItem('nxReminders', on ? '1' : '0'); localStorage.removeItem('nxNotifAsked'); } catch (e) {} return syncReminders(); }
+    };
+    window.NxNative.lock = {
+        on: lockOn,
+        async available() { try { return !!(KIT && KIT.canLock && (await KIT.canLock()).available); } catch (e) { return false; } },
+        async set(on) {
+            if (on) {
+                const r = await KIT.unlock({ title: 'Turn on app lock', subtitle: 'Confirm it is you' }).catch(() => null);
+                if (!r || !r.ok) return false;
+                try { sessionStorage.setItem('nxUnlocked', String(Date.now())); } catch (e) {}
+            }
+            try { localStorage.setItem('nxLock', on ? '1' : '0'); } catch (e) {}
+            return true;
+        }
+    };
 
     // Small message at the bottom (uses the sync bar when available)
     function alertBar(text) {

@@ -34,6 +34,7 @@
         $('pvView').innerHTML = `<div class="card-header"><div><h2>🔒 ${esc(L('Privacy & consent', 'സ്വകാര്യതയും സമ്മതവും'))}</h2>
             <p class="subtitle">${esc(L('Plain words, no small print.', 'ലളിതമായ വാക്കുകളിൽ.'))}</p></div></div>
             ${SECTIONS().map(([h, items]) => `<div class="pv-sec"><h3>${esc(h)}</h3><ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}
+            <p class="pv-sec"><a href="privacy-policy.html">${esc(L('Read the full privacy policy', 'പൂർണ്ണ സ്വകാര്യതാ നയം വായിക്കുക'))} →</a></p>
             <div class="pv-sec"><h3>${esc(L('Your consent', 'നിങ്ങളുടെ സമ്മതം'))}</h3>
                 <p>${consent ? esc(L(`You agreed on ${new Date(consent.at).toLocaleString(localeFor())}.`, `${new Date(consent.at).toLocaleString(localeFor())}-ന് സമ്മതിച്ചു.`)) : esc(L('You have not agreed yet. You will be asked when you use the app.', 'ഇതുവരെ സമ്മതിച്ചിട്ടില്ല.'))}</p></div>
             ${signedIn() ? `<div class="pv-sec pv-danger"><h3>🗑 ${esc(L('Delete all my data', 'എന്റെ എല്ലാ ഡാറ്റയും ഇല്ലാതാക്കുക'))}</h3>

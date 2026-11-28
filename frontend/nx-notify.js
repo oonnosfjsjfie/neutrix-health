@@ -144,9 +144,23 @@
         el.querySelector('p').textContent = item.text;
         el.querySelector('button').onclick = e => { e.stopPropagation(); el.remove(); };
         el.addEventListener('click', () => { el.remove(); open(true); });
+        // Phone app: only one slim card at a time; the rest wait in the bell ("+2 more")
+        const app = window.NxAppUI && NxAppUI.on;
+        if (app) {
+            const prev = stack.querySelector('.nxn-toast');
+            const waiting = prev ? (+prev.dataset.more || 0) + 1 : 0;
+            stack.innerHTML = '';
+            if (waiting) {
+                el.dataset.more = waiting;
+                const more = document.createElement('span');
+                more.className = 'nxn-more';
+                more.textContent = L(`+${waiting} more in notifications`, `+${waiting} കൂടി അറിയിപ്പുകളിൽ`);
+                el.querySelector('div').appendChild(more);
+            }
+        }
         stack.prepend(el);
         while (stack.children.length > 3) stack.lastChild.remove();
-        setTimeout(() => el.remove(), 9000);
+        setTimeout(() => el.remove(), app ? 7000 : 9000);
     }
 
     // ---------- what this app notices by itself ----------
