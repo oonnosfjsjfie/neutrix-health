@@ -94,9 +94,7 @@ class _SignInScreenState extends State<SignInScreen> {
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 40, 20, 24), children: [
           const Center(child: Orb(size: 84, child: Icon(Icons.auto_awesome, color: Color(0xFF052A23), size: 34))),
           const SizedBox(height: 24),
-          Text(signUp ? T('Create your
-account.') : T('Welcome
-back.'), style: display(36, m.text)),
+          Text(signUp ? T('Create your\naccount.') : T('Welcome\nback.'), style: display(36, m.text)),
           const SizedBox(height: 8),
           Text('The same account as the Neutrix website and app. Your data comes with you.', style: TextStyle(color: m.muted, fontSize: 14.5, height: 1.4)),
           const SizedBox(height: 24),
