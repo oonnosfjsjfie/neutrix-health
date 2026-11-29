@@ -28,6 +28,10 @@ dependencies:
   qr_flutter: ^4.1.0
   pdf: ^3.11.1
 
+# image 4.11 needs a newer archive than the other packages ask for (otherwise the build breaks)
+dependency_overrides:
+  archive: ">=4.4.0 <5.0.0"
+
 dev_dependencies:
   flutter_lints: ^4.0.0
   flutter_launcher_icons: ^0.14.1
