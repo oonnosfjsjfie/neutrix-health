@@ -1,0 +1,185 @@
+// Profile: the same details as the website's profile page (neutrix_hospital_profile), used by the emergency card,
+// the doctor card and family sharing. Fields the app doesn't edit (photo, medicines list) are kept as they are.
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../core/data.dart';
+import '../core/kv.dart';
+import '../ui/theme.dart';
+import '../ui/widgets.dart';
+
+void openProfile(BuildContext context) => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()));
+
+class ProfileScreen extends StatefulWidget {
+  const ProfileScreen({super.key});
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  late final Map<String, dynamic> p = Data.profile();
+  late final Map<String, TextEditingController> c = {
+    for (final k in ['patientName', 'patientPhone', 'patientEmail', 'condition', 'allergies', 'caregiverName', 'caregiverPhone', 'caregiverEmail'])
+      k: TextEditingController(text: _clean('${p[k] ?? ''}')),
+  };
+  late String dob = '${p['dob'] ?? ''}', gender = '${p['gender'] ?? ''}', blood = '${p['bloodGroup'] ?? ''}', language = '${p['language'] ?? ''}';
+  bool dirty = false;
+
+  static String _clean(String v) => v == 'Not provided' || v == 'None reported' ? '' : v;
+
+  int? get age {
+    final d = DateTime.tryParse(dob);
+    if (d == null) return null;
+    final n = DateTime.now();
+    var a = n.year - d.year;
+    if (n.month < d.month || (n.month == d.month && n.day < d.day)) a--;
+    return a >= 0 && a < 130 ? a : null;
+  }
+
+  String? _check() {
+    if (c['patientName']!.text.trim().isEmpty) return 'Please type your name.';
+    final phone = RegExp(r'^[+0-9 ()-]{7,20}$');
+    for (final k in ['patientPhone', 'caregiverPhone']) {
+      final v = c[k]!.text.trim();
+      if (v.isNotEmpty && !phone.hasMatch(v)) return 'The phone number doesn’t look right.';
+    }
+    final mail = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+    for (final k in ['patientEmail', 'caregiverEmail']) {
+      final v = c[k]!.text.trim();
+      if (v.isNotEmpty && !mail.hasMatch(v)) return 'The email doesn’t look right.';
+    }
+    return null;
+  }
+
+  void _save() {
+    final err = _check();
+    if (err != null) {
+      toast(context, err);
+      return;
+    }
+    final out = Map<String, dynamic>.from(p);
+    c.forEach((k, v) => out[k] = v.text.trim());
+    out['dob'] = dob;
+    out['age'] = age ?? '';
+    out['gender'] = gender;
+    out['bloodGroup'] = blood;
+    out['language'] = language;
+    if ('${out['allergies']}'.isEmpty) out['allergies'] = 'None reported';
+    if ('${out['caregiverPhone']}'.isEmpty) out['caregiverPhone'] = 'Not provided';
+    out['medications'] ??= [];
+    KV.i.setJson('neutrix_hospital_profile', out);
+    KV.i.set('neutrix_patient_name', out['patientName']);
+    HapticFeedback.mediumImpact();
+    setState(() => dirty = false);
+    toast(context, 'Saved ✓');
+  }
+
+  Widget _field(String k, String label, {TextInputType? type, int lines = 1, String? hint}) => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: TextField(
+          controller: c[k],
+          keyboardType: type,
+          maxLines: lines,
+          textCapitalization: type == null ? TextCapitalization.sentences : TextCapitalization.none,
+          decoration: InputDecoration(labelText: label, hintText: hint),
+          onChanged: (_) => dirty = true,
+        ),
+      );
+
+  Widget _choice(String label, String value, List<String> options, void Function(String) set) => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: DropdownButtonFormField<String>(
+          initialValue: options.contains(value) ? value : null,
+          decoration: InputDecoration(labelText: label),
+          items: [for (final o in options) DropdownMenuItem(value: o, child: Text(o))],
+          onChanged: (v) => setState(() {
+            set(v ?? '');
+            dirty = true;
+          }),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final m = MX.of(context);
+    final img = '${p['profileImage'] ?? ''}';
+    ImageProvider? photo;
+    if (img.startsWith('data:image')) {
+      try {
+        photo = MemoryImage(base64Decode(img.substring(img.indexOf(',') + 1)));
+      } catch (_) {}
+    }
+    final name = c['patientName']!.text.trim();
+    return PopScope(
+      canPop: !dirty,
+      onPopInvokedWithResult: (did, _) async {
+        if (did) return;
+        final leave = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Save your changes?'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Discard')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep editing')),
+            ],
+          ),
+        );
+        if (leave == true && context.mounted) {
+          dirty = false;
+          Navigator.pop(context);
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Profile'), actions: [TextButton(onPressed: _save, child: Text('Save', style: TextStyle(color: m.mint, fontWeight: FontWeight.w800)))]),
+        body: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 48), children: [
+          Center(
+            child: CircleAvatar(
+              radius: 44,
+              backgroundColor: m.surface2,
+              backgroundImage: photo,
+              child: photo == null ? Text(name.isEmpty ? '?' : name[0].toUpperCase(), style: display(34, m.mint)) : null,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Center(child: Text('Used on your emergency card, doctor card and family sharing.', style: TextStyle(color: m.muted, fontSize: 13), textAlign: TextAlign.center)),
+          SectionTitle('About you'),
+          _field('patientName', 'Full name'),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () async {
+                final init = DateTime.tryParse(dob) ?? DateTime(1965);
+                final d = await showDatePicker(context: context, initialDate: init, firstDate: DateTime(1900), lastDate: DateTime.now(), initialEntryMode: DatePickerEntryMode.input);
+                if (d != null) setState(() {
+                  dob = Data.dayKey(d);
+                  dirty = true;
+                });
+              },
+              child: InputDecorator(
+                decoration: const InputDecoration(labelText: 'Date of birth', suffixIcon: Icon(Icons.calendar_today_outlined)),
+                child: Text(dob.isEmpty ? 'Choose' : '$dob${age != null ? '  ·  $age years' : ''}'),
+              ),
+            ),
+          ),
+          _choice('Gender', gender, const ['Male', 'Female', 'Other'], (v) => gender = v),
+          _choice('Blood group', blood, const ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'], (v) => blood = v),
+          _field('patientPhone', 'Phone', type: TextInputType.phone),
+          _field('patientEmail', 'Email', type: TextInputType.emailAddress),
+          _choice('Language', language, const ['English', 'Malayalam'], (v) => language = v),
+          SectionTitle('Health'),
+          _field('condition', 'Main conditions', lines: 2, hint: 'e.g. Diabetes, high BP'),
+          _field('allergies', 'Allergies', lines: 2, hint: 'Medicines or foods. Write "None" if none'),
+          SectionTitle('Emergency contact'),
+          _field('caregiverName', 'Name'),
+          _field('caregiverPhone', 'Phone', type: TextInputType.phone),
+          _field('caregiverEmail', 'Email (optional)', type: TextInputType.emailAddress),
+          const SizedBox(height: 6),
+          FilledButton(onPressed: _save, child: const Text('Save profile')),
+        ]),
+      ),
+    );
+  }
+}

@@ -204,4 +204,18 @@ class Data {
     }
     return out;
   }
+
+  // ---------- medicines grouped by name (like the website's NxHist.group) ----------
+  static const kSlotOrder = ['morning', 'afternoon', 'evening', 'night', 'unclear'];
+  static List<({String name, String strength, String dose, List<String> slots})> medGroups(List<Map<String, dynamic>> doses) {
+    final m = <String, ({String name, String strength, String dose, Set<String> slots})>{};
+    for (final d in doses) {
+      final k = '${d['medicine'] ?? ''}'.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
+      if (k.isEmpty) continue;
+      final g = m[k] ?? (name: '${d['medicine']}', strength: '${d['strength'] ?? ''}', dose: '${d['dose'] ?? ''}', slots: <String>{});
+      g.slots.add('${d['slot'] ?? 'unclear'}');
+      m[k] = g;
+    }
+    return m.values.map((g) => (name: g.name, strength: g.strength, dose: g.dose, slots: kSlotOrder.where(g.slots.contains).toList())).toList();
+  }
 }

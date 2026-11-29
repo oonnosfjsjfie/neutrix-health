@@ -6,9 +6,12 @@ import '../core/data.dart';
 import '../core/kv.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'ask_doctor.dart';
 import 'care.dart';
+import 'charts.dart';
+import 'emergency_card.dart';
+import 'family.dart';
 import 'doc_view.dart';
-import 'issues.dart';
 import 'reports.dart';
 import 'shell.dart';
 import 'sos.dart';
@@ -135,8 +138,10 @@ class HomeScreen extends StatelessWidget {
                     _Tool('💊', 'Medicine plan', () => openDoc(context, DocKind.plan)),
                     _Tool('📅', 'Check-ups', () => openDoc(context, DocKind.checkups)),
                     _Tool('🩺', Data.L('My Care', 'എന്റെ പരിചരണം'), () => openCare(context)),
-                    _Tool('🆘', 'Emergency', () => openSOS(context)),
-                    _Tool('🗂', 'My issues', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const IssuesScreen()))),
+                    _Tool('📈', 'Progress', () => openCharts(context)),
+                    _Tool('🧑‍⚕️', 'Ask Doctor', () => openAskDoctor(context)),
+                    _Tool('👨‍👩‍👧', 'Family', () => openFamily(context)),
+                    _Tool('🆘', 'QR card', () => openEmergencyCard(context)),
                   ],
                 ),
               ),

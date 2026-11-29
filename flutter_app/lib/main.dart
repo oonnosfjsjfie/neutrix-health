@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'core/care.dart';
 import 'core/cloud.dart';
 import 'core/data.dart';
+import 'core/family.dart';
 import 'core/kv.dart';
 import 'core/remind.dart';
 import 'screens/intro.dart';
@@ -21,6 +22,7 @@ Future<void> main() async {
   Cloud.i.start();
   Remind.onOpen = (where) => Shell.open.value = where;
   Remind.init();
+  Family.watchChanges();
 }
 
 class NeutrixApp extends StatelessWidget {

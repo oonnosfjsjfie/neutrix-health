@@ -9,7 +9,12 @@ import '../core/remind.dart';
 import '../core/updater.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'ask_doctor.dart';
 import 'care.dart';
+import 'charts.dart';
+import 'emergency_card.dart';
+import 'family.dart';
+import 'profile.dart';
 import 'doc_view.dart';
 import 'issues.dart';
 import 'sos.dart';
@@ -57,6 +62,11 @@ class _MoreScreenState extends State<MoreScreen> {
                 row('📄', 'Reports & summary', () => openDoc(context, DocKind.summary)),
                 row('💊', 'Medicine plan', () => openDoc(context, DocKind.plan)),
                 row('📅', 'Check-ups', () => openDoc(context, DocKind.checkups)),
+                row('📈', 'Progress & charts', () => openCharts(context)),
+                row('🧑‍⚕️', 'Ask Doctor', () => openAskDoctor(context)),
+                row('📋', 'Doctor Card (PDF)', () => shareDoctorCard(context)),
+                row('👨‍👩‍👧', 'Family sharing', () => openFamily(context)),
+                row('🔳', 'Emergency QR card', () => openEmergencyCard(context)),
                 row('🆘', 'Emergency', () => openSOS(context)),
                 row('🗂', 'My issues', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const IssuesScreen()))),
               ]),
@@ -100,6 +110,7 @@ class _MoreScreenState extends State<MoreScreen> {
                   title: Text(c.user?.email ?? '', style: const TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: Text('Same account as the website', style: TextStyle(color: m.muted)),
                 ),
+                row('🪪', 'Profile', () => openProfile(context)),
                 row('🚪', 'Sign out', () => Cloud.i.signOut()),
               ]),
             ),
