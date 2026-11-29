@@ -7,6 +7,7 @@ import '../core/care.dart';
 import '../core/data.dart';
 import '../core/env.dart';
 import '../core/kv.dart';
+import '../ui/chrome.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -43,7 +44,7 @@ class _CareScreenState extends State<CareScreen> {
   Widget build(BuildContext context) {
     final m = MX.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(Data.L('My Care', 'എന്റെ പരിചരണം'))),
+      appBar: NxAppBar(title: Data.L('My Care', 'എന്റെ പരിചരണം')),
       body: ListenableBuilder(
         listenable: KV.i,
         builder: (context, _) {

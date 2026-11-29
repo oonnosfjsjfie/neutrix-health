@@ -9,6 +9,7 @@ import '../core/lock.dart';
 import '../core/remind.dart';
 import '../core/voice.dart';
 import '../core/updater.dart';
+import '../ui/chrome.dart';
 import '../ui/ml.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
@@ -18,13 +19,33 @@ import 'charts.dart';
 import 'emergency_card.dart';
 import 'family.dart';
 import 'profile.dart';
+import 'shell.dart';
 import 'web_feature.dart';
 import 'doc_view.dart';
 import 'issues.dart';
-import 'sos.dart';
+import 'reports.dart';
+
+/// More: a bottom sheet over the current tab, like the main app (recovery tools grid + account & settings).
+void showMore(BuildContext host) {
+  showModalBottomSheet(
+    context: host,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => DraggableScrollableSheet(
+      initialChildSize: .86,
+      minChildSize: .5,
+      maxChildSize: .96,
+      expand: false,
+      builder: (ctx, scroll) => MoreScreen(scroll: scroll, host: host),
+    ),
+  );
+}
 
 class MoreScreen extends StatefulWidget {
-  const MoreScreen({super.key});
+  final ScrollController? scroll;
+  final BuildContext? host;
+  const MoreScreen({super.key, this.scroll, this.host});
   @override
   State<MoreScreen> createState() => _MoreScreenState();
 }
@@ -34,9 +55,20 @@ class _MoreScreenState extends State<MoreScreen> {
 
   Future<void> _checkUpdate() async {
     setState(() => updateMsg = T('Checking…'));
-    final r = await Updater.check(context, force: true);
+    final r = await Updater.check(widget.host ?? context, force: true);
     if (!mounted) return;
     setState(() => updateMsg = r == 'none' ? T('You have the latest version ✓') : r == 'new' ? T('New version found') : T('Could not check. Try again'));
+  }
+
+  /// Closes the sheet, then opens the tool from the screen underneath.
+  void go(void Function(BuildContext c) open) {
+    final host = widget.host;
+    if (host == null) {
+      open(context);
+      return;
+    }
+    Navigator.pop(context);
+    open(host);
   }
 
   @override
@@ -47,49 +79,57 @@ class _MoreScreenState extends State<MoreScreen> {
       builder: (context, _) {
         final theme = KV.i.get('neutrixTheme') ?? 'system';
         final c = Cloud.i;
-        Widget row(String icon, String label, VoidCallback onTap, {String? trailing}) => ListTile(
-              leading: Text(icon, style: const TextStyle(fontSize: 20)),
-              title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-              trailing: trailing == null ? Icon(Icons.chevron_right, color: m.muted) : Text(trailing, style: TextStyle(color: m.muted)),
-              onTap: onTap,
-              minTileHeight: 54,
+        Widget row(String icon, String label, VoidCallback onTap, {String? trailing}) => Column(mainAxisSize: MainAxisSize.min, children: [
+              ListTile(
+                leading: Text(icon, style: const TextStyle(fontSize: 22)),
+                title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 17)),
+                trailing: trailing == null || trailing.isEmpty ? Icon(Icons.chevron_right, color: m.muted) : Text(trailing, style: TextStyle(color: m.muted)),
+                onTap: onTap,
+                minTileHeight: 60,
+              ),
+              Divider(height: 1, color: m.line.withValues(alpha: .6)),
+            ]);
+        Widget eyebrow(String t) => Padding(
+              padding: const EdgeInsets.fromLTRB(4, 18, 4, 12),
+              child: Text(t.toUpperCase(), style: TextStyle(color: m.muted, fontWeight: FontWeight.w800, fontSize: 12.5, letterSpacing: 1.6)),
             );
-        return SafeArea(
-          bottom: false,
-          child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 150), children: [
-            Text(T('More'), style: display(32, m.text)),
-            const SizedBox(height: 14),
-            MCard(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Column(children: [
-                row('🩺', Data.L('My Care', 'എന്റെ പരിചരണം'), () => openCare(context)),
-                row('📄', T('Reports & summary'), () => openDoc(context, DocKind.summary)),
-                row('💊', T('Medicine plan'), () => openDoc(context, DocKind.plan)),
-                row('📅', T('Check-ups'), () => openDoc(context, DocKind.checkups)),
-                row('📈', T('Progress & charts'), () => openCharts(context)),
-                row('🧍', T('3D View'), () => openBody3d(context)),
-                row('🏃', T('Exercise coach'), () => openCoach(context)),
-                row('🧑‍⚕️', T('Ask Doctor'), () => openAskDoctor(context)),
-                row('📋', T('Doctor Card (PDF)'), () => shareDoctorCard(context)),
-                row('👨‍👩‍👧', T('Family sharing'), () => openFamily(context)),
-                row('🔳', T('Emergency QR card'), () => openEmergencyCard(context)),
-                row('🆘', T('Emergency'), () => openSOS(context)),
-                row('🗂', T('My issues'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => IssuesScreen()))),
-              ]),
+        final tools = <(String, String, void Function(BuildContext))>[
+          ('📄', Data.L('AI Summary', 'AI സംഗ്രഹം'), (c) => openDoc(c, DocKind.summary)),
+          ('📋', T('Reports'), (c) => openReports(c)),
+          ('🫀', T('3D View'), (c) => openBody3d(c)),
+          ('💊', T('Medicine plan'), (c) => openDoc(c, DocKind.plan)),
+          ('✅', Data.L('Daily medicines', 'ദൈനംദിന മരുന്നുകൾ'), (c) => Shell.goTab(c, 1)),
+          ('📅', T('Check-ups'), (c) => openDoc(c, DocKind.checkups)),
+          ('📈', Data.L('Improvements', 'മെച്ചപ്പെടലുകൾ'), (c) => openCharts(c)),
+          ('🩺', Data.L('Recovery tracker', 'റിക്കവറി ട്രാക്കർ'), (c) => Shell.goTab(c, 2)),
+          ('✉️', T('Ask Doctor'), (c) => openAskDoctor(c)),
+          ('📊', Data.L('Progress report', 'പുരോഗതി റിപ്പോർട്ട്'), (c) => shareDoctorCard(c)),
+          ('🛡️', Data.L('My Care', 'എന്റെ പരിചരണം'), (c) => openCare(c)),
+          ('🆘', Data.L('Emergency card', 'എമർജൻസി കാർഡ്'), (c) => openEmergencyCard(c)),
+          ('🪪', Data.L('Doctor card', 'ഡോക്ടർ കാർഡ്'), (c) => shareDoctorCard(c)),
+          ('👨‍👩‍👧', Data.L('Family sharing', 'കുടുംബവുമായി പങ്കിടൽ'), (c) => openFamily(c)),
+          ('🏃', T('Exercise coach'), (c) => openCoach(c)),
+        ];
+        final dark = theme == 'dark' || (theme == 'system' && MediaQuery.of(context).platformBrightness == Brightness.dark);
+        return Container(
+          decoration: BoxDecoration(color: m.surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(30)), border: Border(top: BorderSide(color: m.line))),
+          child: ListView(controller: widget.scroll, padding: const EdgeInsets.fromLTRB(16, 10, 16, 40), children: [
+            Center(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: m.line, borderRadius: BorderRadius.circular(3)))),
+            eyebrow(Data.L('Recovery tools', 'റിക്കവറി ടൂളുകൾ')),
+            GridView.count(
+              crossAxisCount: 3, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 1.62,
+              shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), padding: EdgeInsets.zero,
+              children: [for (final t in tools) SheetTile(t.$1, t.$2, () => go(t.$3))],
             ),
-            const SizedBox(height: 18),
-            MCard(
-              padding: const EdgeInsets.symmetric(vertical: 4),
+            eyebrow(Data.L('Account & settings', 'അക്കൗണ്ടും ക്രമീകരണങ്ങളും')),
+            Container(
+              decoration: BoxDecoration(color: m.surface2, borderRadius: BorderRadius.circular(24)),
+              clipBehavior: Clip.antiAlias,
               child: Column(children: [
-                row(theme == 'dark' ? '🌙' : theme == 'light' ? '☀️' : '🌗', T('Theme'), () {
-                  final nextTheme = theme == 'system' ? 'dark' : theme == 'dark' ? 'light' : 'system';
-                  if (nextTheme == 'system') {
-                    KV.i.remove('neutrixTheme');
-                  } else {
-                    KV.i.set('neutrixTheme', nextTheme);
-                  }
-                }, trailing: theme == 'system' ? T('Phone setting') : theme == 'dark' ? T('Dark') : T('Light')),
-                row('🌐', T('Language'), () => KV.i.set('neutrixLang', Data.malayalam ? 'English' : 'Malayalam'), trailing: Data.malayalam ? 'മലയാളം' : 'English'),
+                row('🗂', T('My issues'), () => go((c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const IssuesScreen())))),
+                row('👤', Data.L('My profile', 'എന്റെ പ്രൊഫൈൽ'), () => go(openProfile)),
+                row('🌐', Data.malayalam ? 'English' : 'മലയാളം', () => KV.i.set('neutrixLang', Data.malayalam ? 'English' : 'Malayalam')),
+                row(dark ? '☀️' : '🌙', dark ? Data.L('Light mode', 'ലൈറ്റ് മോഡ്') : Data.L('Dark mode', 'ഡാർക്ക് മോഡ്'), () => KV.i.set('neutrixTheme', dark ? 'light' : 'dark')),
                 row('⏰', T('Medicine reminders'), () => Remind.setOn(!Remind.on), trailing: Remind.on ? T('On') : T('Off')),
                 row('🔊', T('Emma’s voice'), () => setState(() => Voice.setEmmaVoice(!Voice.emmaVoiceOn)), trailing: Voice.emmaVoiceOn ? T('On') : T('Off')),
                 FutureBuilder<bool>(
@@ -106,32 +146,25 @@ class _MoreScreenState extends State<MoreScreen> {
                   final n = await Cloud.i.pull();
                   if (context.mounted) toast(context, n == 0 ? T('Up to date') : '$n updates downloaded');
                 }, trailing: c.syncing ? T('Syncing…') : c.lastSync == null ? '' : T('Synced')),
-                row('📜', T('Privacy policy'), () => launchUrl(Uri.parse('$kServer/privacy-policy.html'), mode: LaunchMode.externalApplication)),
-                row('🌍', T('Open the website'), () => launchUrl(Uri.parse(kServer), mode: LaunchMode.externalApplication)),
                 ListTile(
-                  leading: const Text('⬆️', style: TextStyle(fontSize: 20)),
-                  title: Text(T('Check for updates'), style: TextStyle(fontWeight: FontWeight.w600)),
+                  leading: const Text('⬆️', style: TextStyle(fontSize: 22)),
+                  title: Text(T('Check for updates'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 17)),
                   subtitle: Text(updateMsg ?? 'Version ${Updater.name}${Updater.build > 0 ? ' (${Updater.build})' : ''}', style: TextStyle(color: m.muted)),
                   trailing: Icon(Icons.chevron_right, color: m.muted),
-                  minTileHeight: 54,
+                  minTileHeight: 60,
                   onTap: _checkUpdate,
                 ),
+                row('📜', T('Privacy policy'), () => launchUrl(Uri.parse('$kServer/privacy-policy.html'), mode: LaunchMode.externalApplication)),
+                row('🌍', T('Open the website'), () => launchUrl(Uri.parse(kServer), mode: LaunchMode.externalApplication)),
+                row('🚪', T('Sign out'), () {
+                  Navigator.pop(context);
+                  Cloud.i.signOut();
+                }),
               ]),
             ),
-            const SizedBox(height: 18),
-            MCard(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Column(children: [
-                ListTile(
-                  leading: const Text('👤', style: TextStyle(fontSize: 20)),
-                  title: Text(c.user?.email ?? '', style: const TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: Text(T('Same account as the website'), style: TextStyle(color: m.muted)),
-                ),
-                row('🪪', T('Profile'), () => openProfile(context)),
-                row('🚪', T('Sign out'), () => Cloud.i.signOut()),
-              ]),
-            ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
+            Center(child: Text('${c.user?.email ?? ''}  ·  ${T('Same account as the website')}', textAlign: TextAlign.center, style: TextStyle(color: m.muted, fontSize: 12))),
+            const SizedBox(height: 4),
             Center(child: Text('Neutrix Flutter · v${Updater.name}', style: TextStyle(color: m.muted, fontSize: 12))),
           ]),
         );

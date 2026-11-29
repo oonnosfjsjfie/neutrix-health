@@ -10,6 +10,7 @@ import '../core/cloud.dart';
 import '../core/data.dart';
 import '../core/family.dart';
 import '../core/kv.dart';
+import '../ui/chrome.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -72,7 +73,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
   Widget build(BuildContext context) {
     final m = MX.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(Data.L('Family', 'കുടുംബം'))),
+      appBar: NxAppBar(title: Data.L('Family sharing', 'കുടുംബവുമായി പങ്കിടൽ')),
       body: ListenableBuilder(
         listenable: KV.i,
         builder: (context, _) {

@@ -8,6 +8,7 @@ import '../core/care.dart';
 import '../core/data.dart';
 import '../core/kv.dart';
 import '../core/pdfs.dart';
+import '../ui/chrome.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -44,7 +45,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
   Widget build(BuildContext context) {
     final m = MX.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Progress')),
+      appBar: const NxAppBar(title: 'Progress'),
       body: ListenableBuilder(
         listenable: KV.i,
         builder: (context, _) {

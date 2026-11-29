@@ -4,9 +4,11 @@ import 'package:flutter/services.dart';
 
 import '../core/data.dart';
 import '../core/kv.dart';
+import '../ui/chrome.dart';
 import '../ui/ml.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'charts.dart';
 
 class TrackerScreen extends StatefulWidget {
   const TrackerScreen({super.key});
@@ -15,6 +17,7 @@ class TrackerScreen extends StatefulWidget {
 }
 
 class _TrackerScreenState extends State<TrackerScreen> {
+  String meds = 'Yes';
   final bp = TextEditingController(), sugar = TextEditingController(), weight = TextEditingController(), temp = TextEditingController(), sym = TextEditingController();
 
   void save() {
@@ -31,6 +34,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
       'at': DateTime.now().toUtc().toIso8601String(),
       'bp': bp.text.trim(), 'sugar': sugar.text.trim(), 'weight': weight.text.trim(), 'temp': temp.text.trim(),
       'symptoms': sym.text.trim().isEmpty ? 'None' : sym.text.trim(),
+      'meds': meds,
     });
     for (final c in [bp, sugar, weight, temp, sym]) {
       c.clear();
@@ -52,6 +56,11 @@ class _TrackerScreenState extends State<TrackerScreen> {
     }
   }
 
+  Widget _label(String t) => Padding(
+        padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
+        child: Text(t, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+      );
+
   @override
   Widget build(BuildContext context) {
     final m = MX.of(context);
@@ -61,33 +70,43 @@ class _TrackerScreenState extends State<TrackerScreen> {
         final list = Data.tracker().reversed.toList();
         return SafeArea(
           bottom: false,
-          child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 150), children: [
-            Text(T('Tracker'), style: display(32, m.text)),
-            const SizedBox(height: 4),
-            Text(T('Add today’s readings. Your family and doctor see the trend.'), style: TextStyle(color: m.muted)),
-            const SizedBox(height: 16),
-            MCard(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Row(children: [
-                  Expanded(child: TextField(controller: bp, decoration: const InputDecoration(labelText: 'BP (130/85)'), keyboardType: TextInputType.datetime)),
-                  const SizedBox(width: 12),
-                  Expanded(child: TextField(controller: sugar, decoration: InputDecoration(labelText: T('Sugar mg/dL')), keyboardType: TextInputType.number)),
-                ]),
-                const SizedBox(height: 14),
-                Row(children: [
-                  Expanded(child: TextField(controller: weight, decoration: InputDecoration(labelText: T('Weight kg')), keyboardType: TextInputType.numberWithOptions(decimal: true))),
-                  const SizedBox(width: 12),
-                  Expanded(child: TextField(controller: temp, decoration: const InputDecoration(labelText: 'Temp °F'), keyboardType: const TextInputType.numberWithOptions(decimal: true))),
-                ]),
-                const SizedBox(height: 14),
-                TextField(controller: sym, decoration: InputDecoration(labelText: T('How do you feel? Any symptoms?')), maxLines: 2),
-                const SizedBox(height: 18),
-                FilledButton(onPressed: save, child: Text(T('Save readings'))),
-              ]),
-            ),
-            SectionTitle(T('Recent')),
+          child: ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 150), children: [
+            Text(T('Add today’s readings. Your family and doctor see the trend.'), style: TextStyle(color: m.muted, height: 1.4)),
+            const SizedBox(height: 18),
+            _label(Data.L('Temperature (°F)', 'താപനില (°F)')),
+            TextField(controller: temp, decoration: const InputDecoration(hintText: '98.6'), keyboardType: const TextInputType.numberWithOptions(decimal: true)),
+            _label(Data.L('Blood Pressure (e.g., 120/80)', 'രക്തസമ്മർദ്ദം (ഉദാ. 120/80)')),
+            TextField(controller: bp, decoration: const InputDecoration(hintText: '120/80'), keyboardType: TextInputType.datetime),
+            _label(Data.L('Blood Sugar (mg/dL)', 'ഷുഗർ (mg/dL)')),
+            TextField(controller: sugar, decoration: const InputDecoration(hintText: '100'), keyboardType: TextInputType.number),
+            _label(Data.L('Weight (kg)', 'ഭാരം (kg)')),
+            TextField(controller: weight, decoration: const InputDecoration(hintText: '60.0'), keyboardType: const TextInputType.numberWithOptions(decimal: true)),
+            _label(Data.L('New or Noticeable Symptoms (e.g., chest pain, high fever, cough)', 'പുതിയ ലക്ഷണങ്ങൾ (ഉദാ. നെഞ്ചുവേദന, പനി, ചുമ)')),
+            TextField(controller: sym, decoration: InputDecoration(hintText: Data.L('Describe any discomfort, changes, or unusual signs...', 'എന്തെങ്കിലും അസ്വസ്ഥതകൾ എഴുതുക...')), maxLines: 3, minLines: 3),
+            _label(Data.L('Did the patient take today’s prescribed medicines?', 'ഇന്നത്തെ മരുന്നുകൾ കഴിച്ചോ?')),
+            Wrap(spacing: 10, children: [
+              for (final o in const ['Yes', 'No', 'Partially'])
+                ChoiceChip(
+                  label: Text(o == 'Yes' ? Data.L('Yes', 'അതെ') : o == 'No' ? Data.L('No', 'ഇല്ല') : Data.L('Partially', 'ഭാഗികമായി'),
+                      style: TextStyle(fontWeight: FontWeight.w700, color: meds == o ? const Color(0xFF052A23) : m.text)),
+                  selected: meds == o,
+                  showCheckmark: false,
+                  selectedColor: m.mint,
+                  backgroundColor: m.surface,
+                  shape: StadiumBorder(side: BorderSide(color: meds == o ? m.mint : m.line)),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  onSelected: (_) => setState(() => meds = o),
+                ),
+            ]),
+            const SizedBox(height: 22),
+            FilledButton(onPressed: save, child: Text(Data.L('Save Recovery Details', 'വിവരങ്ങൾ സേവ് ചെയ്യുക'))),
+            const SizedBox(height: 8),
+            SectionTitle(Data.L('Your recovery history', 'നിങ്ങളുടെ റിക്കവറി ചരിത്രം')),
             if (list.isEmpty) Text(T('Nothing saved yet.'), style: TextStyle(color: m.muted)),
+            if (list.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 12), child: OutlinedButton.icon(onPressed: () => openCharts(context), icon: const Icon(Icons.show_chart), label: Text(Data.L('See charts', 'ചാർട്ടുകൾ കാണുക')))),
             for (var n = 0; n < list.length && n < 30; n++) Padding(padding: const EdgeInsets.only(bottom: 12), child: Rise(index: n, child: _Row(r: list[n]))),
+            const SizedBox(height: 16),
+            const LabelsNotice(),
           ]),
         );
       },

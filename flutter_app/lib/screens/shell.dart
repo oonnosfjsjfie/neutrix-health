@@ -6,9 +6,11 @@ import 'package:flutter/services.dart';
 
 import '../core/api.dart';
 import '../core/cloud.dart';
+import '../core/data.dart';
 import '../core/remind.dart';
 import '../core/updater.dart';
 import '../ui/ml.dart';
+import '../ui/chrome.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'care.dart';
@@ -76,6 +78,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   void go(int i) {
     HapticFeedback.selectionClick();
+    if (i == 3) {
+      showMore(context);
+      return;
+    }
     setState(() => tab = _lastTab = i);
   }
 
@@ -91,7 +97,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final m = MX.of(context);
-    const pages = [HomeScreen(), MedicinesScreen(), TrackerScreen(), MoreScreen()];
+    const pages = [HomeScreen(), MedicinesScreen(), TrackerScreen()];
+    if (tab > 2) tab = 0;
     return PopScope(
       canPop: tab == 0,
       onPopInvokedWithResult: (didPop, _) {
@@ -99,6 +106,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       },
       child: Scaffold(
         extendBody: true,
+        appBar: tab == 0
+            ? const NxAppBar(home: true, back: false)
+            : NxAppBar(title: tab == 1 ? Data.L('Daily medicines', 'ദൈനംദിന മരുന്നുകൾ') : Data.L('Recovery tracker', 'റിക്കവറി ട്രാക്കർ'), back: false),
         body: AnimatedSwitcher(
           duration: const Duration(milliseconds: 260),
           switchInCurve: Curves.easeOutCubic,

@@ -14,6 +14,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/emergency.dart';
 import '../core/kv.dart';
+import '../ui/chrome.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'profile.dart';
@@ -48,7 +49,7 @@ class _EmergencyCardScreenState extends State<EmergencyCardScreen> {
   Widget build(BuildContext context) {
     final m = MX.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Emergency card')),
+      appBar: const NxAppBar(title: 'Emergency card'),
       body: ListenableBuilder(
         listenable: KV.i,
         builder: (context, _) {

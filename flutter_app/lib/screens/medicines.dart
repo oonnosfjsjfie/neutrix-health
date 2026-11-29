@@ -6,6 +6,7 @@ import 'care.dart';
 import '../core/data.dart';
 import '../core/kv.dart';
 import '../core/reports.dart';
+import '../ui/chrome.dart';
 import '../ui/ml.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
@@ -76,8 +77,6 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
           final hasReport = Data.report() != null;
           return SafeArea(
             child: ListView(padding: const EdgeInsets.all(20), children: [
-              Text(T('Medicines'), style: display(32, m.text)),
-              const SizedBox(height: 16),
               MCard(
                 child: making != null
                     ? Row(children: [const Orb(size: 44, fast: true), const SizedBox(width: 14), Expanded(child: Text('Making your medicine schedule from your report… (up to 1 min)', style: TextStyle(color: m.muted)))])
@@ -116,16 +115,30 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
         return SafeArea(
           bottom: false,
           child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 150), children: [
-            Text('${isToday ? T('Today') : _label(day)} · $done of $total taken', style: TextStyle(color: m.muted, fontSize: 13)),
-            const SizedBox(height: 4),
             Row(children: [
-              Expanded(child: Text(T('Medicines'), style: display(32, m.text))),
-              IconButton.outlined(onPressed: () => setState(() => day = Data.dayKeyShift(day, -1)), icon: Icon(Icons.chevron_left), tooltip: T('Previous day')),
-              const SizedBox(width: 6),
-              IconButton.outlined(onPressed: () => setState(() => day = Data.dayKeyShift(day, 1)), icon: Icon(Icons.chevron_right), tooltip: T('Next day')),
+              IconButton.filledTonal(onPressed: () => setState(() => day = Data.dayKeyShift(day, -1)), icon: const Icon(Icons.arrow_left_rounded, size: 30), tooltip: T('Previous day')),
+              Expanded(
+                child: Column(children: [
+                  Text(_long(day), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5)),
+                  const SizedBox(height: 6),
+                  GestureDetector(
+                    onTap: () => setState(() => day = today),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      decoration: BoxDecoration(color: isToday ? m.surface2 : m.mint.withValues(alpha: .15), borderRadius: BorderRadius.circular(10)),
+                      child: Text(isToday ? T('Today') : T('Back to today'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: isToday ? m.text : m.mint)),
+                    ),
+                  ),
+                ]),
+              ),
+              IconButton.filledTonal(onPressed: () => setState(() => day = Data.dayKeyShift(day, 1)), icon: const Icon(Icons.arrow_right_rounded, size: 30), tooltip: T('Next day')),
             ]),
-            if (!isToday) TextButton(onPressed: () => setState(() => day = today), child: Text(T('Back to today'), style: TextStyle(color: m.mint))),
-            const SizedBox(height: 10),
+            const SizedBox(height: 16),
+            Row(children: [
+              Expanded(child: Text(Data.L('Doses taken', 'കഴിച്ച ഡോസുകൾ'), style: const TextStyle(fontWeight: FontWeight.w700))),
+              Text('$done / $total', style: const TextStyle(fontWeight: FontWeight.w800)),
+            ]),
+            const SizedBox(height: 8),
             ClipRRect(
               borderRadius: BorderRadius.circular(6),
               child: TweenAnimationBuilder<double>(
@@ -141,12 +154,23 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
             if (future) Padding(padding: EdgeInsets.only(top: 12), child: Text(T('This day is in the future. You can tick doses on the day.'), style: TextStyle(color: m.saffronInk))),
             const SizedBox(height: 22),
             for (var n = 0; n < blocks.length; n++) Rise(index: n, child: blocks[n]),
+            _Week(day: day, onDay: (k) => setState(() => day = k)),
+            const SizedBox(height: 24),
+            const LabelsNotice(),
           ]),
         );
       },
     );
   }
 
+  static String _long(String k) {
+    final d = Data.keyToDate(k);
+    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    return '${days[d.weekday - 1]}, ${d.day} ${months[d.month - 1]} ${d.year}';
+  }
+
+  // ignore: unused_element
   static String _label(String k) {
     final d = Data.keyToDate(k);
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -315,4 +339,54 @@ void _whereItSays(BuildContext context, String name) {
       ]),
     ),
   );
+}
+
+
+/// "Last 7 days": a circle per day with the doses taken; tap to open that day (like the main app).
+class _Week extends StatelessWidget {
+  final String day;
+  final void Function(String) onDay;
+  const _Week({required this.day, required this.onDay});
+  @override
+  Widget build(BuildContext context) {
+    final m = MX.of(context);
+    final s = Data.schedule();
+    if (s == null) return const SizedBox.shrink();
+    final today = Data.dayKey(DateTime.now());
+    final start = '${s['startDate'] ?? today}';
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SectionTitle(Data.L('Last 7 days', 'കഴിഞ്ഞ 7 ദിവസം')),
+      Row(children: [
+        for (var i = 6; i >= 0; i--)
+          Builder(builder: (_) {
+            final k = Data.dayKeyShift(today, -i);
+            final ds = Data.dosesForDay(s, k), t = Data.ticks(s, k);
+            final due = ds.length, taken = ds.where((d) => t.containsKey('${d['id']}')).length;
+            final before = k.compareTo(start) < 0;
+            final full = due > 0 && taken >= due;
+            final c = before || due == 0 ? m.muted : full ? m.mint : taken > 0 ? m.mint : m.line;
+            return Expanded(
+              child: GestureDetector(
+                onTap: () => onDay(k),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(color: k == day ? m.surface2 : null, borderRadius: BorderRadius.circular(12)),
+                  child: Column(children: [
+                    Text(const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][Data.keyToDate(k).weekday - 1], style: TextStyle(color: m.muted, fontSize: 12)),
+                    const SizedBox(height: 6),
+                    Container(
+                      width: 38,
+                      height: 38,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: full ? m.mint : null, border: Border.all(color: c, width: 2)),
+                      child: Text(before ? '–' : '$taken/$due', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: full ? const Color(0xFF052A23) : m.text)),
+                    ),
+                  ]),
+                ),
+              ),
+            );
+          }),
+      ]),
+    ]);
+  }
 }

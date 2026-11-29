@@ -5,6 +5,7 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 
 import '../core/data.dart';
 import '../core/reports.dart';
+import '../ui/chrome.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'reports.dart';
@@ -40,7 +41,7 @@ class _DocViewState extends State<DocView> {
     final m = MX.of(context);
     final hasReport = Data.report() != null;
     return Scaffold(
-      appBar: AppBar(title: Text(title), actions: [
+      appBar: NxAppBar(title: title, actions: [
         if (hasReport) IconButton(tooltip: 'Make it again', icon: const Icon(Icons.refresh), onPressed: () => setState(() => job = _load(remake: true))),
       ]),
       body: !hasReport

@@ -11,6 +11,7 @@ import 'package:image_picker/image_picker.dart';
 import '../core/data.dart';
 import '../core/kv.dart';
 import '../core/reports.dart';
+import '../ui/chrome.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -40,7 +41,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         final follow = Reports.followups();
         final pics = Reports.visuals();
         return Scaffold(
-          appBar: AppBar(title: const Text('Reports')),
+          appBar: const NxAppBar(title: 'AI Patient Reports Portal'),
           body: r == null
               ? ListView(padding: const EdgeInsets.all(20), children: [
                   Text('Upload your report', style: display(28, m.text)),

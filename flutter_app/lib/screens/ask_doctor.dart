@@ -9,6 +9,7 @@ import '../core/care.dart';
 import '../core/data.dart';
 import '../core/kv.dart';
 import '../core/pdfs.dart';
+import '../ui/chrome.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -128,7 +129,7 @@ class _AskDoctorScreenState extends State<AskDoctorScreen> {
     final log = Data.get('neutrixBriefLog');
     final sent = (log is List ? log.whereType<Map>().toList() : <Map>[]).reversed.take(10).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Ask Doctor')),
+      appBar: const NxAppBar(title: 'Ask Doctor'),
       body: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 48), children: [
         Text('Write a clear update for your doctor. It is always in English, so any doctor can read it.', style: TextStyle(color: m.muted, height: 1.4)),
         const SizedBox(height: 16),

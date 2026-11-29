@@ -1,0 +1,463 @@
+// The main app's look, shared by every screen: the top bar (issue / page name, SOS, bell with alerts, your
+// picture), the recovery-tool tiles with their colourful icon frames, alert cards and the heartbeat line.
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../core/care.dart';
+import '../core/data.dart';
+import '../core/kv.dart';
+import '../screens/care.dart';
+import '../screens/profile.dart';
+import '../screens/sos.dart';
+import 'theme.dart';
+import 'widgets.dart';
+
+/// Things that need attention (the bell).
+List<({String icon, String title, String text, String level, VoidCallback? Function(BuildContext) open})> appAlerts() {
+  final out = <({String icon, String title, String text, String level, VoidCallback? Function(BuildContext) open})>[];
+  VoidCallback? care(BuildContext c) => () => openCare(c);
+  for (final u in Care.urgentReadings()) {
+    out.add((icon: '⚠️', title: Data.L('Check this now', 'ഇപ്പോൾ ശ്രദ്ധിക്കുക'), text: u, level: 'red', open: care));
+  }
+  final safety = Care.safety(Care.medsNow());
+  if (safety.isNotEmpty) {
+    out.add((icon: '💊', title: Data.L('Medicine safety check', 'മരുന്ന് സുരക്ഷാ പരിശോധന'), text: safety.map((s) => s.title).join('\n'), level: safety.any((s) => s.level == 'high') ? 'red' : 'amber', open: care));
+  }
+  final s = Data.schedule();
+  if (s != null) {
+    final now = DateTime.now(), key = Data.dayKey(now), ticks = Data.ticks(s, key);
+    final missed = Data.dosesForDay(s, key).where((d) => kSlots.containsKey(d['slot']) && !ticks.containsKey('${d['id']}') && now.hour >= (kSlots[d['slot']]![0] as int) + 3).toList();
+    if (missed.isNotEmpty) {
+      out.add((icon: '⏰', title: Data.L('${missed.length} missed dose${missed.length > 1 ? 's' : ''}', '${missed.length} ഡോസ് വിട്ടുപോയി'), text: missed.map(Data.doseName).join(', '), level: 'amber', open: (_) => null));
+    }
+  }
+  for (final r in Care.refills().where((r) => r.low)) {
+    out.add((icon: '🔁', title: Data.L('Refill soon: ${r.name}', 'ഉടൻ വാങ്ങുക: ${r.name}'), text: Data.L('About ${r.daysLeft} days left', 'ഏകദേശം ${r.daysLeft} ദിവസം ബാക്കി'), level: 'amber', open: care));
+  }
+  return out;
+}
+
+class NxAppBar extends StatelessWidget implements PreferredSizeWidget {
+  final String? title, subtitle;
+  final bool home, back;
+  final List<Widget> actions;
+  const NxAppBar({super.key, this.title, this.subtitle, this.home = false, this.back = true, this.actions = const []});
+  @override
+  Size get preferredSize => const Size.fromHeight(64);
+
+  @override
+  Widget build(BuildContext context) {
+    final m = MX.of(context);
+    final canPop = back && Navigator.of(context).canPop();
+    final issue = Data.active();
+    return ListenableBuilder(
+      listenable: KV.i,
+      builder: (context, _) {
+        final alerts = appAlerts();
+        final name = '${Data.profile()['patientName'] ?? ''}'.trim();
+        return Container(
+          decoration: BoxDecoration(color: m.bg, border: Border(bottom: BorderSide(color: m.line.withValues(alpha: .6)))),
+          child: SafeArea(
+            bottom: false,
+            child: SizedBox(
+              height: 64,
+              child: Row(children: [
+                const SizedBox(width: 4),
+                if (canPop)
+                  IconButton(onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20), tooltip: 'Back')
+                else
+                  const SizedBox(width: 10),
+                if (home && issue != null) ...[Text(issue.icon, style: const TextStyle(fontSize: 24)), const SizedBox(width: 10)],
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Text(home ? (issue?.title ?? 'Neutrix') : (title ?? ''), maxLines: 1, overflow: TextOverflow.ellipsis, style: display(home ? 22 : 20, m.text)),
+                    if (!home && (subtitle ?? issue?.title ?? '').isNotEmpty)
+                      Text(subtitle ?? issue!.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: m.muted, fontSize: 12.5)),
+                  ]),
+                ),
+                ...actions,
+                if (home) Padding(padding: const EdgeInsets.only(right: 8), child: SosPill(onTap: () => openSOS(context))),
+                _Bell(count: alerts.length),
+                const SizedBox(width: 8),
+                Semantics(
+                  button: true,
+                  label: 'Profile',
+                  child: GestureDetector(
+                    onTap: () => openProfile(context),
+                    child: _Avatar(name: name),
+                  ),
+                ),
+                const SizedBox(width: 12),
+              ]),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _Avatar extends StatelessWidget {
+  final String name;
+  const _Avatar({required this.name});
+  @override
+  Widget build(BuildContext context) {
+    final img = '${Data.profile()['profileImage'] ?? ''}';
+    ImageProvider? photo;
+    if (img.startsWith('data:image')) {
+      try {
+        photo = MemoryImage(base64Decode(img.substring(img.indexOf(',') + 1)));
+      } catch (_) {}
+    }
+    return Container(
+      width: 42,
+      height: 42,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF4FE0C1), Color(0xFF138A76)]),
+        image: photo == null ? null : DecorationImage(image: photo, fit: BoxFit.cover),
+      ),
+      child: photo != null ? null : Text(name.isEmpty ? '?' : name[0].toUpperCase(), style: const TextStyle(color: Color(0xFF052A23), fontWeight: FontWeight.w800, fontSize: 18)),
+    );
+  }
+}
+
+class _Bell extends StatelessWidget {
+  final int count;
+  const _Bell({required this.count});
+  @override
+  Widget build(BuildContext context) {
+    final m = MX.of(context);
+    return SizedBox(
+      width: 46,
+      height: 46,
+      child: Stack(clipBehavior: Clip.none, children: [
+        Positioned.fill(
+          child: Material(
+            color: m.surface,
+            shape: CircleBorder(side: BorderSide(color: m.line)),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => showAlerts(context),
+              child: Icon(Icons.notifications_none_rounded, color: m.text, size: 22),
+            ),
+          ),
+        ),
+        if (count > 0)
+          Positioned(
+            right: -3,
+            top: -3,
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 20),
+              height: 20,
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: m.saffron, borderRadius: BorderRadius.circular(10), border: Border.all(color: m.bg, width: 2)),
+              child: Text('$count', style: TextStyle(color: m.onSaffron, fontSize: 11, fontWeight: FontWeight.w800)),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+void showAlerts(BuildContext context) {
+  final m = MX.of(context);
+  final list = appAlerts();
+  showModalBottomSheet(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) => SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * .75),
+        child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
+          Text(Data.L('Alerts', 'മുന്നറിയിപ്പുകൾ'), style: display(22, m.text)),
+          const SizedBox(height: 12),
+          if (list.isEmpty) Text(Data.L('Nothing needs your attention right now. ✓', 'ഇപ്പോൾ ശ്രദ്ധിക്കേണ്ടതൊന്നുമില്ല. ✓'), style: TextStyle(color: m.muted)),
+          for (final a in list)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: AlertCard(
+                level: a.level,
+                title: '${a.icon} ${a.title}',
+                text: a.text,
+                onTap: a.open(ctx) == null
+                    ? null
+                    : () {
+                        Navigator.pop(ctx);
+                        a.open(context)!();
+                      },
+              ),
+            ),
+        ]),
+      ),
+    ),
+  );
+}
+
+/// Red / amber bordered card, like the main app's warnings.
+class AlertCard extends StatelessWidget {
+  final String level, title;
+  final String? text, action;
+  final VoidCallback? onTap;
+  final List<Widget> children;
+  const AlertCard({super.key, required this.level, required this.title, this.text, this.action, this.onTap, this.children = const []});
+  @override
+  Widget build(BuildContext context) {
+    final m = MX.of(context);
+    final c = level == 'red' ? m.coral : level == 'amber' ? m.saffron : m.line;
+    return Material(
+      color: level == 'red' ? Color.alphaBlend(m.coral.withValues(alpha: .06), m.surface) : m.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: c, width: level == 'red' ? 2 : 1)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontSize: 16, height: 1.45, fontWeight: FontWeight.w500)),
+            if (text != null && text!.isNotEmpty) ...[const SizedBox(height: 6), Text(text!, style: TextStyle(color: m.muted, height: 1.45))],
+            ...children,
+            if (action != null) ...[
+              const SizedBox(height: 14),
+              OutlinedButton(
+                onPressed: onTap,
+                style: OutlinedButton.styleFrom(foregroundColor: m.text, side: BorderSide(color: m.line, width: 1.5)),
+                child: Text(action!, style: const TextStyle(decoration: TextDecoration.underline)),
+              ),
+            ],
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Recovery tool tile: emoji in a colourful frame, name under it.
+class ToolTile extends StatelessWidget {
+  final String icon, label;
+  final VoidCallback onTap;
+  const ToolTile(this.icon, this.label, this.onTap, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final m = MX.of(context);
+    return Material(
+      color: m.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: m.line)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(6, 14, 6, 12),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Container(
+              width: 58,
+              height: 58,
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(17),
+                gradient: const SweepGradient(colors: [Color(0xFF4FE0C1), Color(0xFF7CC4FF), Color(0xFFA78BFA), Color(0xFFF472B6), Color(0xFFFFB547), Color(0xFF4FE0C1)]),
+              ),
+              child: Container(
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: m.bg, borderRadius: BorderRadius.circular(15)),
+                child: Text(icon, style: const TextStyle(fontSize: 28)),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(label, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, height: 1.25)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Plain tile used in the More sheet (emoji above the name).
+class SheetTile extends StatelessWidget {
+  final String icon, label;
+  final VoidCallback onTap;
+  const SheetTile(this.icon, this.label, this.onTap, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final m = MX.of(context);
+    return Material(
+      color: m.surface2,
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: onTap,
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Text(icon, style: const TextStyle(fontSize: 26)),
+          const SizedBox(height: 6),
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text(label, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
+        ]),
+      ),
+    );
+  }
+}
+
+/// The heartbeat line along the bottom of the dose card.
+class EcgLine extends StatefulWidget {
+  const EcgLine({super.key});
+  @override
+  State<EcgLine> createState() => _EcgLineState();
+}
+
+class _EcgLineState extends State<EcgLine> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2800))..repeat();
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = MX.of(context);
+    final still = MediaQuery.of(context).disableAnimations;
+    return SizedBox(
+      height: 34,
+      child: AnimatedBuilder(animation: c, builder: (_, __) => CustomPaint(painter: _Ecg(still ? 1 : c.value, m.mint))),
+    );
+  }
+}
+
+class _Ecg extends CustomPainter {
+  final double t;
+  final Color color;
+  _Ecg(this.t, this.color);
+  @override
+  void paint(Canvas canvas, Size s) {
+    final sx = s.width / 356, sy = s.height / 34;
+    final path = Path()
+      ..moveTo(0, 22 * sy)
+      ..lineTo(132 * sx, 22 * sy)
+      ..lineTo(140 * sx, 6 * sy)
+      ..lineTo(150 * sx, 32 * sy)
+      ..lineTo(158 * sx, 14 * sy)
+      ..lineTo(166 * sx, 22 * sy)
+      ..lineTo(s.width, 22 * sy);
+    final p = Paint()
+      ..color = color.withValues(alpha: .5)
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+    final metric = path.computeMetrics().first;
+    final len = metric.length;
+    final end = (Curves.easeInOut.transform(t) * len * 1.3).clamp(0, len).toDouble();
+    canvas.drawPath(metric.extractPath(0, end), p);
+  }
+
+  @override
+  bool shouldRepaint(_Ecg o) => o.t != t;
+}
+
+/// "Check your labels" note at the end of pages.
+class LabelsNotice extends StatelessWidget {
+  const LabelsNotice({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final m = MX.of(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        decoration: BoxDecoration(
+          color: m.saffron.withValues(alpha: .08),
+          borderRadius: BorderRadius.circular(14),
+          border: Border(left: BorderSide(color: m.saffron, width: 4)),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('⚠️ ${Data.L('Check your labels', 'ലേബലുകൾ പരിശോധിക്കുക')}', style: const TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          Text(Data.L('Always confirm medicine names and doses against the printed pharmacy label.', 'മരുന്നിന്റെ പേരും ഡോസും എപ്പോഴും ഫാർമസി ലേബലുമായി ഒത്തുനോക്കുക.'),
+              style: TextStyle(color: m.muted, height: 1.4)),
+        ]),
+      ),
+      const SizedBox(height: 14),
+      Text.rich(
+        TextSpan(children: [
+          TextSpan(text: '${Data.L('Notice', 'അറിയിപ്പ്')}: ', style: const TextStyle(fontWeight: FontWeight.w800)),
+          TextSpan(text: Data.L('Neutrix organizes and explains medical records. It does not diagnose, prescribe, or replace advice from a qualified doctor. Double-check your physical prescription labels.',
+              'Neutrix മെഡിക്കൽ രേഖകൾ ക്രമീകരിച്ച് വിശദീകരിക്കുന്നു. ഇത് രോഗനിർണയം നടത്തുകയോ മരുന്ന് കുറിക്കുകയോ ഡോക്ടറുടെ ഉപദേശത്തിന് പകരമാവുകയോ ചെയ്യുന്നില്ല.')),
+        ]),
+        style: TextStyle(color: m.muted, fontSize: 12.5, height: 1.45),
+      ),
+    ]);
+  }
+}
+
+class SosPill extends StatefulWidget {
+  final VoidCallback onTap;
+  const SosPill({super.key, required this.onTap});
+  @override
+  State<SosPill> createState() => _SosPillState();
+}
+
+class _SosPillState extends State<SosPill> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))..repeat(reverse: true);
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = MX.of(context);
+    return Semantics(
+      button: true,
+      label: 'Emergency',
+      child: Material(
+        color: m.coral,
+        shape: const StadiumBorder(),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: widget.onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              FadeTransition(opacity: Tween(begin: .3, end: 1.0).animate(c), child: Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFF1A0606), shape: BoxShape.circle))),
+              const SizedBox(width: 6),
+              const Text('SOS', style: TextStyle(color: Color(0xFF1A0606), fontWeight: FontWeight.w800, letterSpacing: .5)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Emergency call buttons (red filled + red outline).
+class CallRow extends StatelessWidget {
+  const CallRow({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final m = MX.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Wrap(spacing: 10, runSpacing: 10, children: [
+        FilledButton.icon(
+          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+          onPressed: () => launchUrl(Uri.parse('tel:108')),
+          icon: const Icon(Icons.call, size: 18),
+          label: Text(Care.tr('Call 108 (ambulance)')),
+        ),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(foregroundColor: m.coral, side: BorderSide(color: m.coral, width: 1.5)),
+          onPressed: () => launchUrl(Uri.parse('tel:112')),
+          icon: const Icon(Icons.sos, size: 18),
+          label: Text(Care.tr('Call 112 (emergency)')),
+        ),
+      ]),
+    );
+  }
+}
+

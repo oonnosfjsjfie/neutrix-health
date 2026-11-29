@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../core/data.dart';
 import '../core/kv.dart';
+import '../ui/chrome.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -132,7 +133,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         }
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Profile'), actions: [TextButton(onPressed: _save, child: Text('Save', style: TextStyle(color: m.mint, fontWeight: FontWeight.w800)))]),
+        appBar: NxAppBar(title: 'My profile', actions: [TextButton(onPressed: _save, child: Text('Save', style: TextStyle(color: m.mint, fontWeight: FontWeight.w800)))]),
         body: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 48), children: [
           Center(
             child: CircleAvatar(
