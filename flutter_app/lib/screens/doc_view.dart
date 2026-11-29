@@ -6,6 +6,7 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import '../core/data.dart';
 import '../core/reports.dart';
 import '../ui/chrome.dart';
+import '../ui/ml.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'reports.dart';
@@ -30,7 +31,7 @@ class DocView extends StatefulWidget {
 class _DocViewState extends State<DocView> {
   late Future<String> job = _load();
 
-  String get title => widget.kind == DocKind.plan ? 'Medicine plan' : 'Check-ups';
+  String get title => widget.kind == DocKind.plan ? T('Medicine plan') : T('Check-ups');
 
   Future<String> _load({bool remake = false}) => widget.kind == DocKind.plan
       ? Reports.aiPage('neutrixPlan', '/api/medicine-plan', 'plan', remake: remake)
@@ -42,7 +43,7 @@ class _DocViewState extends State<DocView> {
     final hasReport = Data.report() != null;
     return Scaffold(
       appBar: NxAppBar(title: title, actions: [
-        if (hasReport) IconButton(tooltip: 'Make it again', icon: const Icon(Icons.refresh), onPressed: () => setState(() => job = _load(remake: true))),
+        if (hasReport) IconButton(tooltip: T('Make it again'), icon: Icon(Icons.refresh), onPressed: () => setState(() => job = _load(remake: true))),
       ]),
       body: !hasReport
           ? Padding(

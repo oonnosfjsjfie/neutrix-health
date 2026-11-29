@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../core/cloud.dart';
 import '../core/data.dart';
 import '../core/kv.dart';
+import '../ui/ml.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -89,14 +90,14 @@ class IssuesScreen extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('New medical issue', style: display(22, MX.of(ctx).text)),
             const SizedBox(height: 14),
-            TextField(controller: title, decoration: const InputDecoration(labelText: 'Name, e.g. Heart attack'), textCapitalization: TextCapitalization.sentences),
+            TextField(controller: title, decoration: InputDecoration(labelText: T('Name, e.g. Heart attack')), textCapitalization: TextCapitalization.sentences),
             const SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final c in _cats)
                 ChoiceChip(label: Text('${c[1]} ${c[2]}'), selected: cat == c[0], onSelected: (_) => set(() => cat = c[0])),
             ]),
             const SizedBox(height: 12),
-            TextField(controller: hospital, decoration: const InputDecoration(labelText: 'Hospital (optional)')),
+            TextField(controller: hospital, decoration: InputDecoration(labelText: T('Hospital (optional)'))),
             const SizedBox(height: 16),
             FilledButton(
               onPressed: () {

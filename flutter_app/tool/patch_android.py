@@ -78,6 +78,16 @@ res = root / 'src/main/res'
         android:layout_marginTop="2dp" android:text="Open the app" android:textColor="#EAF6F4" android:textSize="15sp" android:maxLines="2" />
 </LinearLayout>
 ''')
+# the bundled pages are served at http://127.0.0.1 inside the app (3D View, exercise coach)
+(res / 'xml/network_security_config.xml').write_text('''<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="false">127.0.0.1</domain><domain includeSubdomains="false">localhost</domain></domain-config>
+</network-security-config>
+''')
+mt = man.read_text()
+if 'networkSecurityConfig' not in mt:
+    mt = mt.replace('<application', '<application android:networkSecurityConfig="@xml/network_security_config"', 1)
+    man.write_text(mt)
 vals = res / 'values'
 vals.mkdir(parents=True, exist_ok=True)
 (vals / 'neutrix_strings.xml').write_text('<?xml version="1.0" encoding="utf-8"?>\n<resources><string name="next_dose_desc">Your next medicine dose</string></resources>\n')

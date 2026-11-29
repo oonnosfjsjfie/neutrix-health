@@ -11,6 +11,7 @@ import '../core/data.dart';
 import '../core/family.dart';
 import '../core/kv.dart';
 import '../ui/chrome.dart';
+import '../ui/ml.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -47,10 +48,10 @@ class _FamilyScreenState extends State<FamilyScreen> {
     } catch (e) {
       final s = '$e';
       error = RegExp('permission|insufficient', caseSensitive: false).hasMatch(s)
-          ? 'Sharing is not switched on for this app yet (the database rules need updating). Please ask the Neutrix team.'
+          ? T('Sharing is not switched on for this app yet (the database rules need updating). Please ask the Neutrix team.')
           : s.contains('not-signed-in')
-              ? 'Please sign in again first.'
-              : 'Could not turn on sharing. Check the internet and try again.';
+              ? T('Please sign in again first.')
+              : T('Could not turn on sharing. Check the internet and try again.');
     }
     if (mounted) setState(() => busy = false);
   }
@@ -61,7 +62,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
   void _addWatch() {
     final c = Family.clean(code.text);
     if (c.length != 10) {
-      toast(context, 'The code has 10 letters and numbers, like ABCDE-23456.');
+      toast(context, T('The code has 10 letters and numbers, like ABCDE-23456.'));
       return;
     }
     Family.setWatching([c, ...Family.watching().where((x) => x != c)]);
@@ -93,16 +94,16 @@ class _FamilyScreenState extends State<FamilyScreen> {
                   const SizedBox(height: 6),
                   for (final x in [
                     'Today: ${s['taken']} of ${s['due']} doses taken, and which are still to take',
-                    'The last 7 days',
-                    'Medicines running low',
-                    'Serious symptoms or readings from the last 3 days',
+                    T('The last 7 days'),
+                    T('Medicines running low'),
+                    T('Serious symptoms or readings from the last 3 days'),
                   ])
                     Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('•  $x', style: const TextStyle(height: 1.4))),
                   const SizedBox(height: 6),
                   Text('Your first name and the issue name are shown too. Your reports and documents are never shared.', style: TextStyle(color: m.muted, fontSize: 13, height: 1.4)),
                   if (error.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error, style: TextStyle(color: m.coral, fontWeight: FontWeight.w600))),
                   const SizedBox(height: 16),
-                  FilledButton(onPressed: busy ? null : _on, child: Text(busy ? 'Turning on…' : 'Turn on sharing')),
+                  FilledButton(onPressed: busy ? null : _on, child: Text(busy ? T('Turning on…') : T('Turn on sharing'))),
                 ] else ...[
                   Text('For “$issue”. Give this code to your family member.', style: TextStyle(color: m.muted, height: 1.4)),
                   const SizedBox(height: 16),
@@ -120,7 +121,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
                       child: OutlinedButton(
                         onPressed: () {
                           Clipboard.setData(ClipboardData(text: _message(share['code'])));
-                          toast(context, 'Copied.');
+                          toast(context, T('Copied.'));
                         },
                         child: const Text('Copy'),
                       ),
@@ -149,7 +150,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
                 child: TextField(
                   controller: code,
                   textCapitalization: TextCapitalization.characters,
-                  decoration: const InputDecoration(labelText: 'Code, e.g. ABCDE-23456'),
+                  decoration: InputDecoration(labelText: T('Code, e.g. ABCDE-23456')),
                   onSubmitted: (_) => _addWatch(),
                 ),
               ),
@@ -226,7 +227,7 @@ class _Watched extends StatelessWidget {
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(due == 0 ? 'No doses today' : taken == due ? 'All doses taken today ✓' : '${due - taken} still to take', style: const TextStyle(fontWeight: FontWeight.w800)),
+                    Text(due == 0 ? T('No doses today') : taken == due ? T('All doses taken today ✓') : '${due - taken} still to take', style: TextStyle(fontWeight: FontWeight.w800)),
                     for (final p in pending.take(4)) Text('• ${p['m']} (${kSlots[p['s']]?[1] ?? 'when needed'})', style: TextStyle(color: m.muted, fontSize: 13, height: 1.4)),
                     if (pending.length > 4) Text('+${pending.length - 4} more', style: TextStyle(color: m.muted, fontSize: 13)),
                   ]),
@@ -235,7 +236,7 @@ class _Watched extends StatelessWidget {
             ],
             if (week.isNotEmpty) ...[
               const SizedBox(height: 14),
-              Text(pct >= 0 ? 'Last days: $pct% of doses taken' : 'Last days', style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text(pct >= 0 ? 'Last days: $pct% of doses taken' : T('Last days'), style: TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               Row(children: [
                 for (final w in week)

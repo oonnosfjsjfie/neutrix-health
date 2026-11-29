@@ -48,6 +48,11 @@
         embed = sessionStorage.getItem('nxEmbed') === '1' && !!window.NxFlutter;
     } catch (e) {}
     window.NX_EMBED = embed;
+    // The Flutter app serves these pages from inside the APK (http://127.0.0.1): works offline, with the 3D
+    // library and the coach's body-tracking model bundled too. Server calls still go to the live website.
+    const local = embed && location.hostname === '127.0.0.1';
+    window.NX_LOCAL = local;
+    if (local) window.NX_PUBLIC_BASE = PUBLIC + '/';
     if (embed) {
         document.documentElement.classList.add('nx-embed');
         const send = o => { try { NxFlutter.postMessage(JSON.stringify(o)); } catch (e) {} };
@@ -190,6 +195,7 @@
             if (!force && snooze.v === latest) return 'new';           // "Later" pressed for this version
             const apk = (rel.assets || []).find(a => /\.apk$/i.test(a.name));
             showUpdate(latest, nameMatch ? nameMatch[1] : '', apk && apk.browser_download_url);
+            if (NxNative.notify) NxNative.notify({ id: 'apk|' + latest, icon: '⬆️', title: 'Update available' + (nameMatch ? ' · v' + nameMatch[1] : ''), text: 'A new version of Neutrix is ready. Tap Update in the app.' });
             return 'new';
         } catch (e) {
             console.warn('[app] update check', e);
@@ -287,6 +293,7 @@
                 localStorage.setItem('nxWebReady', m[1]);
                 localStorage.setItem('nxWebReadyId', bundle.id);
                 readyBar(bundle.id);
+                if (NxNative.notify) NxNative.notify({ id: 'web|' + m[1], icon: '✨', title: 'Neutrix update ready', text: 'Open the app and tap Update now.' });
                 return 'ready';
             } catch (e) { console.warn('[app] web update', e); return 'error'; }
             finally { webBusy = false; }
@@ -404,6 +411,25 @@
             location.href = x.url || 'schedule.html';
         });
     }
+
+    // ---------- Every in-app alert also pops up in the phone's notification bar ----------
+    // (medicine checks, readings, refills, weather, family, updates). Tapping it opens the right page.
+    const shown = new Set();
+    NxNative.notify = async (item, page) => {
+        if (!LN || !item || !item.title || shown.has(item.id)) return;
+        shown.add(item.id);
+        try {
+            let perm = await LN.checkPermissions().catch(() => ({ display: 'denied' }));
+            if (perm.display !== 'granted' && !rawGet('nxNotifAsked')) {
+                try { localStorage.setItem('nxNotifAsked', '1'); } catch (e) {}
+                perm = await LN.requestPermissions().catch(() => perm);
+            }
+            if (perm.display !== 'granted') return;
+            let h = 0; for (const c of String(item.id)) h = (h * 31 + c.charCodeAt(0)) | 0;
+            await LN.schedule({ notifications: [{ id: 60000 + Math.abs(h) % 9000, title: `${item.icon ? item.icon + ' ' : ''}${item.title}`,
+                body: String(item.text || '').slice(0, 300), extra: { url: page || item.href || 'index.html' } }] });
+        } catch (e) { console.warn('[app] notify', e); }
+    };
 
     // ---------- Home-screen widget: next dose ----------
     const KIT = P.NxKit;

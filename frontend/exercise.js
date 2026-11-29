@@ -7,8 +7,10 @@
 // 3. Exercises the camera can't check (walking, breathing...) get steps and a timer.
 // =====================================================
 (function () {
-    const VISION = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
-    const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+    // inside the Flutter app the body tracker and its model are bundled (works offline)
+    const LOCAL = !!window.NX_LOCAL;
+    const VISION = LOCAL ? new URL('vendor/mediapipe', location.href).href : 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+    const MODEL = LOCAL ? new URL('vendor/mediapipe/pose_landmarker_lite.task', location.href).href : 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
     const REST_SECONDS = 20;
     const DEFAULT_REPS = 10;
 

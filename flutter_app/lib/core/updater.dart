@@ -20,6 +20,20 @@ class Updater {
   static DateTime? _last;
   static int _snoozed = 0;
 
+  /// The newer build number when there is one (no screens; used for the update notification).
+  static Future<int?> latest() async {
+    if (build == 0) return null;
+    try {
+      final r = await http.get(Uri.parse(_api), headers: {'Accept': 'application/vnd.github+json'}).timeout(const Duration(seconds: 20));
+      if (r.statusCode != 200) return null;
+      final m = RegExp(r'versionCode:\s*(\d+)').firstMatch('${(jsonDecode(r.body) as Map)['body'] ?? ''}');
+      final v = m == null ? 0 : int.parse(m[1]!);
+      return v > build ? v : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// 'new' | 'none' | 'error'. Shows the update sheet when there is a newer build.
   static Future<String> check(BuildContext context, {bool force = false}) async {
     if (!force && _last != null && DateTime.now().difference(_last!).inMinutes < 30) return 'skip';

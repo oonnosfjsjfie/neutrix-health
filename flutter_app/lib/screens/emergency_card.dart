@@ -15,6 +15,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/emergency.dart';
 import '../core/kv.dart';
 import '../ui/chrome.dart';
+import '../ui/ml.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'profile.dart';
@@ -41,7 +42,7 @@ class _EmergencyCardScreenState extends State<EmergencyCardScreen> {
       KV.i.set('neutrixEmergencySaved', _key(Emergency.data()));
       await Share.shareXFiles([XFile(f.path, mimeType: 'image/png')], text: 'Emergency medical info for $name. Scan the QR code.');
     } catch (_) {
-      if (mounted) toast(context, 'Could not make the picture.');
+      if (mounted) toast(context, T('Could not make the picture.'));
     }
   }
 
@@ -49,7 +50,7 @@ class _EmergencyCardScreenState extends State<EmergencyCardScreen> {
   Widget build(BuildContext context) {
     final m = MX.of(context);
     return Scaffold(
-      appBar: const NxAppBar(title: 'Emergency card'),
+      appBar: NxAppBar(title: T('Emergency card')),
       body: ListenableBuilder(
         listenable: KV.i,
         builder: (context, _) {
@@ -102,7 +103,7 @@ class _EmergencyCardScreenState extends State<EmergencyCardScreen> {
                 child: OutlinedButton(
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: link));
-                    toast(context, 'Link copied.');
+                    toast(context, T('Link copied.'));
                   },
                   child: const Text('Copy link'),
                 ),
@@ -128,11 +129,11 @@ class _EmergencyCardScreenState extends State<EmergencyCardScreen> {
             SectionTitle('On the card'),
             MCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                _row(m, 'Conditions', '${d['c'] ?? 'Not recorded'}'),
-                _row(m, 'Allergies', '${d['al'] ?? 'Not recorded'}'),
-                for (final x in w) _row(m, x[0] == 'bleed' ? 'Blood thinners' : x[0] == 'sugar' ? 'Sugar-lowering medicine' : 'Implants', '${x[1]}', alert: true),
-                _row(m, 'Medicines', meds.isEmpty ? 'None saved' : meds.map((x) => '${x[0]}${'${x[1]}'.isEmpty ? '' : ' (${x[1]})'}').join('\n')),
-                if (d['cg'] is Map) _row(m, 'Contact', [d['cg']['n'], d['cg']['p'], d['cg']['e']].where((x) => '${x ?? ''}'.isNotEmpty).join(' · ')),
+                _row(m, T('Conditions'), '${d['c'] ?? 'Not recorded'}'),
+                _row(m, T('Allergies'), '${d['al'] ?? 'Not recorded'}'),
+                for (final x in w) _row(m, x[0] == 'bleed' ? T('Blood thinners') : x[0] == 'sugar' ? T('Sugar-lowering medicine') : T('Implants'), '${x[1]}', alert: true),
+                _row(m, T('Medicines'), meds.isEmpty ? T('None saved') : meds.map((x) => '${x[0]}${'${x[1]}'.isEmpty ? '' : ' (${x[1]})'}').join('\n')),
+                if (d['cg'] is Map) _row(m, T('Contact'), [d['cg']['n'], d['cg']['p'], d['cg']['e']].where((x) => '${x ?? ''}'.isNotEmpty).join(' · ')),
               ]),
             ),
             const SizedBox(height: 12),

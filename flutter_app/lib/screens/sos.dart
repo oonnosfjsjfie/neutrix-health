@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/data.dart';
+import '../ui/ml.dart';
 import '../ui/theme.dart';
 
 void openSOS(BuildContext context) {
@@ -33,7 +34,7 @@ class _SosScreenState extends State<SosScreen> with TickerProviderStateMixin {
     hold.addStatusListener((s) async {
       if (s == AnimationStatus.completed) {
         HapticFeedback.heavyImpact();
-        setState(() => msg = 'Calling 108…');
+        setState(() => msg = T('Calling 108…'));
         await launchUrl(Uri.parse('tel:108'));
         hold.reset();
       }
@@ -48,12 +49,12 @@ class _SosScreenState extends State<SosScreen> with TickerProviderStateMixin {
   }
 
   Future<void> shareLocation() async {
-    setState(() => msg = 'Finding your location…');
+    setState(() => msg = T('Finding your location…'));
     try {
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
-        setState(() => msg = 'Location is off. Turn it on in phone Settings.');
+        setState(() => msg = T('Location is off. Turn it on in phone Settings.'));
         return;
       }
       final p = await Geolocator.getCurrentPosition();
@@ -61,7 +62,7 @@ class _SosScreenState extends State<SosScreen> with TickerProviderStateMixin {
       setState(() => msg = '');
       await Share.share('I need help. My location: $url', subject: 'SOS');
     } catch (e) {
-      setState(() => msg = 'Could not get your location.');
+      setState(() => msg = T('Could not get your location.'));
     }
   }
 
@@ -117,23 +118,23 @@ class _SosScreenState extends State<SosScreen> with TickerProviderStateMixin {
                   ),
                 Semantics(
                   button: true,
-                  label: 'Hold to call 108',
+                  label: T('Hold to call 108'),
                   child: GestureDetector(
                     onTapDown: (_) {
                       HapticFeedback.lightImpact();
-                      setState(() => msg = 'Keep holding…');
+                      setState(() => msg = T('Keep holding…'));
                       hold.forward(from: 0);
                     },
                     onTapUp: (_) {
                       if (hold.isAnimating) {
                         hold.reset();
-                        setState(() => msg = 'Hold for the full 2 seconds.');
+                        setState(() => msg = T('Hold for the full 2 seconds.'));
                       }
                     },
                     onTapCancel: () {
                       if (hold.isAnimating) {
                         hold.reset();
-                        setState(() => msg = 'Hold for the full 2 seconds.');
+                        setState(() => msg = T('Hold for the full 2 seconds.'));
                       }
                     },
                     child: AnimatedBuilder(
@@ -167,7 +168,7 @@ class _SosScreenState extends State<SosScreen> with TickerProviderStateMixin {
                 if (hasCarer) launchUrl(Uri.parse('tel:${carer.replaceAll(RegExp(r'[^+\d]'), '')}'));
               }),
               const SizedBox(width: 10),
-              action(Icons.place_outlined, 'Share location', shareLocation),
+              action(Icons.place_outlined, T('Share location'), shareLocation),
             ]),
             const SizedBox(height: 10),
             Row(children: [action(Icons.sos, 'Call 112 (all emergencies)', () => launchUrl(Uri.parse('tel:112')))]),
@@ -179,7 +180,7 @@ class _SosScreenState extends State<SosScreen> with TickerProviderStateMixin {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Text('EMERGENCY CARD · SHOW DOCTOR', style: TextStyle(color: Color(0xFFC1272D), fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 1.3)),
                 const SizedBox(height: 4),
-                Text(card.isEmpty ? 'Add your details in your profile' : card, style: display(20, const Color(0xFF2A0B0D))),
+                Text(card.isEmpty ? T('Add your details in your profile') : card, style: display(20, Color(0xFF2A0B0D))),
                 const SizedBox(height: 10),
                 Wrap(spacing: 6, runSpacing: 6, children: [
                   if (allergy.isNotEmpty && allergy != 'Not recorded') _tag('Allergy: $allergy', const Color(0xFFFFE7C2)),

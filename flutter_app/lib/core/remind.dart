@@ -69,6 +69,30 @@ class Remind {
     await sync();
   }
 
+  static const _alertDetails = NotificationDetails(
+    android: AndroidNotificationDetails('alerts', 'Health alerts',
+        channelDescription: 'Readings, medicine checks, refills, weather and family alerts', importance: Importance.high, priority: Priority.high),
+  );
+  static const _updateDetails = NotificationDetails(
+    android: AndroidNotificationDetails('updates', 'App updates', channelDescription: 'A new version of the app is ready', importance: Importance.defaultImportance),
+  );
+
+  /// Shows a notification now, once per [key] (so the same alert doesn't repeat). where: medicines | care | update | family
+  static Future<void> now(String key, String title, String body, {String where = 'care', bool update = false}) async {
+    if (!_ready) return;
+    try {
+      final seen = KV.i.json('nxNotified');
+      final m = seen is Map ? Map<String, dynamic>.from(seen) : <String, dynamic>{};
+      if (m.containsKey(key)) return;
+      if (!await _allowed()) return;
+      m[key] = DateTime.now().millisecondsSinceEpoch;
+      // keep the newest 200
+      final keep = m.entries.toList()..sort((a, b) => (b.value as num).compareTo(a.value as num));
+      KV.i.setJson('nxNotified', Map.fromEntries(keep.take(200)));
+      await _n.show(80000 + key.hashCode.abs() % 9000, title, body, update ? _updateDetails : _alertDetails, payload: where);
+    } catch (_) {}
+  }
+
   static const _details = NotificationDetails(
     android: AndroidNotificationDetails('meds', 'Medicine reminders',
         channelDescription: 'Reminders to take your medicines', importance: Importance.high, priority: Priority.high),
@@ -79,7 +103,10 @@ class Remind {
     if (!_ready || _busy) return;
     _busy = true;
     try {
-      await _n.cancelAll();
+      // only the scheduled ones (alerts already shown stay in the notification bar)
+      for (final p in await _n.pendingNotificationRequests()) {
+        await _n.cancel(p.id);
+      }
       if (!on) return;
       final now = DateTime.now();
       final list = <(int, String, String, DateTime, String)>[];
@@ -104,6 +131,25 @@ class Remind {
           });
         }
       }
+      // still not taken 2 hours later (cancelled automatically when ticked: the list is redone on every change)
+      for (final x in list.toList()) {
+        if (x.$5 != 'medicines') continue;
+        list.add((x.$1 + 5000, '⏰ ${Data.L('Still to take', 'ഇനിയും കഴിക്കാനുണ്ട്')}', x.$3, x.$4.add(const Duration(hours: 2)), 'medicines'));
+      }
+      // check-ups: 9 AM the day before
+      var cid = 79000;
+      for (final issue in Data.issues()) {
+        final ck = Data.get('neutrixCheckups', issue.id);
+        final md = ck is Map && ck['content'] is Map ? '${(ck['content'] as Map)['English'] ?? (ck['content'] as Map).values.first}' : '';
+        for (final l in md.split('\n').where((l) => l.startsWith('###'))) {
+          final mm = RegExp(r'(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})').firstMatch(l);
+          if (mm == null) continue;
+          final at = DateTime(int.parse(mm[3]!), int.parse(mm[2]!), int.parse(mm[1]!) - 1, 9);
+          if (!at.isAfter(now) || at.difference(now).inDays > 60) continue;
+          final what = l.replaceAll(RegExp(r'^###\s*(📅\s*)?'), '').replaceAll('**', '').replaceAll(mm[0]!, '').replaceAll(RegExp(r'^[\s—–:-]+|[\s—–:-]+$'), '');
+          list.add((cid++, '📅 ${Data.L('Check-up tomorrow', 'നാളെ ചെക്കപ്പ്')}', '${what.isEmpty ? Data.L('Doctor visit', 'ഡോക്ടറെ കാണൽ') : what} · ${issue.title}', at, 'care'));
+        }
+      }
       // refills running out: one note at 10 AM tomorrow
       final low = Care.refills().where((r) => r.low).toList();
       if (low.isNotEmpty) {
@@ -112,8 +158,8 @@ class Remind {
       }
       if (list.isEmpty) return;
       if (!await _allowed()) return;
-      for (final x in list.take(60)) {
-        await _n.zonedSchedule(x.$1, x.$2, x.$3, tz.TZDateTime.from(x.$4.toUtc(), tz.UTC), _details,
+      for (final x in list.take(120)) {
+        await _n.zonedSchedule(x.$1, x.$2, x.$3, tz.TZDateTime.from(x.$4.toUtc(), tz.UTC), x.$5 == 'medicines' ? _details : _alertDetails,
             androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle, payload: x.$5);
       }
     } catch (_) {

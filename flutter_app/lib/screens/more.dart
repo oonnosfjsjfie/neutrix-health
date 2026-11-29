@@ -13,6 +13,7 @@ import '../ui/chrome.dart';
 import '../ui/ml.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'extras.dart';
 import 'ask_doctor.dart';
 import 'care.dart';
 import 'charts.dart';
@@ -100,7 +101,11 @@ class _MoreScreenState extends State<MoreScreen> {
           ('💊', T('Medicine plan'), (c) => openDoc(c, DocKind.plan)),
           ('✅', Data.L('Daily medicines', 'ദൈനംദിന മരുന്നുകൾ'), (c) => Shell.goTab(c, 1)),
           ('📅', T('Check-ups'), (c) => openDoc(c, DocKind.checkups)),
-          ('📈', Data.L('Improvements', 'മെച്ചപ്പെടലുകൾ'), (c) => openCharts(c)),
+          ('📈', Data.L('Improvements', 'മെച്ചപ്പെടലുകൾ'), (c) => openImprovements(c)),
+          ('📉', Data.L('Charts', 'ചാർട്ടുകൾ'), (c) => openCharts(c)),
+          ('📷', Data.L('Pill photo check', 'ഫോട്ടോ പരിശോധന'), (c) => openPillCheck(c)),
+          ('🎓', Data.L('Quick quiz', 'ചെറിയ ക്വിസ്'), (c) => openTeachBack(c)),
+          ('🗓️', Data.L('Calendar', 'കലണ്ടർ'), (c) => openCalendar(c)),
           ('🩺', Data.L('Recovery tracker', 'റിക്കവറി ട്രാക്കർ'), (c) => Shell.goTab(c, 2)),
           ('✉️', T('Ask Doctor'), (c) => openAskDoctor(c)),
           ('📊', Data.L('Progress report', 'പുരോഗതി റിപ്പോർട്ട്'), (c) => shareDoctorCard(c)),
@@ -128,6 +133,7 @@ class _MoreScreenState extends State<MoreScreen> {
               child: Column(children: [
                 row('🗂', T('My issues'), () => go((c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const IssuesScreen())))),
                 row('👤', Data.L('My profile', 'എന്റെ പ്രൊഫൈൽ'), () => go(openProfile)),
+                row('🔒', Data.L('Privacy & data', 'സ്വകാര്യതയും ഡാറ്റയും'), () => go(openPrivacy)),
                 row('🌐', Data.malayalam ? 'English' : 'മലയാളം', () => KV.i.set('neutrixLang', Data.malayalam ? 'English' : 'Malayalam')),
                 row(dark ? '☀️' : '🌙', dark ? Data.L('Light mode', 'ലൈറ്റ് മോഡ്') : Data.L('Dark mode', 'ഡാർക്ക് മോഡ്'), () => KV.i.set('neutrixTheme', dark ? 'light' : 'dark')),
                 row('⏰', T('Medicine reminders'), () => Remind.setOn(!Remind.on), trailing: Remind.on ? T('On') : T('Off')),

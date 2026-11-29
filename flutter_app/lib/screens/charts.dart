@@ -9,6 +9,7 @@ import '../core/data.dart';
 import '../core/kv.dart';
 import '../core/pdfs.dart';
 import '../ui/chrome.dart';
+import '../ui/ml.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -45,7 +46,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
   Widget build(BuildContext context) {
     final m = MX.of(context);
     return Scaffold(
-      appBar: const NxAppBar(title: 'Progress'),
+      appBar: NxAppBar(title: T('Progress')),
       body: ListenableBuilder(
         listenable: KV.i,
         builder: (context, _) {
@@ -63,10 +64,10 @@ class _ChartsScreenState extends State<ChartsScreen> {
             const SizedBox(height: 16),
             if (a != null && a.days.isNotEmpty) Rise(index: i++, child: _Adherence(a: a)),
             if (sys.isNotEmpty)
-              Rise(index: i++, child: _ChartCard(title: 'Blood pressure', unit: 'mmHg', lines: [(sys, m.coral, 'Top'), (dia, m.sky, 'Bottom')], bands: const [(140, 'High 140'), (90, '90')])),
-            if (sugar.isNotEmpty) Rise(index: i++, child: _ChartCard(title: 'Sugar', unit: 'mg/dL', lines: [(sugar, m.saffronInk, 'Sugar')], bands: const [(180, '180'), (70, 'Low 70')])),
-            if (weight.isNotEmpty) Rise(index: i++, child: _ChartCard(title: 'Weight', unit: 'kg', lines: [(weight, m.mint, 'Weight')])),
-            if (temp.isNotEmpty) Rise(index: i++, child: _ChartCard(title: 'Temperature', unit: '°', lines: [(temp, m.coral, 'Temp')])),
+              Rise(index: i++, child: _ChartCard(title: T('Blood pressure'), unit: 'mmHg', lines: [(sys, m.coral, 'Top'), (dia, m.sky, T('Bottom'))], bands: const [(140, 'High 140'), (90, '90')])),
+            if (sugar.isNotEmpty) Rise(index: i++, child: _ChartCard(title: T('Sugar'), unit: 'mg/dL', lines: [(sugar, m.saffronInk, T('Sugar'))], bands: const [(180, '180'), (70, 'Low 70')])),
+            if (weight.isNotEmpty) Rise(index: i++, child: _ChartCard(title: T('Weight'), unit: 'kg', lines: [(weight, m.mint, T('Weight'))])),
+            if (temp.isNotEmpty) Rise(index: i++, child: _ChartCard(title: T('Temperature'), unit: '°', lines: [(temp, m.coral, T('Temp'))])),
             if (sys.isEmpty && sugar.isEmpty && weight.isEmpty && temp.isEmpty)
               MCard(child: Text('No readings in this time yet. Add them in the Tracker tab and your charts appear here.', style: TextStyle(color: m.muted, height: 1.4))),
             const SizedBox(height: 18),
@@ -92,7 +93,7 @@ Future<void> shareDoctorCard(BuildContext context) async {
     final f = await Pdfs.doctorCard();
     await Pdfs.share(f, text: 'Doctor Card from Neutrix Health');
   } catch (_) {
-    if (context.mounted) toast(context, 'Could not make the PDF.');
+    if (context.mounted) toast(context, T('Could not make the PDF.'));
   }
 }
 

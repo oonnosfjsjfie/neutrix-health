@@ -8,6 +8,8 @@ import '../ui/chrome.dart';
 import '../ui/ml.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import '../core/pdfs.dart';
+import 'extras.dart';
 import 'charts.dart';
 
 class TrackerScreen extends StatefulWidget {
@@ -101,10 +103,19 @@ class _TrackerScreenState extends State<TrackerScreen> {
             const SizedBox(height: 22),
             FilledButton(onPressed: save, child: Text(Data.L('Save Recovery Details', 'വിവരങ്ങൾ സേവ് ചെയ്യുക'))),
             const SizedBox(height: 8),
+            const SymptomDiary(),
             SectionTitle(Data.L('Your recovery history', 'നിങ്ങളുടെ റിക്കവറി ചരിത്രം')),
             if (list.isEmpty) Text(T('Nothing saved yet.'), style: TextStyle(color: m.muted)),
             if (list.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 12), child: OutlinedButton.icon(onPressed: () => openCharts(context), icon: const Icon(Icons.show_chart), label: Text(Data.L('See charts', 'ചാർട്ടുകൾ കാണുക')))),
             for (var n = 0; n < list.length && n < 30; n++) Padding(padding: const EdgeInsets.only(bottom: 12), child: Rise(index: n, child: _Row(r: list[n]))),
+            const SizedBox(height: 8),
+            MCard(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(Data.L('Download all your saved readings and symptoms to show your doctor.', 'സേവ് ചെയ്ത എല്ലാ റീഡിംഗുകളും ലക്ഷണങ്ങളും ഡോക്ടറെ കാണിക്കാൻ ഡൗൺലോഡ് ചെയ്യുക.'), style: TextStyle(color: m.muted, height: 1.4)),
+                const SizedBox(height: 12),
+                FilledButton(onPressed: () async => Pdfs.share(await Pdfs.recoveryReport()), child: Text('📥 ${Data.L('Download Recovery Report (PDF)', 'റിക്കവറി റിപ്പോർട്ട് (PDF)')}')),
+              ]),
+            ),
             const SizedBox(height: 16),
             const LabelsNotice(),
           ]),

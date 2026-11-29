@@ -12,6 +12,7 @@ import '../core/data.dart';
 import '../core/kv.dart';
 import '../core/reports.dart';
 import '../ui/chrome.dart';
+import '../ui/ml.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -41,7 +42,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         final follow = Reports.followups();
         final pics = Reports.visuals();
         return Scaffold(
-          appBar: const NxAppBar(title: 'AI Patient Reports Portal'),
+          appBar: NxAppBar(title: T('AI Patient Reports Portal')),
           body: r == null
               ? ListView(padding: const EdgeInsets.all(20), children: [
                   Text('Upload your report', style: display(28, m.text)),
@@ -95,7 +96,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, showDragHandle: true, builder: (_) => UploadSheet(kind: kind));
     if (ok == true) {
       setState(() => summary = Reports.summaryText());
-      if (context.mounted) toast(context, 'Saved ✓ Your schedule and plan update next.');
+      if (context.mounted) toast(context, T('Saved ✓ Your schedule and plan update next.'));
       Reports.syncSchedule().catchError((_) {});
     }
   }
@@ -142,7 +143,7 @@ class _UploadSheetState extends State<UploadSheet> {
 
   // Photos are checked first: blurry, cut-off or dark photos give wrong summaries
   Future<void> _check(ReportFile f) async {
-    setState(() => notes[f.name] = 'Checking photo…');
+    setState(() => notes[f.name] = T('Checking photo…'));
     final c = await Reports.checkPhoto(f);
     final st = '${c['status'] ?? ''}';
     setState(() => notes[f.name] = st == 'ok' || st == 'good'
@@ -156,7 +157,7 @@ class _UploadSheetState extends State<UploadSheet> {
 
   Future<void> _go() async {
     if (reports.isEmpty && bills.isEmpty) {
-      setState(() => msg = 'Add at least one file.');
+      setState(() => msg = T('Add at least one file.'));
       return;
     }
     setState(() { busy = true; msg = ''; });
@@ -201,11 +202,11 @@ class _UploadSheetState extends State<UploadSheet> {
   @override
   Widget build(BuildContext context) {
     final m = MX.of(context);
-    final title = switch (widget.kind) { UploadKind.first => 'Your reports', UploadKind.more => 'Add more to this summary', UploadKind.compare => 'A new, later report' };
+    final title = switch (widget.kind) { UploadKind.first => T('Your reports'), UploadKind.more => T('Add more to this summary'), UploadKind.compare => T('A new, later report') };
     final sub = switch (widget.kind) {
-      UploadKind.first => 'Add every page. Clear, flat photos work best.',
-      UploadKind.more => 'Pages you forgot. The summary is remade with everything.',
-      UploadKind.compare => 'A newer report. The AI tells you what changed.',
+      UploadKind.first => T('Add every page. Clear, flat photos work best.'),
+      UploadKind.more => T('Pages you forgot. The summary is remade with everything.'),
+      UploadKind.compare => T('A newer report. The AI tells you what changed.'),
     };
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.of(context).viewInsets.bottom + 20),
@@ -222,7 +223,7 @@ class _UploadSheetState extends State<UploadSheet> {
             onPressed: busy ? null : _go,
             child: busy
                 ? const Row(mainAxisSize: MainAxisSize.min, children: [SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5)), SizedBox(width: 12), Text('Reading your reports… (up to 2 min)')])
-                : Text(widget.kind == UploadKind.compare ? 'Compare' : 'Make my summary'),
+                : Text(widget.kind == UploadKind.compare ? T('Compare') : T('Make my summary')),
           ),
           if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(msg, style: TextStyle(color: m.coral))),
         ]),
@@ -259,13 +260,13 @@ class _Visuals extends StatelessWidget {
           return ListView(padding: const EdgeInsets.all(16), children: [
             Text('${i + 1} of ${items.length} · ${v['file'] ?? ''}${v['page'] != null && v['page'] != 0 ? ', page ${v['page']}' : ''}', style: TextStyle(color: m.muted, fontSize: 12.5)),
             const SizedBox(height: 4),
-            Text(pick(v, 'title').isEmpty ? '${v['kind'] ?? 'Picture'}' : pick(v, 'title'), style: display(22, m.text)),
+            Text(pick(v, 'title').isEmpty ? '${v['kind'] ?? T('Picture')}' : pick(v, 'title'), style: display(22, m.text)),
             if (doubt) ...[
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: m.saffron.withValues(alpha: .12), borderRadius: BorderRadius.circular(16), border: Border.all(color: m.saffron)),
-                child: Text('⚠️ Check this picture. ${pick(v, 'concern').isEmpty ? 'This looks like a drawing or diagram, not a real scan.' : pick(v, 'concern')}',
+                child: Text('⚠️ Check this picture. ${pick(v, 'concern').isEmpty ? T('This looks like a drawing or diagram, not a real scan.') : pick(v, 'concern')}',
                     style: TextStyle(color: m.saffronInk, fontWeight: FontWeight.w600)),
               ),
             ],

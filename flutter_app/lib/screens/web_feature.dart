@@ -10,14 +10,16 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../core/cloud.dart';
 import '../core/kv.dart';
+import '../core/local_web.dart';
 import '../core/voice.dart';
+import '../ui/ml.dart';
 import '../ui/theme.dart';
 
 void openBody3d(BuildContext context) => Navigator.push(context, MaterialPageRoute(builder: (_) => const WebFeature(title: '3D View', page: 'body3d.html')));
 
 Future<void> openCoach(BuildContext context) async {
   await [Permission.camera].request();
-  if (context.mounted) await Navigator.push(context, MaterialPageRoute(builder: (_) => const WebFeature(title: 'Exercise coach', page: 'exercise.html', camera: true)));
+  if (context.mounted) await Navigator.push(context, MaterialPageRoute(builder: (_) => WebFeature(title: T('Exercise coach'), page: 'exercise.html', camera: true)));
   await Voice.stop();
 }
 
@@ -33,6 +35,7 @@ class _WebFeatureState extends State<WebFeature> {
   late final WebViewController c;
   int progress = 0;
   bool seeded = false, failed = false;
+  String origin = kServer; // the bundled pages (offline) when inside the APK, else the live website
 
   static bool _keep(String k) =>
       k.toLowerCase().startsWith('neutrix') && !k.startsWith('neutrixCloud') && !kDeviceOnly.contains(k);
@@ -59,8 +62,14 @@ class _WebFeatureState extends State<WebFeature> {
     if (c.platform is AndroidWebViewController) {
       (c.platform as AndroidWebViewController).setMediaPlaybackRequiresUserGesture(false);
     }
-    // 1. open a tiny page on the website, 2. put this person's data in, 3. open the feature
-    c.loadRequest(Uri.parse('$kServer/firebase-config.js'));
+    _begin();
+  }
+
+  // 1. open a blank page on the same address, 2. put this person's data in, 3. open the feature
+  Future<void> _begin() async {
+    origin = await LocalWeb.start() ? LocalWeb.base : kServer;
+    seeded = false;
+    await c.loadRequest(Uri.parse(origin == kServer ? '$kServer/firebase-config.js' : '$origin/_nx_blank'));
   }
 
   Future<void> _seeded() async {
@@ -77,7 +86,7 @@ class _WebFeatureState extends State<WebFeature> {
     try {
       await c.runJavaScript(js);
     } catch (_) {}
-    await c.loadRequest(Uri.parse('$kServer/${widget.page}?embed=flutter'));
+    await c.loadRequest(Uri.parse('$origin/${widget.page}?embed=flutter'));
   }
 
   void _message(String raw) {
@@ -110,7 +119,7 @@ class _WebFeatureState extends State<WebFeature> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(widget.title),
-          actions: [IconButton(onPressed: () => c.reload(), icon: const Icon(Icons.refresh), tooltip: 'Reload')],
+          actions: [IconButton(onPressed: () => c.reload(), icon: Icon(Icons.refresh), tooltip: T('Reload'))],
           bottom: progress < 100 ? PreferredSize(preferredSize: const Size.fromHeight(3), child: LinearProgressIndicator(value: progress / 100, minHeight: 3, color: m.mint)) : null,
         ),
         body: failed
@@ -120,15 +129,12 @@ class _WebFeatureState extends State<WebFeature> {
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     const Text('📶', style: TextStyle(fontSize: 40)),
                     const SizedBox(height: 10),
-                    Text('${widget.title} needs the internet.', style: display(20, m.text, weight: FontWeight.w700), textAlign: TextAlign.center),
+                    Text('${widget.title} could not open. Check the internet and try again.', style: display(20, m.text, weight: FontWeight.w700), textAlign: TextAlign.center),
                     const SizedBox(height: 14),
                     FilledButton(
                       onPressed: () {
-                        setState(() {
-                          failed = false;
-                          seeded = false;
-                        });
-                        c.loadRequest(Uri.parse('$kServer/firebase-config.js'));
+                        setState(() => failed = false);
+                        _begin();
                       },
                       child: const Text('Try again'),
                     ),

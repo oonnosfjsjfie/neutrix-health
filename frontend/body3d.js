@@ -11,7 +11,8 @@
 // Built with three.js (loaded from a CDN, saved for offline use by sw.js).
 // =====================================================
 (function () {
-    const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+    // inside the Flutter app the library is bundled (works offline)
+    const THREE_URL = window.NX_LOCAL ? new URL('vendor/three/three.module.js', location.href).href : 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
     let THREE = null;
     const loadThree = async () => (THREE = THREE || await import(THREE_URL));
     const lang = () => (window.neutrixLang === 'Malayalam' ? 'Malayalam' : 'English');

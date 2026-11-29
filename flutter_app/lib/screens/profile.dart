@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../core/data.dart';
 import '../core/kv.dart';
 import '../ui/chrome.dart';
+import '../ui/ml.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -40,16 +41,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   String? _check() {
-    if (c['patientName']!.text.trim().isEmpty) return 'Please type your name.';
+    if (c['patientName']!.text.trim().isEmpty) return T('Please type your name.');
     final phone = RegExp(r'^[+0-9 ()-]{7,20}$');
     for (final k in ['patientPhone', 'caregiverPhone']) {
       final v = c[k]!.text.trim();
-      if (v.isNotEmpty && !phone.hasMatch(v)) return 'The phone number doesn’t look right.';
+      if (v.isNotEmpty && !phone.hasMatch(v)) return T('The phone number doesn’t look right.');
     }
     final mail = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
     for (final k in ['patientEmail', 'caregiverEmail']) {
       final v = c[k]!.text.trim();
-      if (v.isNotEmpty && !mail.hasMatch(v)) return 'The email doesn’t look right.';
+      if (v.isNotEmpty && !mail.hasMatch(v)) return T('The email doesn’t look right.');
     }
     return null;
   }
@@ -74,7 +75,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     KV.i.set('neutrix_patient_name', out['patientName']);
     HapticFeedback.mediumImpact();
     setState(() => dirty = false);
-    toast(context, 'Saved ✓');
+    toast(context, T('Saved ✓'));
   }
 
   Widget _field(String k, String label, {TextInputType? type, int lines = 1, String? hint}) => Padding(
@@ -133,7 +134,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         }
       },
       child: Scaffold(
-        appBar: NxAppBar(title: 'My profile', actions: [TextButton(onPressed: _save, child: Text('Save', style: TextStyle(color: m.mint, fontWeight: FontWeight.w800)))]),
+        appBar: NxAppBar(title: T('My profile'), actions: [TextButton(onPressed: _save, child: Text('Save', style: TextStyle(color: m.mint, fontWeight: FontWeight.w800)))]),
         body: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 48), children: [
           Center(
             child: CircleAvatar(
@@ -146,7 +147,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 8),
           Center(child: Text('Used on your emergency card, doctor card and family sharing.', style: TextStyle(color: m.muted, fontSize: 13), textAlign: TextAlign.center)),
           SectionTitle('About you'),
-          _field('patientName', 'Full name'),
+          _field('patientName', T('Full name')),
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
             child: InkWell(
@@ -160,23 +161,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 });
               },
               child: InputDecorator(
-                decoration: const InputDecoration(labelText: 'Date of birth', suffixIcon: Icon(Icons.calendar_today_outlined)),
-                child: Text(dob.isEmpty ? 'Choose' : '$dob${age != null ? '  ·  $age years' : ''}'),
+                decoration: InputDecoration(labelText: T('Date of birth'), suffixIcon: Icon(Icons.calendar_today_outlined)),
+                child: Text(dob.isEmpty ? T('Choose') : '$dob${age != null ? '  ·  $age years' : ''}'),
               ),
             ),
           ),
           _choice('Gender', gender, const ['Male', 'Female', 'Other'], (v) => gender = v),
           _choice('Blood group', blood, const ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'], (v) => blood = v),
-          _field('patientPhone', 'Phone', type: TextInputType.phone),
-          _field('patientEmail', 'Email', type: TextInputType.emailAddress),
+          _field('patientPhone', T('Phone'), type: TextInputType.phone),
+          _field('patientEmail', T('Email'), type: TextInputType.emailAddress),
           _choice('Language', language, const ['English', 'Malayalam'], (v) => language = v),
           SectionTitle('Health'),
-          _field('condition', 'Main conditions', lines: 2, hint: 'e.g. Diabetes, high BP'),
-          _field('allergies', 'Allergies', lines: 2, hint: 'Medicines or foods. Write "None" if none'),
+          _field('condition', T('Main conditions'), lines: 2, hint: 'e.g. Diabetes, high BP'),
+          _field('allergies', T('Allergies'), lines: 2, hint: T('Medicines or foods. Write "None" if none')),
           SectionTitle('Emergency contact'),
-          _field('caregiverName', 'Name'),
-          _field('caregiverPhone', 'Phone', type: TextInputType.phone),
-          _field('caregiverEmail', 'Email (optional)', type: TextInputType.emailAddress),
+          _field('caregiverName', T('Name')),
+          _field('caregiverPhone', T('Phone'), type: TextInputType.phone),
+          _field('caregiverEmail', T('Email (optional)'), type: TextInputType.emailAddress),
           const SizedBox(height: 6),
           FilledButton(onPressed: _save, child: const Text('Save profile')),
         ]),

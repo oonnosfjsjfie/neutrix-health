@@ -476,7 +476,7 @@ const I18N = {
 // - opened with "python -m http.server 5500" (or from a file) -> the backend on this computer
 // - opened from the backend itself (one-link / live server mode) -> the same address as the page
 // - inside the Android app with the pages bundled in the APK -> the live server
-window.API_BASE = window.NX_BUNDLED ? 'https://neutrix-health.onrender.com'
+window.API_BASE = (window.NX_BUNDLED || window.NX_LOCAL) ? 'https://neutrix-health.onrender.com'
     : (location.protocol === 'file:' || ['5500', '5501'].includes(location.port))
     ? 'http://127.0.0.1:8000'
     : '';

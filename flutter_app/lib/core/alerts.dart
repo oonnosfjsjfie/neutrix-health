@@ -1,0 +1,88 @@
+// Every alert also pops up in the phone's notification bar (like the medicine reminders):
+// urgent readings, medicine safety checks, refills, weather and air, family alerts and app updates.
+// Each alert shows once (Remind.now remembers it); tapping it opens the right screen.
+import 'dart:async';
+
+import 'care.dart';
+import 'cloud.dart';
+import 'data.dart';
+import 'env.dart';
+import 'family.dart';
+import 'kv.dart';
+import 'remind.dart';
+import 'updater.dart';
+
+class Alerts {
+  static Timer? _t;
+  static final Map<String, StreamSubscription> _subs = {};
+
+  static void start() {
+    KV.i.addListener(_soon);
+    Cloud.i.addListener(_family);
+    Timer.periodic(const Duration(minutes: 30), (_) => check());
+    Timer.periodic(const Duration(hours: 6), (_) => _update());
+    Timer(const Duration(seconds: 8), () {
+      check();
+      _update();
+    });
+  }
+
+  static void _soon() {
+    _t?.cancel();
+    _t = Timer(const Duration(seconds: 6), check);
+  }
+
+  static Future<void> check() async {
+    try {
+      final day = Data.dayKey(DateTime.now());
+      for (final u in Care.urgentReadings()) {
+        await Remind.now('urgent|$day|${u.hashCode}', '⚠️ ${Data.L('Check this now', 'ഇപ്പോൾ ശ്രദ്ധിക്കുക')}', u);
+      }
+      for (final x in Care.safety(Care.medsNow()).where((x) => x.level == 'high')) {
+        await Remind.now('safety|${x.title}', '💊 ${Data.L('Medicine safety check', 'മരുന്ന് സുരക്ഷാ പരിശോധന')}', x.title);
+      }
+      for (final r in Care.refills().where((r) => r.low)) {
+        await Remind.now('refill|$day|${r.key}', '🔁 ${Data.L('Refill soon', 'ഉടൻ വാങ്ങുക')}: ${r.name}', Data.L('About ${r.daysLeft} days left', 'ഏകദേശം ${r.daysLeft} ദിവസം ബാക്കി'));
+      }
+      if (Env.place() != null) {
+        final d = await Env.load();
+        if (d != null && !d.stale) {
+          for (final a in Env.alerts(d)) {
+            await Remind.now('env|$day|${a.title}', '${a.icon} ${a.title}', a.text);
+          }
+        }
+      }
+      _family();
+    } catch (_) {}
+  }
+
+  // Family alerts for the people I look after (live while the app is running)
+  static void _family() {
+    if (Cloud.i.user == null) return;
+    final codes = Family.watching().toSet();
+    for (final c in _subs.keys.where((c) => !codes.contains(c)).toList()) {
+      _subs.remove(c)?.cancel();
+    }
+    for (final c in codes.where((c) => !_subs.containsKey(c))) {
+      _subs[c] = Family.watch(c).listen((d) {
+        if (d == null) return;
+        final name = '${d['name'] ?? ''}'.isEmpty ? Family.fmt(c) : '${d['name']}';
+        for (final a in (d['alerts'] as List? ?? [])) {
+          Remind.now('fam|$c|$a', '👨‍👩‍👧 $name', '$a', where: 'family');
+        }
+        final low = (d['low'] as List? ?? []);
+        if (low.isNotEmpty) Remind.now('famlow|$c|${d['day']}', '🔁 $name: ${Data.L('medicines running low', 'മരുന്ന് തീരാറായി')}', low.join(', '), where: 'family');
+      }, onError: (_) {});
+    }
+  }
+
+  static Future<void> _update() async {
+    final v = await Updater.latest();
+    if (v != null) {
+      await Remind.now('update|$v', '⬆️ ${Data.L('Update available', 'അപ്ഡേറ്റ് ലഭ്യമാണ്')}',
+          Data.L('A new version of Neutrix Flutter is ready. Tap to update.', 'Neutrix Flutter-ന്റെ പുതിയ പതിപ്പ് തയ്യാർ. അപ്ഡേറ്റ് ചെയ്യാൻ അമർത്തുക.'),
+          where: 'update', update: true);
+    }
+  }
+}
+

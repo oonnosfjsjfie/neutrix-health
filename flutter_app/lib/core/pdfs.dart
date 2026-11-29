@@ -109,6 +109,94 @@ class Pdfs {
     return _save(doc, 'Neutrix-Doctor-Card');
   }
 
+  /// Every dose ticked, with the date and time (last 30 days), for the doctor.
+  static Future<File> intakeReport() async {
+    final p = Data.profile();
+    final s = Data.schedule();
+    final doc = pw.Document(title: 'Medicine Intake Report', author: 'Neutrix Health');
+    final today = Data.dayKey(DateTime.now());
+    final rows = <List<String>>[];
+    var due = 0, taken = 0;
+    if (s != null) {
+      final start = '${s['startDate'] ?? today}';
+      for (var i = 0; i < 30; i++) {
+        final k = Data.dayKeyShift(today, -i);
+        if (k.compareTo(start) < 0) break;
+        final t = Data.ticks(s, k);
+        for (final d in Data.dosesForDay(s, k)) {
+          final at = t['${d['id']}'];
+          final when = at == null ? null : DateTime.tryParse('$at')?.toLocal();
+          if (k != today) {
+            due++;
+            if (at != null) taken++;
+          }
+          rows.add([_date(Data.keyToDate(k)), _t(Data.doseName(d)), _t(d['dose'] ?? ''), _t(kSlots[d['slot']]?[1] ?? 'When needed'),
+            at == null ? (k == today ? '-' : 'Not ticked') : 'Taken${when == null ? '' : ' ${when.hour.toString().padLeft(2, '0')}:${when.minute.toString().padLeft(2, '0')}'}']);
+        }
+      }
+    }
+    doc.addPage(pw.MultiPage(
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.all(32),
+      build: (_) => [
+        pw.Text('Medicine Intake Report', style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
+        pw.Text(_t('${p['patientName'] ?? ''} · ${Data.active()?.title ?? ''} · ${_date(DateTime.now())}'), style: pw.TextStyle(color: _muted, fontSize: 10)),
+        pw.SizedBox(height: 8),
+        pw.Text(_t(due == 0 ? 'No past doses yet.' : 'Taken: $taken of $due doses (${(taken / due * 100).round()}%) in the last days.'), style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+        pw.SizedBox(height: 10),
+        if (rows.isNotEmpty)
+          pw.TableHelper.fromTextArray(
+            headers: ['Day', 'Medicine', 'Dose', 'Time of day', 'Ticked'],
+            data: rows,
+            headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9.5),
+            cellStyle: const pw.TextStyle(fontSize: 9),
+            headerDecoration: pw.BoxDecoration(color: PdfColor.fromHex('#e7f2ef')),
+            cellAlignment: pw.Alignment.centerLeft,
+          ),
+        pw.SizedBox(height: 10),
+        pw.Text('Ticks are entered by the patient in the Neutrix app.', style: pw.TextStyle(color: _muted, fontSize: 9)),
+      ],
+    ));
+    return _save(doc, 'Neutrix-Medicine-Intake');
+  }
+
+  /// All readings and symptoms, for the doctor.
+  static Future<File> recoveryReport() async {
+    final p = Data.profile();
+    final doc = pw.Document(title: 'Recovery Report', author: 'Neutrix Health');
+    final readings = Data.tracker().reversed.toList();
+    final sym = Data.get('neutrixSymptoms');
+    final symptoms = (sym is List ? sym.whereType<Map>().toList() : <Map>[]).reversed.toList();
+    String dt(Object? iso) {
+      final d = DateTime.tryParse('$iso')?.toLocal();
+      return d == null ? '' : '${_date(d)} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+    }
+    doc.addPage(pw.MultiPage(
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.all(32),
+      build: (_) => [
+        pw.Text('Recovery Report', style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
+        pw.Text(_t('${p['patientName'] ?? ''} · ${Data.active()?.title ?? ''} · ${_date(DateTime.now())}'), style: pw.TextStyle(color: _muted, fontSize: 10)),
+        _h('Readings'),
+        if (readings.isEmpty) pw.Text('No readings saved.'),
+        if (readings.isNotEmpty)
+          pw.TableHelper.fromTextArray(
+            headers: ['When', 'BP', 'Sugar', 'Weight', 'Temp', 'Medicines', 'Symptoms'],
+            data: readings.map((r) => [dt(r['at']), _t(r['bp']), _t(r['sugar']), _t(r['weight']), _t(r['temp']), _t(r['meds']), _t(r['symptoms'] == 'None' ? '' : r['symptoms'])]).toList(),
+            headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9),
+            cellStyle: const pw.TextStyle(fontSize: 8.5),
+            headerDecoration: pw.BoxDecoration(color: PdfColor.fromHex('#e7f2ef')),
+            cellAlignment: pw.Alignment.centerLeft,
+          ),
+        _h('Symptom diary'),
+        if (symptoms.isEmpty) pw.Text('No symptoms saved.'),
+        for (final s in symptoms.take(100))
+          pw.Bullet(text: _t('${dt(s['at'])}: ${(s['symptoms'] as List? ?? []).join(', ')} (${s['severity']})${'${s['note'] ?? ''}'.isEmpty ? '' : ' - ${s['note']}'}'), style: const pw.TextStyle(fontSize: 9.5)),
+      ],
+    ));
+    return _save(doc, 'Neutrix-Recovery-Report');
+  }
+
   static Future<File> message(String title, String text) async {
     final doc = pw.Document(title: title, author: 'Neutrix Health');
     doc.addPage(pw.MultiPage(

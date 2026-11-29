@@ -5,7 +5,7 @@ name: Build Flutter app
 on:
   push:
     branches: [main]
-    paths: ["flutter_app/**", ".github/workflows/flutter.yml"]
+    paths: ["flutter_app/**", ".github/workflows/flutter.yml", "frontend/body3d.*", "frontend/exercise*", "frontend/assets/body/**"]
   workflow_dispatch:
 
 permissions:
@@ -71,6 +71,9 @@ jobs:
         run: |
           npm i --no-save --prefix "$RUNNER_TEMP/gen" acorn@8 >/dev/null
           NODE_PATH="$RUNNER_TEMP/gen/node_modules" node tool/gen_care.js
+
+      - name: Website pages inside the app (3D View and exercise coach work offline)
+        run: python3 tool/bundle_web.py
 
       - name: Packages and app icon
         run: |

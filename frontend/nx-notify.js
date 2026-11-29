@@ -28,6 +28,8 @@
         save(list);
         paint();
         if (!n.silent) toast(item);
+        // the phone app also puts it in the phone's notification bar
+        try { if (window.NxNative && NxNative.notify) NxNative.notify(item); } catch (e) {}
         return true;
     }
 

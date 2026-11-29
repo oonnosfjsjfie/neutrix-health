@@ -8,6 +8,7 @@ import '../ui/chrome.dart';
 import '../ui/ml.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'extras.dart';
 import 'ask_doctor.dart';
 import 'care.dart';
 import 'charts.dart';
@@ -144,6 +145,18 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
             ],
+            if (Data.report() != null && Care.medsNow().isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Rise(
+                index: i++,
+                child: AlertCard(
+                  level: 'none',
+                  title: '🎓 ${Data.L('3 quick questions to check you understood your medicines and care.', 'മരുന്നുകളും പരിചരണവും മനസ്സിലായോ എന്ന് നോക്കാൻ 3 ചെറിയ ചോദ്യങ്ങൾ.')}',
+                  action: Data.L('Start', 'തുടങ്ങുക'),
+                  onTap: () => openTeachBack(context),
+                ),
+              ),
+            ],
             if (hasWarn) ...[
               const SizedBox(height: 14),
               Rise(
@@ -174,6 +187,9 @@ class HomeScreen extends StatelessWidget {
                   ToolTile('🪪', Data.L('Doctor Card', 'ഡോക്ടർ കാർഡ്'), () => shareDoctorCard(context)),
                   ToolTile('👨‍👩‍👧', Data.L('Family Sharing', 'കുടുംബവുമായി പങ്കിടൽ'), () => openFamily(context)),
                   ToolTile('📊', Data.L('Download Overall Progress', 'മൊത്തം പുരോഗതി'), () => openCharts(context)),
+                  ToolTile('📈', Data.L('My Improvements', 'എന്റെ മെച്ചപ്പെടലുകൾ'), () => openImprovements(context)),
+                  ToolTile('🆘', Data.L('Emergency card', 'എമർജൻസി കാർഡ്'), () => openEmergencyCard(context)),
+                  ToolTile('📷', Data.L('Pill photo check', 'ഫോട്ടോ പരിശോധന'), () => openPillCheck(context)),
                   ToolTile('🏃', T('Exercise coach'), () => openCoach(context)),
                 ],
               ),

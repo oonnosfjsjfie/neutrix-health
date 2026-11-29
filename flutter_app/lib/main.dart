@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'core/alerts.dart';
 import 'core/care.dart';
 import 'core/cloud.dart';
 import 'core/data.dart';
@@ -26,6 +27,7 @@ Future<void> main() async {
   Remind.init();
   Family.watchChanges();
   DoseWidget.start();
+  Alerts.start();
 }
 
 class NeutrixApp extends StatelessWidget {

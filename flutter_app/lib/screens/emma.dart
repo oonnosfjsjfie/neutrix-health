@@ -4,6 +4,7 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 
 import '../core/api.dart';
 import '../core/data.dart';
+import '../core/offline_emma.dart';
 import '../core/voice.dart';
 import '../ui/ml.dart';
 import '../ui/theme.dart';
@@ -101,7 +102,13 @@ class _EmmaScreenState extends State<EmmaScreen> {
       if (voice && mounted) Voice.emma(say.isNotEmpty ? say : show, malayalam: Data.malayalam);
       setState(() => _history.add(_Msg('ai', [say, show].where((x) => x.isNotEmpty).join('\n\n').isEmpty ? 'Sorry, I could not answer that. Try again.' : [say, show].where((x) => x.isNotEmpty).join('\n\n'))));
     } catch (e) {
-      setState(() => _history.add(_Msg('note', 'Emma could not be reached. Check your internet and try again.')));
+      // no internet: answer from the saved details
+      final reply = OfflineEmma.answer(t);
+      setState(() {
+        _history.add(_Msg('note', Data.L('Offline: answering from your saved details', 'ഓഫ്‌ലൈൻ: സേവ് ചെയ്ത വിവരങ്ങളിൽ നിന്ന്')));
+        _history.add(_Msg('ai', reply));
+      });
+      if (voice && mounted) Voice.say(reply.replaceAll(RegExp(r'[*_#>`-]'), ' '), lang: Data.malayalam ? 'ml-IN' : 'en-GB');
     }
     setState(() => thinking = false);
     _down();

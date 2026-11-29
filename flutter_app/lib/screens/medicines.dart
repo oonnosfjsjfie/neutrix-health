@@ -10,6 +10,8 @@ import '../ui/chrome.dart';
 import '../ui/ml.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import '../core/pdfs.dart';
+import 'extras.dart';
 
 class MedicinesScreen extends StatefulWidget {
   const MedicinesScreen({super.key});
@@ -115,6 +117,16 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
         return SafeArea(
           bottom: false,
           child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 150), children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: () => openPillCheck(context),
+                style: OutlinedButton.styleFrom(foregroundColor: m.text, side: BorderSide(color: m.line, width: 1.5)),
+                icon: const Text('📷'),
+                label: Text(Data.L('Check a medicine with a photo', 'ഫോട്ടോ എടുത്ത് മരുന്ന് പരിശോധിക്കുക')),
+              ),
+            ),
+            const SizedBox(height: 14),
             Row(children: [
               IconButton.filledTonal(onPressed: () => setState(() => day = Data.dayKeyShift(day, -1)), icon: const Icon(Icons.arrow_left_rounded, size: 30), tooltip: T('Previous day')),
               Expanded(
@@ -152,8 +164,20 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
               ),
             ),
             if (future) Padding(padding: EdgeInsets.only(top: 12), child: Text(T('This day is in the future. You can tick doses on the day.'), style: TextStyle(color: m.saffronInk))),
+            const SizedBox(height: 16),
+            MCard(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(Data.L('The app reminds you at each medicine time. You can also add them to Google Calendar or your iPhone calendar.', 'ഓരോ മരുന്ന് സമയത്തും ആപ്പ് ഓർമ്മിപ്പിക്കും. Google Calendar-ലോ iPhone കലണ്ടറിലോ ചേർക്കാനും കഴിയും.'), style: TextStyle(color: m.muted, height: 1.4)),
+                const SizedBox(height: 12),
+                FilledButton(onPressed: () => openCalendar(context), child: Text('📅 ${Data.L('Add to my calendar', 'എന്റെ കലണ്ടറിൽ ചേർക്കുക')}')),
+              ]),
+            ),
             const SizedBox(height: 22),
             for (var n = 0; n < blocks.length; n++) Rise(index: n, child: blocks[n]),
+            const SizedBox(height: 8),
+            Text(Data.L('Get a PDF of every dose you ticked, with dates and times, to show your doctor.', 'ടിക്ക് ചെയ്ത ഓരോ ഡോസും തീയതിയും സമയവും സഹിതം PDF ആയി ഡോക്ടറെ കാണിക്കാൻ.'), style: TextStyle(color: m.muted, height: 1.4)),
+            const SizedBox(height: 10),
+            FilledButton(onPressed: () async => Pdfs.share(await Pdfs.intakeReport()), child: Text('📄 ${Data.L('Download My Medicine Intake Report', 'മരുന്ന് കഴിച്ചതിന്റെ റിപ്പോർട്ട്')}')),
             _Week(day: day, onDay: (k) => setState(() => day = k)),
             const SizedBox(height: 24),
             const LabelsNotice(),

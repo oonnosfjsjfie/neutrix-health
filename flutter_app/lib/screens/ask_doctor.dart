@@ -10,6 +10,7 @@ import '../core/data.dart';
 import '../core/kv.dart';
 import '../core/pdfs.dart';
 import '../ui/chrome.dart';
+import '../ui/ml.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -67,7 +68,7 @@ class _AskDoctorScreenState extends State<AskDoctorScreen> {
 
   void _make() {
     if (concern.text.trim().isEmpty) {
-      toast(context, 'Write your main concern first.');
+      toast(context, T('Write your main concern first.'));
       return;
     }
     final i = Data.active();
@@ -100,7 +101,7 @@ class _AskDoctorScreenState extends State<AskDoctorScreen> {
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(to)) {
       setState(() {
         ok = false;
-        status = 'Please type the doctor’s email correctly.';
+        status = T('Please type the doctor’s email correctly.');
       });
       return;
     }
@@ -129,7 +130,7 @@ class _AskDoctorScreenState extends State<AskDoctorScreen> {
     final log = Data.get('neutrixBriefLog');
     final sent = (log is List ? log.whereType<Map>().toList() : <Map>[]).reversed.take(10).toList();
     return Scaffold(
-      appBar: const NxAppBar(title: 'Ask Doctor'),
+      appBar: NxAppBar(title: T('Ask Doctor')),
       body: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 48), children: [
         Text('Write a clear update for your doctor. It is always in English, so any doctor can read it.', style: TextStyle(color: m.muted, height: 1.4)),
         const SizedBox(height: 16),
@@ -141,9 +142,9 @@ class _AskDoctorScreenState extends State<AskDoctorScreen> {
               const SizedBox(height: 10),
               TextField(controller: message, maxLines: 14, minLines: 6, style: const TextStyle(fontSize: 14, height: 1.4)),
               const SizedBox(height: 14),
-              TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Doctor’s email', hintText: 'doctor@hospital.com')),
+              TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: T('Doctor’s email'), hintText: 'doctor@hospital.com')),
               const SizedBox(height: 12),
-              FilledButton.icon(onPressed: sending ? null : _send, icon: const Icon(Icons.send), label: Text(sending ? 'Sending…' : 'Send to doctor')),
+              FilledButton.icon(onPressed: sending ? null : _send, icon: Icon(Icons.send), label: Text(sending ? T('Sending…') : T('Send to doctor'))),
               if (status.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(status, style: TextStyle(color: ok ? m.mint : m.saffronInk, fontWeight: FontWeight.w600))),
               const SizedBox(height: 10),
               Row(children: [
@@ -158,10 +159,10 @@ class _AskDoctorScreenState extends State<AskDoctorScreen> {
                 ),
                 const SizedBox(width: 8),
                 IconButton.outlined(
-                  tooltip: 'Copy',
+                  tooltip: T('Copy'),
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: message.text));
-                    toast(context, 'Copied.');
+                    toast(context, T('Copied.'));
                   },
                   icon: const Icon(Icons.copy, size: 18),
                 ),
@@ -173,10 +174,10 @@ class _AskDoctorScreenState extends State<AskDoctorScreen> {
         MCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             TextField(controller: concern, maxLines: 3, minLines: 2, textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(labelText: 'Main concern', hintText: 'Why are you contacting the doctor today?')),
+                decoration: InputDecoration(labelText: T('Main concern'), hintText: T('Why are you contacting the doctor today?'))),
             const SizedBox(height: 14),
             TextField(controller: symptoms, maxLines: 3, minLines: 2, textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(labelText: 'New or noticeable symptoms', hintText: 'Changes, pain level, swelling…')),
+                decoration: InputDecoration(labelText: T('New or noticeable symptoms'), hintText: T('Changes, pain level, swelling…'))),
             const SizedBox(height: 16),
             const Text('Were the medicines taken exactly as advised?', style: TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
@@ -187,7 +188,7 @@ class _AskDoctorScreenState extends State<AskDoctorScreen> {
             ),
             const SizedBox(height: 16),
             TextField(controller: questions, maxLines: 3, minLines: 2, textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(labelText: 'Questions for the doctor', hintText: 'Dosage, side effects, diet, activity…')),
+                decoration: InputDecoration(labelText: T('Questions for the doctor'), hintText: T('Dosage, side effects, diet, activity…'))),
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -196,7 +197,7 @@ class _AskDoctorScreenState extends State<AskDoctorScreen> {
               title: const Text('Add my medicines, readings and dose record'),
             ),
             const SizedBox(height: 6),
-            FilledButton(onPressed: _make, child: Text(message.text.isEmpty ? 'Create doctor message' : 'Make it again')),
+            FilledButton(onPressed: _make, child: Text(message.text.isEmpty ? T('Create doctor message') : T('Make it again'))),
           ]),
         ),
         if (sent.isNotEmpty) ...[

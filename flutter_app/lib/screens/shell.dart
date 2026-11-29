@@ -15,6 +15,7 @@ import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'care.dart';
 import 'emma.dart';
+import 'family.dart';
 import 'home.dart';
 import 'medicines.dart';
 import 'more.dart';
@@ -52,6 +53,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     Navigator.of(context).popUntil((r) => r.isFirst);
     if (w == 'care') {
       openCare(context);
+    } else if (w == 'update') {
+      Updater.check(context, force: true);
+    } else if (w == 'family') {
+      openFamily(context);
     } else {
       go(1);
     }
