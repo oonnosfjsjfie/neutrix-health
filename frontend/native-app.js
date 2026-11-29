@@ -38,7 +38,29 @@
     window.NX_BUNDLED = bundled;
     if (bundled) window.NX_PUBLIC_BASE = PUBLIC + '/';
 
-    window.NxNative = { isApp, bundled, googleIdToken };
+    // ---------- Inside the Neutrix Flutter app (a page shown in its WebView, e.g. 3D View, exercise coach) ----------
+    // The Flutter app puts the person's data in this page's storage first, so no sign-in or cloud sync happens here.
+    // Every change the page saves is sent back to the app (which keeps and syncs it), and the coach's voice is
+    // spoken by the phone (a WebView has no speech of its own).
+    let embed = false;
+    try {
+        if (/[?&]embed=flutter\b/.test(location.search)) sessionStorage.setItem('nxEmbed', '1');
+        embed = sessionStorage.getItem('nxEmbed') === '1' && !!window.NxFlutter;
+    } catch (e) {}
+    window.NX_EMBED = embed;
+    if (embed) {
+        document.documentElement.classList.add('nx-embed');
+        const send = o => { try { NxFlutter.postMessage(JSON.stringify(o)); } catch (e) {} };
+        const proto = Storage.prototype, set = proto.setItem, rm = proto.removeItem;
+        proto.setItem = function (k, v) { set.apply(this, arguments); if (this === localStorage && /^neutrix/i.test(k)) send({ set: String(k), v: String(v) }); };
+        proto.removeItem = function (k) { rm.apply(this, arguments); if (this === localStorage && /^neutrix/i.test(k)) send({ remove: String(k) }); };
+        window.NxFlutterSay = (text, lang) => send({ say: String(text || ''), lang: lang || 'en-IN' });
+        const css = document.createElement('style');
+        css.textContent = '.nx-embed .nx-appbar,.nx-embed .nx-tabbar,.nx-embed #nxAssistantOrb,.nx-embed .nxa-orb,.nx-embed .site-footer{display:none!important}.nx-embed body{padding-top:0!important}';
+        (document.head || document.documentElement).appendChild(css);
+    }
+
+    window.NxNative = { isApp, bundled, googleIdToken, embed };
     if (!isApp) return;
 
     document.documentElement.classList.add('nx-app');

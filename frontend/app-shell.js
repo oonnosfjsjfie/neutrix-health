@@ -24,7 +24,7 @@
         && (matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent));
     const page0 = location.pathname.split('/').pop() || '';
     const marketing = /^(home\.html)?$/.test(page0);
-    const on = native || preview || installed || (phoneWeb && !marketing);
+    const on = native || preview || installed || !!window.NX_EMBED || (phoneWeb && !marketing);
     window.NxAppUI = { on, web: !(native || installed) };
     if (!on) return;
 
@@ -1156,7 +1156,7 @@
     // ---------- Opening animation (once each time the app is opened) ----------
     (function intro() {
         let seen = false;
-        try { seen = !!sessionStorage.getItem('nxIntro'); sessionStorage.setItem('nxIntro', '1'); } catch (e) { seen = true; }
+        try { seen = !!window.NX_EMBED || !!sessionStorage.getItem('nxIntro'); sessionStorage.setItem('nxIntro', '1'); } catch (e) { seen = true; }
         if (seen || page === 'signin' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
         const el = document.createElement('div');
         el.className = 'mx-intro';

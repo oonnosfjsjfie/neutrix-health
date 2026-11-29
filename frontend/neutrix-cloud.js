@@ -442,7 +442,7 @@
 
     // ---------- On every app page ----------
     function startPageSync() {
-        if (!configured) return;
+        if (!configured || window.NX_EMBED) return;      // inside the Flutter app: it keeps and syncs the data
         // The website and the sign-in page are public: never force a sign-in there
         const isPublic = /(^\/$|home\.html$|signin\.html$)/.test(location.pathname);
         if (isPublic) return;

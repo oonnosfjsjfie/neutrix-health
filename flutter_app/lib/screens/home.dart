@@ -4,6 +4,7 @@ import '../core/care.dart';
 import '../core/cloud.dart';
 import '../core/data.dart';
 import '../core/kv.dart';
+import '../ui/ml.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'ask_doctor.dart';
@@ -11,6 +12,8 @@ import 'care.dart';
 import 'charts.dart';
 import 'emergency_card.dart';
 import 'family.dart';
+import 'profile.dart';
+import 'web_feature.dart';
 import 'doc_view.dart';
 import 'reports.dart';
 import 'shell.dart';
@@ -28,7 +31,7 @@ class HomeScreen extends StatelessWidget {
         final issue = Data.active();
         final now = DateTime.now();
         final h = now.hour;
-        final part = h < 5 ? 'Good night' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening';
+        final part = h < 5 ? T('Good night') : h < 12 ? T('Morning') : h < 17 ? T('Afternoon') : T('Evening');
         final name = Data.firstName();
         final s = Data.schedule();
         final today = Data.dayKey(now);
@@ -49,7 +52,7 @@ class HomeScreen extends StatelessWidget {
         if (missed.isNotEmpty) {
           chips.add(['amber', '${missed.length} missed dose${missed.length > 1 ? 's' : ''}', '${Data.shortName(missed.first)}${missed.length > 1 ? ' +${missed.length - 1}' : ''}']);
         }
-        if (chips.isEmpty && doses.isNotEmpty) chips.add(['ok', 'All good', 'No alerts right now']);
+        if (chips.isEmpty && doses.isNotEmpty) chips.add(['ok', T('All good'), T('No alerts right now')]);
         var i = 0;
 
         return SafeArea(
@@ -88,11 +91,11 @@ class HomeScreen extends StatelessWidget {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           if (next == null) ...[
-                            Text('ALL DONE TODAY', style: TextStyle(color: m.mint, fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 1.3)),
+                            Text(T('ALL DONE TODAY'), style: TextStyle(color: m.mint, fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 1.3)),
                             const SizedBox(height: 4),
                             Text('Well done! 🎉', style: display(20, m.text, weight: FontWeight.w700)),
                           ] else ...[
-                            Text('${isLate(next) ? 'MISSED' : 'NEXT'} · ${kSlots[next['slot']]![3]}',
+                            Text('${isLate(next) ? T('MISSED') : T('NEXT')} · ${kSlots[next['slot']]![3]}',
                                 style: TextStyle(color: m.saffronInk, fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 1.3)),
                             const SizedBox(height: 4),
                             Text(Data.doseName(next), style: display(20, m.text, weight: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis),
@@ -103,8 +106,8 @@ class HomeScreen extends StatelessWidget {
                           SizedBox(
                             width: double.infinity,
                             child: next == null
-                                ? OutlinedButton(onPressed: () => Shell.goTab(context, 1), child: const Text('See schedule'))
-                                : FilledButton(onPressed: () => isLate(next) ? showMissedHelp(context, next) : Shell.goTab(context, 1), child: Text(isLate(next) ? 'What should I do?' : 'Take now')),
+                                ? OutlinedButton(onPressed: () => Shell.goTab(context, 1), child: Text(T('See schedule')))
+                                : FilledButton(onPressed: () => isLate(next) ? showMissedHelp(context, next) : Shell.goTab(context, 1), child: Text(isLate(next) ? T('What should I do?') : T('Take now'))),
                           ),
                         ]),
                       ),
@@ -124,24 +127,27 @@ class HomeScreen extends StatelessWidget {
                 ),
               ],
               if (doses.isNotEmpty) ...[
-                SectionTitle('Your day', action: 'See all', onAction: () => Shell.goTab(context, 1)),
+                SectionTitle(T('Your day'), action: T('See all'), onAction: () => Shell.goTab(context, 1)),
                 Rise(index: i++, child: _YourDay(doses: doses, ticks: ticks, hour: h)),
               ],
-              SectionTitle('Your tools'),
+              SectionTitle(T('Your tools')),
               Rise(
                 index: i++,
                 child: GridView.count(
                   crossAxisCount: 3, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: .9,
                   shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
                   children: [
-                    _Tool('📄', 'Reports', () => openReports(context)),
-                    _Tool('💊', 'Medicine plan', () => openDoc(context, DocKind.plan)),
-                    _Tool('📅', 'Check-ups', () => openDoc(context, DocKind.checkups)),
+                    _Tool('📄', T('Reports'), () => openReports(context)),
+                    _Tool('💊', T('Medicine plan'), () => openDoc(context, DocKind.plan)),
+                    _Tool('📅', T('Check-ups'), () => openDoc(context, DocKind.checkups)),
                     _Tool('🩺', Data.L('My Care', 'എന്റെ പരിചരണം'), () => openCare(context)),
-                    _Tool('📈', 'Progress', () => openCharts(context)),
-                    _Tool('🧑‍⚕️', 'Ask Doctor', () => openAskDoctor(context)),
-                    _Tool('👨‍👩‍👧', 'Family', () => openFamily(context)),
-                    _Tool('🆘', 'QR card', () => openEmergencyCard(context)),
+                    _Tool('📈', T('Progress'), () => openCharts(context)),
+                    _Tool('🧑‍⚕️', T('Ask Doctor'), () => openAskDoctor(context)),
+                    _Tool('👨‍👩‍👧', T('Family'), () => openFamily(context)),
+                    _Tool('🆘', T('QR card'), () => openEmergencyCard(context)),
+                    _Tool('🧍', T('3D View'), () => openBody3d(context)),
+                    _Tool('🏃', T('Exercise coach'), () => openCoach(context)),
+                    _Tool('🪪', T('Profile'), () => openProfile(context)),
                   ],
                 ),
               ),
@@ -176,7 +182,7 @@ class _SosPillState extends State<_SosPill> with SingleTickerProviderStateMixin 
     final m = MX.of(context);
     return Semantics(
       button: true,
-      label: 'Emergency',
+      label: T('Emergency'),
       child: Material(
         color: m.coral,
         shape: const StadiumBorder(),
@@ -203,17 +209,17 @@ class _NoSchedule extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(Data.report() == null ? 'Start with your report' : 'No medicine schedule yet', style: display(19, m.text, weight: FontWeight.w700)),
+          Text(Data.report() == null ? T('Start with your report') : T('No medicine schedule yet'), style: display(19, m.text, weight: FontWeight.w700)),
           const SizedBox(height: 6),
           Text(Data.report() == null
               ? 'Upload your discharge summary or prescription. The AI explains it and makes your medicine schedule.'
-              : 'Open Medicines to make your schedule from your report.', style: TextStyle(color: m.muted, height: 1.4)),
+              : T('Open Medicines to make your schedule from your report.'), style: TextStyle(color: m.muted, height: 1.4)),
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             child: Data.report() == null
-                ? FilledButton.icon(onPressed: () => openReports(context), icon: const Icon(Icons.upload_file), label: const Text('Upload report'))
-                : FilledButton(onPressed: () => Shell.goTab(context, 1), child: const Text('Open Medicines')),
+                ? FilledButton.icon(onPressed: () => openReports(context), icon: Icon(Icons.upload_file), label: Text(T('Upload report')))
+                : FilledButton(onPressed: () => Shell.goTab(context, 1), child: Text(T('Open Medicines'))),
           ),
         ]),
       );
@@ -235,27 +241,27 @@ class _YourDay extends StatelessWidget {
       final dn = ds.where((d) => ticks.containsKey('${d['id']}')).length;
       String st;
       if (dn == ds.length) {
-        st = 'Done';
+        st = T('Done');
       } else if (hour >= (kSlots[slot]![0] as int) + 3) {
-        st = 'Missed';
+        st = T('Missed');
       } else if (!nextSeen) {
         nextSeen = true;
-        st = 'Next';
+        st = T('Next');
       } else {
-        st = 'Later';
+        st = T('Later');
       }
-      final c = st == 'Done' ? m.mint : st == 'Missed' ? m.coral : st == 'Next' ? m.saffronInk : m.muted;
+      final c = st == T('Done') ? m.mint : st == T('Missed') ? m.coral : st == T('Next') ? m.saffronInk : m.muted;
       cards.add(Container(
         width: 108,
         margin: const EdgeInsets.only(right: 10),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: st == 'Next' ? m.saffron.withValues(alpha: .09) : m.surface,
+          color: st == T('Next') ? m.saffron.withValues(alpha: .09) : m.surface,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: st == 'Next' ? m.saffron : m.line),
+          border: Border.all(color: st == T('Next') ? m.saffron : m.line),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${kSlots[slot]![3]}', style: TextStyle(fontSize: 12, color: st == 'Next' ? m.saffronInk : m.muted)),
+          Text('${kSlots[slot]![3]}', style: TextStyle(fontSize: 12, color: st == T('Next') ? m.saffronInk : m.muted)),
           const SizedBox(height: 4),
           Text('${kSlots[slot]![1]}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
           const SizedBox(height: 4),

@@ -6,6 +6,7 @@ import 'care.dart';
 import '../core/data.dart';
 import '../core/kv.dart';
 import '../core/reports.dart';
+import '../ui/ml.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -75,15 +76,15 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
           final hasReport = Data.report() != null;
           return SafeArea(
             child: ListView(padding: const EdgeInsets.all(20), children: [
-              Text('Medicines', style: display(32, m.text)),
+              Text(T('Medicines'), style: display(32, m.text)),
               const SizedBox(height: 16),
               MCard(
                 child: making != null
                     ? Row(children: [const Orb(size: 44, fast: true), const SizedBox(width: 14), Expanded(child: Text('Making your medicine schedule from your report… (up to 1 min)', style: TextStyle(color: m.muted)))])
                     : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Text(makeError.isNotEmpty ? makeError : hasReport ? 'Your schedule is not made yet.' : 'No schedule yet. Upload your report in Reports and your schedule is made from it.',
+                        Text(makeError.isNotEmpty ? makeError : hasReport ? T('Your schedule is not made yet.') : 'No schedule yet. Upload your report in Reports and your schedule is made from it.',
                             style: TextStyle(color: makeError.isNotEmpty ? m.coral : m.muted, height: 1.4)),
-                        if (hasReport) ...[const SizedBox(height: 12), FilledButton(onPressed: () => setState(_make), child: const Text('Make my schedule'))],
+                        if (hasReport) ...[SizedBox(height: 12), FilledButton(onPressed: () => setState(_make), child: Text(T('Make my schedule')))],
                       ]),
               ),
             ]),
@@ -115,15 +116,15 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
         return SafeArea(
           bottom: false,
           child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 150), children: [
-            Text('${isToday ? 'Today' : _label(day)} · $done of $total taken', style: TextStyle(color: m.muted, fontSize: 13)),
+            Text('${isToday ? T('Today') : _label(day)} · $done of $total taken', style: TextStyle(color: m.muted, fontSize: 13)),
             const SizedBox(height: 4),
             Row(children: [
-              Expanded(child: Text('Medicines', style: display(32, m.text))),
-              IconButton.outlined(onPressed: () => setState(() => day = Data.dayKeyShift(day, -1)), icon: const Icon(Icons.chevron_left), tooltip: 'Previous day'),
+              Expanded(child: Text(T('Medicines'), style: display(32, m.text))),
+              IconButton.outlined(onPressed: () => setState(() => day = Data.dayKeyShift(day, -1)), icon: Icon(Icons.chevron_left), tooltip: T('Previous day')),
               const SizedBox(width: 6),
-              IconButton.outlined(onPressed: () => setState(() => day = Data.dayKeyShift(day, 1)), icon: const Icon(Icons.chevron_right), tooltip: 'Next day'),
+              IconButton.outlined(onPressed: () => setState(() => day = Data.dayKeyShift(day, 1)), icon: Icon(Icons.chevron_right), tooltip: T('Next day')),
             ]),
-            if (!isToday) TextButton(onPressed: () => setState(() => day = today), child: Text('Back to today', style: TextStyle(color: m.mint))),
+            if (!isToday) TextButton(onPressed: () => setState(() => day = today), child: Text(T('Back to today'), style: TextStyle(color: m.mint))),
             const SizedBox(height: 10),
             ClipRRect(
               borderRadius: BorderRadius.circular(6),
@@ -137,7 +138,7 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
                 ]),
               ),
             ),
-            if (future) Padding(padding: const EdgeInsets.only(top: 12), child: Text('This day is in the future. You can tick doses on the day.', style: TextStyle(color: m.saffronInk))),
+            if (future) Padding(padding: EdgeInsets.only(top: 12), child: Text(T('This day is in the future. You can tick doses on the day.'), style: TextStyle(color: m.saffronInk))),
             const SizedBox(height: 22),
             for (var n = 0; n < blocks.length; n++) Rise(index: n, child: blocks[n]),
           ]),
@@ -165,7 +166,7 @@ class _SlotBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = MX.of(context);
-    final label = slot == 'unclear' ? 'When needed' : '${kSlots[slot]![1]} · ${kSlots[slot]![3]}';
+    final label = slot == 'unclear' ? T('When needed') : '${kSlots[slot]![1]} · ${kSlots[slot]![3]}';
     final time = slot == 'unclear' ? '?' : (kSlots[slot]![3] as String).replaceAll(' ', '');
     final dn = doses.where((d) => ticks.containsKey('${d['id']}')).length;
     final nodeColor = state == 'done' ? m.mint : state == 'missed' || state == 'next' ? m.saffron : m.line;
@@ -194,8 +195,8 @@ class _SlotBlock extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: state == 'next'
-                      ? FilledButton(onPressed: onAll, child: Text(doses.length - dn > 1 ? 'Mark all ${doses.length - dn} as taken' : 'Mark as taken'))
-                      : OutlinedButton(onPressed: onAll, child: Text(doses.length - dn > 1 ? 'Mark all ${doses.length - dn} as taken' : 'Mark as taken')),
+                      ? FilledButton(onPressed: onAll, child: Text(doses.length - dn > 1 ? 'Mark all ${doses.length - dn} as taken' : T('Mark as taken')))
+                      : OutlinedButton(onPressed: onAll, child: Text(doses.length - dn > 1 ? 'Mark all ${doses.length - dn} as taken' : T('Mark as taken'))),
                 ),
               if (state == 'missed' && !locked)
                 Align(
@@ -203,7 +204,7 @@ class _SlotBlock extends StatelessWidget {
                   child: TextButton.icon(
                     onPressed: () => showMissedHelp(context, doses.firstWhere((d) => !ticks.containsKey('${d['id']}'), orElse: () => doses.first)),
                     icon: const Icon(Icons.help_outline, size: 18),
-                    label: const Text('Missed a dose? What to do'),
+                    label: Text(T('Missed a dose? What to do')),
                   ),
                 ),
               for (final d in doses) _DoseTile(d: d, taken: ticks['${d['id']}'], locked: locked, next: state == 'next', onTick: onTick),

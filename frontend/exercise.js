@@ -831,12 +831,13 @@
     let lastSpoken = '';
     let lastSpokenAt = 0;
     function say(text, force) {
-        if (!voiceOn || !window.speechSynthesis || !text) return;
+        if (!voiceOn || !text || (!window.speechSynthesis && !window.NxFlutterSay)) return;
         const now = Date.now();
         if (!force && (text === lastSpoken && now - lastSpokenAt < 6000 || now - lastSpokenAt < 2500)) return;
         lastSpoken = text;
         lastSpokenAt = now;
         // The coach keeps its own voice (the phone's built-in voice), separate from Emma
+        if (window.NxFlutterSay) { NxFlutterSay(text.replace(/[✓⚠️]/g, '').trim(), ml() ? 'ml-IN' : 'en-IN'); return; }   // inside the Flutter app
         speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text.replace(/[✓⚠️]/g, '').trim());
         u.lang = ml() ? 'ml-IN' : 'en-IN';

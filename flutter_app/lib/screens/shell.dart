@@ -8,6 +8,7 @@ import '../core/api.dart';
 import '../core/cloud.dart';
 import '../core/remind.dart';
 import '../core/updater.dart';
+import '../ui/ml.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'care.dart';
@@ -27,7 +28,8 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> with WidgetsBindingObserver {
-  int tab = 0;
+  static int _lastTab = 0; // kept when the language changes (the screens are redrawn)
+  int tab = _lastTab;
 
   @override
   void initState() {
@@ -74,7 +76,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   void go(int i) {
     HapticFeedback.selectionClick();
-    setState(() => tab = i);
+    setState(() => tab = _lastTab = i);
   }
 
   void openEmma() {
@@ -116,11 +118,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                     height: 68,
                     decoration: BoxDecoration(color: m.surface.withValues(alpha: .9), borderRadius: BorderRadius.circular(26), border: Border.all(color: m.line)),
                     child: Row(children: [
-                      _tab(0, Icons.home_rounded, 'Home'),
-                      _tab(1, Icons.medication_rounded, 'Medicines'),
+                      _tab(0, Icons.home_rounded, T('Home')),
+                      _tab(1, Icons.medication_rounded, T('Medicines')),
                       const Expanded(child: SizedBox()),
-                      _tab(2, Icons.monitor_heart_outlined, 'Tracker'),
-                      _tab(3, Icons.more_horiz_rounded, 'More'),
+                      _tab(2, Icons.monitor_heart_outlined, T('Tracker')),
+                      _tab(3, Icons.more_horiz_rounded, T('More')),
                     ]),
                   ),
                 ),
@@ -129,7 +131,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                 bottom: 22,
                 child: Semantics(
                   button: true,
-                  label: 'Emma',
+                  label: T('Emma'),
                   child: GestureDetector(
                     onTap: openEmma,
                     child: Container(
@@ -140,7 +142,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                   ),
                 ),
               ),
-              Positioned(bottom: 6, child: IgnorePointer(child: Text('Emma', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: m.text)))),
+              Positioned(bottom: 6, child: IgnorePointer(child: Text(T('Emma'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: m.text)))),
             ]),
           ),
         ),

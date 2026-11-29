@@ -46,7 +46,7 @@
     const rawRemove = proto.removeItem;
 
     // ---------- 1. Login + issue checks ----------
-    if (rawGet.call(localStorage, 'neutrix_authenticated') !== 'true') {
+    if (rawGet.call(localStorage, 'neutrix_authenticated') !== 'true' && !window.NX_EMBED) {
         location.replace('signin.html?next=' + encodeURIComponent((location.pathname.split('/').pop() || 'index.html') + location.search));
         return;
     }

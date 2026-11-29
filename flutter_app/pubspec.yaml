@@ -27,6 +27,14 @@ dependencies:
   open_filex: ^4.6.0
   qr_flutter: ^4.1.0
   pdf: ^3.11.1
+  flutter_tts: ^4.2.0
+  speech_to_text: ^7.0.0
+  audioplayers: ^6.1.0
+  webview_flutter: ^4.10.0
+  webview_flutter_android: ^4.3.0
+  permission_handler: ^11.3.1
+  home_widget: ^0.7.0
+  local_auth: ">=2.3.0 <3.0.0"
 
 # image 4.11 needs a newer archive than the other packages ask for (otherwise the build breaks)
 dependency_overrides:

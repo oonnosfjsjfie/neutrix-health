@@ -4,6 +4,8 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 
 import '../core/api.dart';
 import '../core/data.dart';
+import '../core/voice.dart';
+import '../ui/ml.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -22,9 +24,39 @@ class _EmmaScreenState extends State<EmmaScreen> {
   static final List<_Msg> _history = [];
   final input = TextEditingController();
   final scroll = ScrollController();
-  bool thinking = false;
+  bool thinking = false, listening = false;
+  bool voice = Voice.emmaVoiceOn;
 
-  static const chips = ['What should I take now?', 'Explain my report simply', 'What can I eat?', 'When is my next check-up?'];
+  @override
+  void dispose() {
+    Voice.stop();
+    Voice.stopListening();
+    super.dispose();
+  }
+
+  Future<void> _mic() async {
+    if (listening) {
+      await Voice.stopListening();
+      setState(() => listening = false);
+      return;
+    }
+    final ok = await Voice.listen(
+      locale: Data.malayalam ? 'ml_IN' : 'en_IN',
+      onText: (words, done) {
+        if (!mounted) return;
+        setState(() {
+          input.text = words;
+          if (done) listening = false;
+        });
+        if (done && words.trim().isNotEmpty) send();
+      },
+    );
+    if (!mounted) return;
+    setState(() => listening = ok);
+    if (!ok) toast(context, 'The microphone is not available. Allow it in the phone settings.');
+  }
+
+  static List<String> get chips => [T('What should I take now?'), T('Explain my report simply'), T('What can I eat?'), T('When is my next check-up?')];
 
   String _context() {
     final issue = Data.active();
@@ -66,6 +98,7 @@ class _EmmaScreenState extends State<EmmaScreen> {
       });
       final say = '${r['say'] ?? ''}'.trim();
       final show = '${r['show'] ?? ''}'.trim();
+      if (voice && mounted) Voice.emma(say.isNotEmpty ? say : show, malayalam: Data.malayalam);
       setState(() => _history.add(_Msg('ai', [say, show].where((x) => x.isNotEmpty).join('\n\n').isEmpty ? 'Sorry, I could not answer that. Try again.' : [say, show].where((x) => x.isNotEmpty).join('\n\n'))));
     } catch (e) {
       setState(() => _history.add(_Msg('note', 'Emma could not be reached. Check your internet and try again.')));
@@ -90,17 +123,27 @@ class _EmmaScreenState extends State<EmmaScreen> {
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
               child: Row(children: [
                 IconButton.outlined(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close), tooltip: 'Close'),
-                Expanded(child: Center(child: Text('Emma', style: display(20, m.text)))),
+                Expanded(child: Center(child: Text(T('Emma'), style: display(20, m.text)))),
+                IconButton.outlined(
+                  onPressed: () {
+                    setState(() => voice = !voice);
+                    Voice.setEmmaVoice(voice);
+                    if (!voice) Voice.stop();
+                  },
+                  icon: Icon(voice ? Icons.volume_up_rounded : Icons.volume_off_rounded),
+                  tooltip: voice ? 'Voice on' : 'Voice off',
+                ),
+                const SizedBox(width: 8),
                 IconButton.outlined(onPressed: () => setState(() => _history.clear()), icon: const Icon(Icons.refresh), tooltip: 'New chat'),
               ]),
             ),
             Expanded(
               child: ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(16, 8, 16, 8), children: [
                 const SizedBox(height: 10),
-                Center(child: Orb(size: _history.isEmpty ? 150 : 90, fast: thinking)),
+                Center(child: Orb(size: _history.isEmpty ? 150 : 90, fast: thinking || listening)),
                 const SizedBox(height: 14),
                 Center(
-                  child: Text(thinking ? 'THINKING…' : 'READY', style: TextStyle(color: m.mint, fontWeight: FontWeight.w800, letterSpacing: 2, fontSize: 11.5)),
+                  child: Text(listening ? 'LISTENING…' : thinking ? 'THINKING…' : 'READY', style: TextStyle(color: m.mint, fontWeight: FontWeight.w800, letterSpacing: 2, fontSize: 11.5)),
                 ),
                 const SizedBox(height: 16),
                 if (_history.isEmpty)
@@ -119,8 +162,18 @@ class _EmmaScreenState extends State<EmmaScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: Row(children: [
-                Expanded(child: TextField(controller: input, decoration: const InputDecoration(hintText: 'Type your question…'), onSubmitted: (_) => send(), textInputAction: TextInputAction.send)),
-                const SizedBox(width: 10),
+                Expanded(child: TextField(controller: input, decoration: InputDecoration(hintText: T('Type or tap the mic…')), onSubmitted: (_) => send(), textInputAction: TextInputAction.send)),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 52, height: 52,
+                  child: IconButton.outlined(
+                    onPressed: thinking ? null : _mic,
+                    style: IconButton.styleFrom(backgroundColor: listening ? m.coral.withValues(alpha: .2) : null, side: BorderSide(color: listening ? m.coral : m.line)),
+                    icon: Icon(listening ? Icons.stop_rounded : Icons.mic_rounded, color: listening ? m.coral : m.mint),
+                    tooltip: listening ? 'Stop' : 'Speak',
+                  ),
+                ),
+                const SizedBox(width: 8),
                 SizedBox(
                   width: 58, height: 58,
                   child: FilledButton(onPressed: thinking ? null : () => send(), style: FilledButton.styleFrom(padding: EdgeInsets.zero, shape: const CircleBorder()), child: const Icon(Icons.arrow_upward_rounded)),

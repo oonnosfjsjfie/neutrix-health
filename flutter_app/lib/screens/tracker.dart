@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../core/data.dart';
 import '../core/kv.dart';
+import '../ui/ml.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -19,7 +20,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
   void save() {
     final has = [bp, sugar, weight, temp, sym].any((c) => c.text.trim().isNotEmpty);
     if (!has) {
-      toast(context, 'Type at least one reading.');
+      toast(context, T('Type at least one reading.'));
       return;
     }
     if (bp.text.trim().isNotEmpty && !RegExp(r'^\d{2,3}\s*/\s*\d{2,3}$').hasMatch(bp.text.trim())) {
@@ -47,7 +48,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
         ),
       );
     } else {
-      toast(context, 'Saved ✓');
+      toast(context, T('Saved ✓'));
     }
   }
 
@@ -61,31 +62,31 @@ class _TrackerScreenState extends State<TrackerScreen> {
         return SafeArea(
           bottom: false,
           child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 150), children: [
-            Text('Tracker', style: display(32, m.text)),
+            Text(T('Tracker'), style: display(32, m.text)),
             const SizedBox(height: 4),
-            Text('Add today’s readings. Your family and doctor see the trend.', style: TextStyle(color: m.muted)),
+            Text(T('Add today’s readings. Your family and doctor see the trend.'), style: TextStyle(color: m.muted)),
             const SizedBox(height: 16),
             MCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
                   Expanded(child: TextField(controller: bp, decoration: const InputDecoration(labelText: 'BP (130/85)'), keyboardType: TextInputType.datetime)),
                   const SizedBox(width: 12),
-                  Expanded(child: TextField(controller: sugar, decoration: const InputDecoration(labelText: 'Sugar mg/dL'), keyboardType: TextInputType.number)),
+                  Expanded(child: TextField(controller: sugar, decoration: InputDecoration(labelText: T('Sugar mg/dL')), keyboardType: TextInputType.number)),
                 ]),
                 const SizedBox(height: 14),
                 Row(children: [
-                  Expanded(child: TextField(controller: weight, decoration: const InputDecoration(labelText: 'Weight kg'), keyboardType: const TextInputType.numberWithOptions(decimal: true))),
+                  Expanded(child: TextField(controller: weight, decoration: InputDecoration(labelText: T('Weight kg')), keyboardType: TextInputType.numberWithOptions(decimal: true))),
                   const SizedBox(width: 12),
                   Expanded(child: TextField(controller: temp, decoration: const InputDecoration(labelText: 'Temp °F'), keyboardType: const TextInputType.numberWithOptions(decimal: true))),
                 ]),
                 const SizedBox(height: 14),
-                TextField(controller: sym, decoration: const InputDecoration(labelText: 'How do you feel? Any symptoms?'), maxLines: 2),
+                TextField(controller: sym, decoration: InputDecoration(labelText: T('How do you feel? Any symptoms?')), maxLines: 2),
                 const SizedBox(height: 18),
-                FilledButton(onPressed: save, child: const Text('Save readings')),
+                FilledButton(onPressed: save, child: Text(T('Save readings'))),
               ]),
             ),
-            SectionTitle('Recent'),
-            if (list.isEmpty) Text('Nothing saved yet.', style: TextStyle(color: m.muted)),
+            SectionTitle(T('Recent')),
+            if (list.isEmpty) Text(T('Nothing saved yet.'), style: TextStyle(color: m.muted)),
             for (var n = 0; n < list.length && n < 30; n++) Padding(padding: const EdgeInsets.only(bottom: 12), child: Rise(index: n, child: _Row(r: list[n]))),
           ]),
         );

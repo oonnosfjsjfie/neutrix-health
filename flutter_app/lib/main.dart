@@ -5,7 +5,9 @@ import 'core/care.dart';
 import 'core/cloud.dart';
 import 'core/data.dart';
 import 'core/family.dart';
+import 'core/home_widget.dart';
 import 'core/kv.dart';
+import 'core/lock.dart';
 import 'core/remind.dart';
 import 'screens/intro.dart';
 import 'screens/issues.dart';
@@ -23,6 +25,7 @@ Future<void> main() async {
   Remind.onOpen = (where) => Shell.open.value = where;
   Remind.init();
   Family.watchChanges();
+  DoseWidget.start();
 }
 
 class NeutrixApp extends StatelessWidget {
@@ -45,7 +48,7 @@ class NeutrixApp extends StatelessWidget {
             final mq = MediaQuery.of(context);
             return MediaQuery(data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: .85, maxScaleFactor: 1.15)), child: child!);
           },
-          home: const IntroGate(child: Root()),
+          home: const LockGate(child: IntroGate(child: Root())),
         );
       },
     );
@@ -64,7 +67,7 @@ class Root extends StatelessWidget {
         if (!c.ready && c.error == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
         if (c.user == null) return const SignInScreen();
         if (Data.active() == null) return const IssuesScreen(root: true);
-        return const Shell();
+        return Shell(key: ValueKey(Data.malayalam));
       },
     );
   }
