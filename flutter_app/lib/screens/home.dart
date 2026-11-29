@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../core/care.dart';
 import '../core/cloud.dart';
 import '../core/data.dart';
 import '../core/kv.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'care.dart';
 import 'doc_view.dart';
 import 'issues.dart';
 import 'reports.dart';
@@ -36,6 +38,11 @@ class HomeScreen extends StatelessWidget {
         final missed = left.where(isLate).toList();
         final next = left.where((d) => !isLate(d)).firstOrNull ?? left.firstOrNull;
         final chips = Data.readingAlerts();
+        final risky = Care.safety(doses).where((x) => x.level == 'high').toList();
+        if (risky.isNotEmpty) chips.insert(0, ['red', Data.L('Medicine check', 'മരുന്ന് പരിശോധന'), risky.first.title]);
+        if (Care.urgentReadings().isNotEmpty && chips.every((c) => c[0] != 'red')) chips.insert(0, ['red', Data.L('Check this now', 'ഇപ്പോൾ ശ്രദ്ധിക്കുക'), Data.L('Open My Care', 'എന്റെ പരിചരണം തുറക്കുക')]);
+        final lowRefill = Care.refills().where((r) => r.low).toList();
+        if (lowRefill.isNotEmpty) chips.add(['amber', Data.L('Refill soon', 'മരുന്ന് തീരാറായി'), lowRefill.map((r) => Data.shortName({'medicine': r.name})).join(', ')]);
         if (missed.isNotEmpty) {
           chips.add(['amber', '${missed.length} missed dose${missed.length > 1 ? 's' : ''}', '${Data.shortName(missed.first)}${missed.length > 1 ? ' +${missed.length - 1}' : ''}']);
         }
@@ -94,7 +101,7 @@ class HomeScreen extends StatelessWidget {
                             width: double.infinity,
                             child: next == null
                                 ? OutlinedButton(onPressed: () => Shell.goTab(context, 1), child: const Text('See schedule'))
-                                : FilledButton(onPressed: () => Shell.goTab(context, 1), child: Text(isLate(next) ? 'What should I do?' : 'Take now')),
+                                : FilledButton(onPressed: () => isLate(next) ? showMissedHelp(context, next) : Shell.goTab(context, 1), child: Text(isLate(next) ? 'What should I do?' : 'Take now')),
                           ),
                         ]),
                       ),
@@ -108,7 +115,7 @@ class HomeScreen extends StatelessWidget {
                   child: Row(children: [
                     for (var n = 0; n < chips.length && n < 2; n++) ...[
                       if (n > 0) const SizedBox(width: 8),
-                      Expanded(child: AlertChip(level: chips[n][0], title: chips[n][1], sub: chips[n][2], onTap: () => Shell.goTab(context, chips[n][0] == 'amber' && chips[n][1].contains('missed') ? 1 : 2))),
+                      Expanded(child: AlertChip(level: chips[n][0], title: chips[n][1], sub: chips[n][2], onTap: () => chips[n][1].contains('missed') ? Shell.goTab(context, 1) : chips[n][0] == 'ok' && doses.isNotEmpty ? Shell.goTab(context, 2) : openCare(context))),
                     ],
                   ]),
                 ),
@@ -127,7 +134,7 @@ class HomeScreen extends StatelessWidget {
                     _Tool('📄', 'Reports', () => openReports(context)),
                     _Tool('💊', 'Medicine plan', () => openDoc(context, DocKind.plan)),
                     _Tool('📅', 'Check-ups', () => openDoc(context, DocKind.checkups)),
-                    _Tool('🩺', 'Tracker', () => Shell.goTab(context, 2)),
+                    _Tool('🩺', Data.L('My Care', 'എന്റെ പരിചരണം'), () => openCare(context)),
                     _Tool('🆘', 'Emergency', () => openSOS(context)),
                     _Tool('🗂', 'My issues', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const IssuesScreen()))),
                   ],

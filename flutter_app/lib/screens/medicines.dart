@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'care.dart';
 import '../core/data.dart';
 import '../core/kv.dart';
 import '../core/reports.dart';
@@ -195,6 +196,15 @@ class _SlotBlock extends StatelessWidget {
                   child: state == 'next'
                       ? FilledButton(onPressed: onAll, child: Text(doses.length - dn > 1 ? 'Mark all ${doses.length - dn} as taken' : 'Mark as taken'))
                       : OutlinedButton(onPressed: onAll, child: Text(doses.length - dn > 1 ? 'Mark all ${doses.length - dn} as taken' : 'Mark as taken')),
+                ),
+              if (state == 'missed' && !locked)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => showMissedHelp(context, doses.firstWhere((d) => !ticks.containsKey('${d['id']}'), orElse: () => doses.first)),
+                    icon: const Icon(Icons.help_outline, size: 18),
+                    label: const Text('Missed a dose? What to do'),
+                  ),
                 ),
               for (final d in doses) _DoseTile(d: d, taken: ticks['${d['id']}'], locked: locked, next: state == 'next', onTick: onTick),
             ]),

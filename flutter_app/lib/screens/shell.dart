@@ -6,8 +6,11 @@ import 'package:flutter/services.dart';
 
 import '../core/api.dart';
 import '../core/cloud.dart';
+import '../core/remind.dart';
+import '../core/updater.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'care.dart';
 import 'emma.dart';
 import 'home.dart';
 import 'medicines.dart';
@@ -17,6 +20,8 @@ import 'tracker.dart';
 class Shell extends StatefulWidget {
   const Shell({super.key});
   static void goTab(BuildContext context, int i) => context.findAncestorStateOfType<_ShellState>()?.go(i);
+  /// Set by a tapped notification: 'medicines' or 'care'.
+  static final open = ValueNotifier<String?>(null);
   @override
   State<Shell> createState() => _ShellState();
 }
@@ -29,18 +34,42 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     Api.ping();
+    Shell.open.addListener(_opened);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _opened();
+      Future.delayed(const Duration(seconds: 2), () { if (mounted) Updater.check(context); });
+    });
+  }
+
+  void _opened() {
+    final w = Shell.open.value;
+    if (w == null || !mounted) return;
+    Shell.open.value = null;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    if (w == 'care') {
+      openCare(context);
+    } else {
+      go(1);
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    Shell.open.removeListener(_opened);
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (s == AppLifecycleState.resumed) Cloud.i.pull();
-    if (s == AppLifecycleState.paused) Cloud.i.flush();
+    if (s == AppLifecycleState.resumed) {
+      Cloud.i.pull();
+      Updater.check(context);
+    }
+    if (s == AppLifecycleState.paused) {
+      Cloud.i.flush();
+      Remind.sync();
+    }
   }
 
   void go(int i) {

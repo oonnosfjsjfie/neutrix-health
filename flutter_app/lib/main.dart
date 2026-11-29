@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'core/care.dart';
 import 'core/cloud.dart';
 import 'core/data.dart';
 import 'core/kv.dart';
+import 'core/remind.dart';
 import 'screens/intro.dart';
 import 'screens/issues.dart';
 import 'screens/shell.dart';
@@ -14,8 +16,11 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent));
   await KV.i.load();
+  await Care.load();
   runApp(const NeutrixApp());
   Cloud.i.start();
+  Remind.onOpen = (where) => Shell.open.value = where;
+  Remind.init();
 }
 
 class NeutrixApp extends StatelessWidget {

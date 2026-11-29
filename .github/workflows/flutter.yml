@@ -67,6 +67,11 @@ jobs:
           rm -rf test
           python3 tool/patch_android.py
 
+      - name: Safety and care rules from the website (same words in both apps)
+        run: |
+          npm i --no-save --prefix "$RUNNER_TEMP/gen" acorn@8 >/dev/null
+          NODE_PATH="$RUNNER_TEMP/gen/node_modules" node tool/gen_care.js
+
       - name: Packages and app icon
         run: |
           flutter pub get
@@ -79,8 +84,9 @@ jobs:
         env:
           NEUTRIX_KEYSTORE_PASSWORD: ${{ secrets.NEUTRIX_KEYSTORE_PASSWORD }}
         run: |
-          flutter build apk --release --target-platform android-arm64 --build-number=$GITHUB_RUN_NUMBER --build-name=0.2.$GITHUB_RUN_NUMBER \
-            --dart-define=GOOGLE_WEB_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID
+          flutter build apk --release --target-platform android-arm64 --build-number=$GITHUB_RUN_NUMBER --build-name=0.3.$GITHUB_RUN_NUMBER \
+            --dart-define=GOOGLE_WEB_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID \
+            --dart-define=BUILD_NUMBER=$GITHUB_RUN_NUMBER --dart-define=BUILD_NAME=0.3.$GITHUB_RUN_NUMBER
           mkdir -p out && cp build/app/outputs/flutter-apk/app-release.apk out/NeutrixFlutter.apk
           ls -la out
 
@@ -96,5 +102,8 @@ jobs:
           gh release delete flutter-latest --yes --cleanup-tag || true
           gh release create flutter-latest out/NeutrixFlutter.apk \
             --title "Neutrix Flutter app (preview)" \
-            --notes "Separate native Flutter version of Neutrix, for comparing with the main app. Installs next to it and uses the same account. Built from ${GITHUB_SHA::7}." \
+            --notes "Separate native Flutter version of Neutrix, for comparing with the main app. Installs next to it and uses the same account. Built from ${GITHUB_SHA::7}.
+
+          versionCode: $GITHUB_RUN_NUMBER
+          versionName: 0.3.$GITHUB_RUN_NUMBER" \
             --latest=false
