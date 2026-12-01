@@ -46,8 +46,8 @@ ThemeData buildTheme(bool dark) {
     extensions: [m],
   );
   final inter = readableMode
-      ? base.textTheme.apply(fontFamily: 'OpenDyslexic', bodyColor: m.text, displayColor: m.text, fontSizeFactor: 1.0)
-      : GoogleFonts.interTextTheme(base.textTheme).apply(bodyColor: m.text, displayColor: m.text, fontSizeFactor: 1.04);
+      ? base.textTheme.apply(fontFamily: 'OpenDyslexic', bodyColor: m.text, displayColor: m.text)
+      : GoogleFonts.interTextTheme(base.textTheme).apply(bodyColor: m.text, displayColor: m.text);
   return base.copyWith(
     textTheme: inter,
     appBarTheme: AppBarTheme(backgroundColor: m.bg, foregroundColor: m.text, elevation: 0, scrolledUnderElevation: 0,
