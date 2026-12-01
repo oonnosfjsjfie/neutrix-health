@@ -33,13 +33,17 @@ def status() -> dict:
     raw = os.getenv("FIREBASE_SERVICE_ACCOUNT", "").strip()
     if not raw:
         return {"configured": False, "reason": "FIREBASE_SERVICE_ACCOUNT is empty or missing on the server."}
+    if "firebaseConfig" in raw or "measurementId" in raw or ("apiKey" in raw and "private_key" not in raw):
+        return {"configured": False, "reason": "FIREBASE_SERVICE_ACCOUNT has the website config, not the service account key. "
+                "Use Project settings -> Service accounts -> Generate new private key, and paste that downloaded .json file."}
+    if "private_key" not in raw or "client_email" not in raw:
+        return {"configured": False, "reason": "FIREBASE_SERVICE_ACCOUNT is not a full service account key (paste the whole downloaded .json file)."}
     try:
         admin_tools._init()
         return {"configured": True}
-    except admin_tools.AdminNotConfigured as e:
-        return {"configured": False, "reason": str(e), "length": len(raw), "startsWithBrace": raw.startswith("{"), "endsWithBrace": raw.endswith("}")}
     except Exception as e:
-        return {"configured": False, "reason": type(e).__name__ + ": " + str(e)[:200].replace(raw[:40], "…")}
+        # never echo the value (or any part of it) back
+        return {"configured": False, "reason": "The key could not be read (" + type(e).__name__ + "). Paste the whole downloaded .json file again."}
 
 
 def _db():
