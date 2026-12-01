@@ -296,7 +296,24 @@
                 if (!m || !zip) return 'error';
                 if (mine && m[1] === mine.sha) return 'none';
                 if (localStorage.getItem('nxWebReady') === m[1] && readyId()) { readyBar(readyId()); return 'ready'; }   // already downloaded
-                const bundle = await UP.download({ url: zip.browser_download_url, version: m[1] });
+                // Already downloaded earlier (e.g. the bar was closed, or the app was killed before Update now)?
+                // Downloading the same version twice fails, so reuse it instead of getting stuck.
+                let bundle = null;
+                try {
+                    const list = await UP.list();
+                    bundle = ((list && list.bundles) || []).find(b => b.version === m[1] && !/error|delete/i.test(b.status || ''));
+                    // Clear out old downloads so the phone doesn't fill up
+                    let cur = null; try { cur = await UP.current(); } catch (e) {}
+                    const keep = new Set([cur && cur.bundle && cur.bundle.id, bundle && bundle.id].filter(Boolean));
+                    for (const b of ((list && list.bundles) || [])) if (!keep.has(b.id) && b.id !== 'builtin') { try { await UP.delete({ id: b.id }); } catch (e) {} }
+                } catch (e) {}
+                if (!bundle) {
+                    try { bundle = await UP.download({ url: zip.browser_download_url, version: m[1] }); }
+                    catch (e) {   // a half-finished download with this version: try once more under a new name
+                        console.warn('[app] web download', e);
+                        bundle = await UP.download({ url: zip.browser_download_url, version: m[1] + '.' + Date.now().toString(36) });
+                    }
+                }
                 await UP.next({ id: bundle.id });
                 localStorage.setItem('nxWebReady', m[1]);
                 localStorage.setItem('nxWebReadyId', bundle.id);
