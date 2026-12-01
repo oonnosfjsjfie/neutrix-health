@@ -10,7 +10,7 @@ import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import '../core/pdfs.dart';
 import 'extras.dart';
-import 'charts.dart';
+import 'ask_doctor.dart';
 
 class TrackerScreen extends StatefulWidget {
   const TrackerScreen({super.key});
@@ -20,6 +20,7 @@ class TrackerScreen extends StatefulWidget {
 
 class _TrackerScreenState extends State<TrackerScreen> {
   String meds = 'Yes';
+  String histDay = Data.dayKey(DateTime.now());
   final bp = TextEditingController(), sugar = TextEditingController(), weight = TextEditingController(), temp = TextEditingController(), sym = TextEditingController();
 
   void save() {
@@ -105,16 +106,36 @@ class _TrackerScreenState extends State<TrackerScreen> {
             const SizedBox(height: 8),
             const SymptomDiary(),
             SectionTitle(Data.L('Your recovery history', 'നിങ്ങളുടെ റിക്കവറി ചരിത്രം')),
-            if (list.isEmpty) Text(T('Nothing saved yet.'), style: TextStyle(color: m.muted)),
-            if (list.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 12), child: OutlinedButton.icon(onPressed: () => openCharts(context), icon: const Icon(Icons.show_chart), label: Text(Data.L('See charts', 'ചാർട്ടുകൾ കാണുക')))),
-            for (var n = 0; n < list.length && n < 30; n++) Padding(padding: const EdgeInsets.only(bottom: 12), child: Rise(index: n, child: _Row(r: list[n]))),
-            const SizedBox(height: 8),
+            Text(Data.L('Tap a day to see the readings saved that day.', 'ആ ദിവസം സേവ് ചെയ്ത റീഡിംഗുകൾ കാണാൻ ദിവസത്തിൽ തൊടുക.'), style: TextStyle(color: m.muted, fontSize: 13.5)),
+            const SizedBox(height: 12),
+            _HistWeek(list: list, day: histDay, onDay: (k) => setState(() => histDay = k)),
+            const SizedBox(height: 12),
+            _DayCard(day: histDay, rows: list.where((r) => _key(r) == histDay).toList()),
+            const SizedBox(height: 16),
             MCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text(Data.L('Download all your saved readings and symptoms to show your doctor.', 'സേവ് ചെയ്ത എല്ലാ റീഡിംഗുകളും ലക്ഷണങ്ങളും ഡോക്ടറെ കാണിക്കാൻ ഡൗൺലോഡ് ചെയ്യുക.'), style: TextStyle(color: m.muted, height: 1.4)),
                 const SizedBox(height: 12),
                 FilledButton(onPressed: () async => Pdfs.share(await Pdfs.recoveryReport()), child: Text('📥 ${Data.L('Download Recovery Report (PDF)', 'റിക്കവറി റിപ്പോർട്ട് (PDF)')}')),
               ]),
+            ),
+            const SizedBox(height: 30),
+            Row(children: [
+              Expanded(child: Text(Data.L('Daily tracking', 'ദിവസേനയുള്ള ട്രാക്കിംഗ്'), style: display(22, m.text))),
+              Container(width: 36, height: 36, alignment: Alignment.center, decoration: BoxDecoration(color: m.surface2, borderRadius: BorderRadius.circular(10)), child: const Text('📈')),
+            ]),
+            const SizedBox(height: 14),
+            for (final (n, t) in [
+              (1, Data.L('Fill this in at the same time each day.', 'എല്ലാ ദിവസവും ഒരേ സമയത്ത് ഇത് പൂരിപ്പിക്കുക.')),
+              (2, Data.L('Leave a box empty if you could not measure it.', 'അളക്കാൻ കഴിഞ്ഞില്ലെങ്കിൽ ബോക്സ് ഒഴിച്ചിടുക.')),
+              (3, Data.L('Write any new symptom, even if it seems small.', 'ചെറുതാണെന്ന് തോന്നിയാലും പുതിയ ലക്ഷണം എഴുതുക.')),
+            ])
+              Padding(padding: const EdgeInsets.only(bottom: 8, left: 4), child: Text('$n.  $t', style: const TextStyle(height: 1.4))),
+            const SizedBox(height: 12),
+            OutlinedButton(
+              onPressed: () => openAskDoctor(context),
+              style: OutlinedButton.styleFrom(foregroundColor: m.text, side: BorderSide(color: m.line, width: 1.5)),
+              child: Text('🧑‍⚕️ ${Data.L('Message my doctor', 'ഡോക്ടർക്ക് സന്ദേശം അയയ്ക്കുക')}'),
             ),
             const SizedBox(height: 16),
             const LabelsNotice(),
@@ -125,29 +146,101 @@ class _TrackerScreenState extends State<TrackerScreen> {
   }
 }
 
-class _Row extends StatelessWidget {
-  final Map<String, dynamic> r;
-  const _Row({required this.r});
+String _key(Map r) {
+  final at = DateTime.tryParse('${r['at']}')?.toLocal();
+  return at == null ? '' : Data.dayKey(at);
+}
+
+/// The last 7 days: how many readings were saved each day (like the main app).
+class _HistWeek extends StatelessWidget {
+  final List<Map<String, dynamic>> list;
+  final String day;
+  final void Function(String) onDay;
+  const _HistWeek({required this.list, required this.day, required this.onDay});
   @override
   Widget build(BuildContext context) {
     final m = MX.of(context);
-    final at = DateTime.tryParse('${r['at']}')?.toLocal();
-    final bp = RegExp(r'(\d{2,3})\s*/\s*(\d{2,3})').firstMatch('${r['bp'] ?? ''}');
-    final high = bp != null && (int.parse(bp[1]!) >= 180 || int.parse(bp[2]!) >= 120);
-    final bits = <String>[
-      if ('${r['bp'] ?? ''}'.isNotEmpty) 'BP ${r['bp']}',
-      if ('${r['sugar'] ?? ''}'.isNotEmpty) 'Sugar ${r['sugar']}',
-      if ('${r['weight'] ?? ''}'.isNotEmpty) '${r['weight']} kg',
-      if ('${r['temp'] ?? ''}'.isNotEmpty) '${r['temp']}°',
-    ];
+    final today = Data.dayKey(DateTime.now());
+    return Row(children: [
+      for (var i = 6; i >= 0; i--)
+        Builder(builder: (_) {
+          final k = Data.dayKeyShift(today, -i);
+          final n = list.where((r) => _key(r) == k).length;
+          return Expanded(
+            child: GestureDetector(
+              onTap: () => onDay(k),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                decoration: BoxDecoration(color: k == day ? m.surface2 : null, borderRadius: BorderRadius.circular(12)),
+                child: Column(children: [
+                  Text(const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][Data.keyToDate(k).weekday - 1], style: TextStyle(color: m.muted, fontSize: 12)),
+                  const SizedBox(height: 6),
+                  Container(
+                    width: 34,
+                    height: 34,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: n > 0 ? m.mint : null, border: Border.all(color: n > 0 ? m.mint : m.muted, width: 2)),
+                    child: Text(n > 0 ? '$n' : '–', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: n > 0 ? const Color(0xFF052A23) : m.text)),
+                  ),
+                ]),
+              ),
+            ),
+          );
+        }),
+    ]);
+  }
+}
+
+/// The readings saved on one day.
+class _DayCard extends StatelessWidget {
+  final String day;
+  final List<Map<String, dynamic>> rows;
+  const _DayCard({required this.day, required this.rows});
+  @override
+  Widget build(BuildContext context) {
+    final m = MX.of(context);
+    final today = Data.dayKey(DateTime.now());
+    final d = Data.keyToDate(day);
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final title = day == today ? Data.L('Today', 'ഇന്ന്') : '${d.day} ${months[d.month - 1]}';
+    Widget kv(String k, String v, {Color? c}) => Text.rich(TextSpan(children: [
+          TextSpan(text: '$k ', style: TextStyle(color: m.muted)),
+          TextSpan(text: v.isEmpty ? '–' : v, style: TextStyle(fontWeight: FontWeight.w600, color: c ?? m.text)),
+        ]), style: const TextStyle(fontSize: 14));
     return MCard(
-      border: high ? m.coral.withValues(alpha: .6) : null,
-      padding: const EdgeInsets.all(14),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(at == null ? '' : '${at.day}/${at.month}/${at.year}  ${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}', style: TextStyle(color: m.muted, fontSize: 12)),
-        const SizedBox(height: 4),
-        Text(bits.isEmpty ? '—' : bits.join('   '), style: TextStyle(fontWeight: FontWeight.w700, color: high ? m.coral : m.text)),
-        if ('${r['symptoms'] ?? ''}'.isNotEmpty && r['symptoms'] != 'None') Text('${r['symptoms']}', style: TextStyle(color: m.muted, fontSize: 13)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(title, style: display(19, m.text)),
+        const SizedBox(height: 10),
+        Divider(height: 1, color: m.line),
+        if (rows.isEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(Data.L('Nothing saved on this day.', 'ഈ ദിവസം ഒന്നും സേവ് ചെയ്തിട്ടില്ല.'), style: TextStyle(color: m.muted))),
+        for (final r in rows.reversed)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(
+                width: 72,
+                child: Builder(builder: (_) {
+                  final at = DateTime.tryParse('${r['at']}')?.toLocal();
+                  return Text(at == null ? '' : '${at.hour % 12 == 0 ? 12 : at.hour % 12}:${at.minute.toString().padLeft(2, '0')} ${at.hour < 12 ? 'am' : 'pm'}', style: const TextStyle(fontWeight: FontWeight.w700));
+                }),
+              ),
+              Expanded(
+                child: Builder(builder: (_) {
+                  final bp = RegExp(r'(\d{2,3})\s*/\s*(\d{2,3})').firstMatch('${r['bp'] ?? ''}');
+                  final high = bp != null && (int.parse(bp[1]!) >= 140 || int.parse(bp[2]!) >= 90);
+                  final sym = '${r['symptoms'] ?? ''}';
+                  return Wrap(spacing: 14, runSpacing: 6, children: [
+                    kv('Temp', '${r['temp'] ?? ''}'.isEmpty ? '' : '${r['temp']} °F'),
+                    kv('BP', '${r['bp'] ?? ''}', c: high ? m.coral : null),
+                    kv(Data.L('Sugar', 'ഷുഗർ'), '${r['sugar'] ?? ''}'),
+                    kv(Data.L('Weight', 'ഭാരം'), '${r['weight'] ?? ''}'.isEmpty ? '' : '${r['weight']} kg'),
+                    kv(Data.L('Medicines', 'മരുന്നുകൾ'), '${r['meds'] ?? ''}'),
+                    if (sym.isNotEmpty && sym != 'None') kv(Data.L('Symptoms:', 'ലക്ഷണങ്ങൾ:'), sym, c: m.saffronInk),
+                  ]);
+                }),
+              ),
+            ]),
+          ),
       ]),
     );
   }

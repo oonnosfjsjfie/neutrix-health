@@ -13,7 +13,6 @@ import 'extras.dart';
 import 'ask_doctor.dart';
 import 'care.dart';
 import 'charts.dart';
-import 'emergency_card.dart';
 import 'family.dart';
 import 'profile.dart';
 import 'web_feature.dart';
@@ -120,11 +119,20 @@ class HomeScreen extends StatelessWidget {
                   ]),
                 ),
               ),
-            for (final c in chips.take(3)) ...[
+            // status chips two in a row, like the main app
+            for (var k = 0; k < chips.take(4).length; k += 2) ...[
               const SizedBox(height: 12),
               Rise(
                 index: i++,
-                child: AlertChip(level: c[0], title: c[1], sub: c[2], onTap: () => c[1].contains('missed') ? Shell.goTab(context, 1) : openCare(context)),
+                child: IntrinsicHeight(
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    for (final c in chips.skip(k).take(2)) ...[
+                      if (c != chips[k]) const SizedBox(width: 10),
+                      Expanded(child: AlertChip(level: c[0], title: c[1], sub: c[2], onTap: () => c[1].contains('missed') ? Shell.goTab(context, 1) : openCare(context))),
+                    ],
+                    if (chips.length == k + 1) ...[const SizedBox(width: 10), const Expanded(child: SizedBox())],
+                  ]),
+                ),
               ),
             ],
             if (doses.isNotEmpty) ...[
@@ -175,7 +183,7 @@ class HomeScreen extends StatelessWidget {
             Rise(
               index: i++,
               child: GridView.count(
-                crossAxisCount: 3, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: .82,
+                crossAxisCount: 3, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: .86,
                 shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), padding: EdgeInsets.zero,
                 children: [
                   ToolTile('🧠', Data.L('AI Discharge Summary', 'AI ഡിസ്ചാർജ് സംഗ്രഹം'), () => openDoc(context, DocKind.summary)),
@@ -188,14 +196,9 @@ class HomeScreen extends StatelessWidget {
                   ToolTile('🛡️', Data.L('My Care', 'എന്റെ പരിചരണം'), () => openCare(context)),
                   ToolTile('🧭', Data.L('My Recovery Path', 'രോഗമുക്തി വഴി'), () => openCareFlow(context)),
                   ToolTile('🍽️', Data.L('Food Checker', 'ഭക്ഷണ പരിശോധന'), () => openFoodCheck(context)),
-                  ToolTile('🟢', Data.L('WhatsApp card', 'WhatsApp കാർഡ്'), () => openSummaryCard(context)),
                   ToolTile('🪪', Data.L('Doctor Card', 'ഡോക്ടർ കാർഡ്'), () => shareDoctorCard(context)),
                   ToolTile('👨‍👩‍👧', Data.L('Family Sharing', 'കുടുംബവുമായി പങ്കിടൽ'), () => openFamily(context)),
                   ToolTile('📊', Data.L('Download Overall Progress', 'മൊത്തം പുരോഗതി'), () => openCharts(context)),
-                  ToolTile('📈', Data.L('My Improvements', 'എന്റെ മെച്ചപ്പെടലുകൾ'), () => openImprovements(context)),
-                  ToolTile('🆘', Data.L('Emergency card', 'എമർജൻസി കാർഡ്'), () => openEmergencyCard(context)),
-                  ToolTile('📷', Data.L('Pill photo check', 'ഫോട്ടോ പരിശോധന'), () => openPillCheck(context)),
-                  ToolTile('🏃', T('Exercise coach'), () => openCoach(context)),
                 ],
               ),
             ),
@@ -272,9 +275,8 @@ class _YourDay extends StatelessWidget {
         st = T('Later');
       }
       final c = st == T('Done') ? m.mint : st == T('Missed') ? m.coral : st == T('Next') ? m.saffronInk : m.muted;
-      cards.add(Container(
-        width: 108,
-        margin: const EdgeInsets.only(right: 10),
+      if (cards.isNotEmpty) cards.add(const SizedBox(width: 10));
+      cards.add(Expanded(child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: st == T('Next') ? m.saffron.withValues(alpha: .09) : m.surface,
@@ -288,8 +290,8 @@ class _YourDay extends StatelessWidget {
           const SizedBox(height: 4),
           Text('$st · $dn/${ds.length}', style: TextStyle(fontSize: 12, color: c)),
         ]),
-      ));
+      )));
     }
-    return SizedBox(height: 100, child: ListView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, children: cards));
+    return IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: cards));
   }
 }

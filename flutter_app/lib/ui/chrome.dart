@@ -120,7 +120,7 @@ class _Avatar extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF4FE0C1), Color(0xFF138A76)]),
+        gradient: const RadialGradient(center: Alignment(-.4, -.5), radius: .9, colors: [Color(0xFFA6FBE9), Color(0xFF2BB89C), Color(0xFF1D6FB0)], stops: [0, .55, 1]),
         image: photo == null ? null : DecorationImage(image: photo, fit: BoxFit.cover),
       ),
       child: photo != null ? null : Text(name.isEmpty ? '?' : name[0].toUpperCase(), style: const TextStyle(color: Color(0xFF052A23), fontWeight: FontWeight.w800, fontSize: 18)),
@@ -260,22 +260,23 @@ class ToolTile extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(6, 14, 6, 12),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            // the main app's icon frame: a 2px pink-purple-blue-cyan border
             Container(
-              width: 58,
-              height: 58,
+              width: 56,
+              height: 56,
               padding: const EdgeInsets.all(2),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(17),
-                gradient: const SweepGradient(colors: [Color(0xFF4FE0C1), Color(0xFF7CC4FF), Color(0xFFA78BFA), Color(0xFFF472B6), Color(0xFFFFB547), Color(0xFF4FE0C1)]),
+                borderRadius: BorderRadius.circular(16),
+                gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFF007A), Color(0xFFA855F7), Color(0xFF3B82F6), Color(0xFF00F2FE)]),
               ),
               child: Container(
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: m.bg, borderRadius: BorderRadius.circular(15)),
+                decoration: BoxDecoration(color: m.surface, borderRadius: BorderRadius.circular(14)),
                 child: Text(icon, style: const TextStyle(fontSize: 28)),
               ),
             ),
-            const SizedBox(height: 10),
-            Text(label, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, height: 1.25)),
+            const SizedBox(height: 8),
+            Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, height: 1.25)),
           ]),
         ),
       ),
@@ -293,12 +294,12 @@ class SheetTile extends StatelessWidget {
     final m = MX.of(context);
     return Material(
       color: m.surface2,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(20),
       child: InkWell(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
+          padding: const EdgeInsets.fromLTRB(6, 12, 6, 8),
           child: Column(children: [
             Text(icon, style: const TextStyle(fontSize: 24, height: 1.1)),
             const SizedBox(height: 6),

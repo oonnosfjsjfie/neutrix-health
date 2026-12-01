@@ -23,7 +23,11 @@ import 'tracker.dart';
 
 class Shell extends StatefulWidget {
   const Shell({super.key});
-  static void goTab(BuildContext context, int i) => context.findAncestorStateOfType<_ShellState>()?.go(i);
+  static void goTab(BuildContext context, int i) => (context.findAncestorStateOfType<_ShellState>() ?? _ShellState.current)?.go(i);
+  /// The app frame's context (to open screens from Emma).
+  static BuildContext? get host => _ShellState.current?.mounted == true ? _ShellState.current!.context : null;
+  /// Opens Emma (full screen), from anywhere.
+  static void emma(BuildContext context) => (context.findAncestorStateOfType<_ShellState>() ?? _ShellState.current)?.openEmma();
   /// Set by a tapped notification: 'medicines' or 'care'.
   static final open = ValueNotifier<String?>(null);
   @override
@@ -32,11 +36,13 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> with WidgetsBindingObserver {
   static int _lastTab = 0; // kept when the language changes (the screens are redrawn)
+  static _ShellState? current; // the app frame on screen (Emma and the More sheet use it)
   int tab = _lastTab;
 
   @override
   void initState() {
     super.initState();
+    current = this;
     WidgetsBinding.instance.addObserver(this);
     Api.ping();
     Shell.open.addListener(_opened);
@@ -66,6 +72,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     Shell.open.removeListener(_opened);
+    if (current == this) current = null;
     super.dispose();
   }
 

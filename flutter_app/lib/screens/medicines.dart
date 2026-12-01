@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'care.dart';
+import '../core/care.dart';
 import '../core/data.dart';
 import '../core/kv.dart';
 import '../core/reports.dart';
@@ -172,6 +173,18 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
                 FilledButton(onPressed: () => openCalendar(context), child: Text('📅 ${Data.L('Add to my calendar', 'എന്റെ കലണ്ടറിൽ ചേർക്കുക')}')),
               ]),
             ),
+            if (Care.safety(Care.medsNow()).isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Builder(builder: (_) {
+                final safety = Care.safety(Care.medsNow());
+                return AlertCard(
+                  level: safety.any((x) => x.level == 'high') ? 'red' : 'amber',
+                  title: '⚠️ ${Data.L('Medicine safety check: ${safety.length} thing${safety.length > 1 ? 's' : ''} to confirm with your doctor or pharmacist', 'മരുന്ന് സുരക്ഷാ പരിശോധന: ഡോക്ടറോടോ ഫാർമസിസ്റ്റിനോടോ ഉറപ്പാക്കേണ്ട ${safety.length} കാര്യങ്ങൾ')}',
+                  action: Data.L('See details', 'വിശദാംശങ്ങൾ കാണുക'),
+                  onTap: () => openCare(context),
+                );
+              }),
+            ],
             const SizedBox(height: 22),
             for (var n = 0; n < blocks.length; n++) Rise(index: n, child: blocks[n]),
             const SizedBox(height: 8),
@@ -179,6 +192,20 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
             const SizedBox(height: 10),
             FilledButton(onPressed: () async => Pdfs.share(await Pdfs.intakeReport()), child: Text('📄 ${Data.L('Download My Medicine Intake Report', 'മരുന്ന് കഴിച്ചതിന്റെ റിപ്പോർട്ട്')}')),
             _Week(day: day, onDay: (k) => setState(() => day = k)),
+            SectionTitle(Data.L('My medicines', 'എന്റെ മരുന്നുകൾ')),
+            for (final name in {for (final d in Data.dosesForDay(s, today)) Data.doseName(d)})
+              Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                decoration: BoxDecoration(color: m.surface, borderRadius: BorderRadius.circular(10), border: Border(left: BorderSide(color: m.text, width: 3))),
+                child: Text(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+              ),
+            if (s['startDate'] != null) ...[
+              const SizedBox(height: 10),
+              Text(Data.L('Schedule started', 'ഷെഡ്യൂൾ തുടങ്ങിയത്'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              const SizedBox(height: 4),
+              Text(_long('${s['startDate']}').split(', ').last, style: TextStyle(color: m.muted)),
+            ],
             const SizedBox(height: 24),
             const LabelsNotice(),
           ]),
@@ -214,7 +241,8 @@ class _SlotBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = MX.of(context);
-    final label = slot == 'unclear' ? T('When needed') : '${kSlots[slot]![1]} · ${kSlots[slot]![3]}';
+    const icons = {'morning': '🌅', 'afternoon': '☀️', 'evening': '🌇', 'night': '🌙'};
+    final label = slot == 'unclear' ? '❔ ${Data.L('Timing not clear', 'സമയം വ്യക്തമല്ല')}' : '${icons[slot] ?? ''} ${Data.malayalam ? kSlots[slot]![2] : kSlots[slot]![1]}';
     final time = slot == 'unclear' ? '?' : (kSlots[slot]![3] as String).replaceAll(' ', '');
     final dn = doses.where((d) => ticks.containsKey('${d['id']}')).length;
     final nodeColor = state == 'done' ? m.mint : state == 'missed' || state == 'next' ? m.saffron : m.line;
@@ -235,8 +263,13 @@ class _SlotBlock extends StatelessWidget {
               SizedBox(
                 height: 48,
                 child: Row(children: [
-                  Expanded(child: Text(label + (state == 'next' ? '  · NEXT' : ''), style: display(17, m.text, weight: FontWeight.w700))),
-                  Text('$dn / ${doses.length}', style: TextStyle(color: state == 'done' ? m.mint : state == 'missed' ? m.saffronInk : m.muted, fontWeight: FontWeight.w700)),
+                  Expanded(
+                    child: Text.rich(TextSpan(children: [
+                      TextSpan(text: label),
+                      if (state == 'next') TextSpan(text: ' · NEXT', style: TextStyle(color: m.saffronInk, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+                    ]), style: display(18, m.text, weight: FontWeight.w800)),
+                  ),
+                  Text('$dn / ${doses.length}', style: display(18, state == 'done' ? m.mint : state == 'missed' ? m.saffronInk : m.muted, weight: FontWeight.w800)),
                 ]),
               ),
               if (state != 'done' && !locked && slot != 'unclear')
@@ -244,18 +277,13 @@ class _SlotBlock extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: state == 'next'
                       ? FilledButton(onPressed: onAll, child: Text(doses.length - dn > 1 ? 'Mark all ${doses.length - dn} as taken' : T('Mark as taken')))
-                      : OutlinedButton(onPressed: onAll, child: Text(doses.length - dn > 1 ? 'Mark all ${doses.length - dn} as taken' : T('Mark as taken'))),
+                      : OutlinedButton(
+                          onPressed: onAll,
+                          style: state == 'missed' ? OutlinedButton.styleFrom(foregroundColor: m.saffronInk, side: BorderSide(color: m.saffron, width: 1.5)) : null,
+                          child: Text(doses.length - dn > 1 ? 'Mark all ${doses.length - dn} as taken' : T('Mark as taken')),
+                        ),
                 ),
-              if (state == 'missed' && !locked)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: () => showMissedHelp(context, doses.firstWhere((d) => !ticks.containsKey('${d['id']}'), orElse: () => doses.first)),
-                    icon: const Icon(Icons.help_outline, size: 18),
-                    label: Text(T('Missed a dose? What to do')),
-                  ),
-                ),
-              for (final d in doses) _DoseTile(d: d, taken: ticks['${d['id']}'], locked: locked, next: state == 'next', onTick: onTick),
+              for (final d in doses) _DoseTile(d: d, taken: ticks['${d['id']}'], locked: locked, next: state == 'next', missed: state == 'missed', onTick: onTick),
             ]),
           ),
         ),
@@ -300,9 +328,9 @@ class _Node extends StatelessWidget {
 class _DoseTile extends StatelessWidget {
   final Map d;
   final dynamic taken;
-  final bool locked, next;
+  final bool locked, next, missed;
   final void Function(Map d, bool on) onTick;
-  const _DoseTile({required this.d, required this.taken, required this.locked, required this.next, required this.onTick});
+  const _DoseTile({required this.d, required this.taken, required this.locked, required this.next, this.missed = false, required this.onTick});
   @override
   Widget build(BuildContext context) {
     final m = MX.of(context);
@@ -324,10 +352,11 @@ class _DoseTile extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(Data.doseName(d), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, decoration: on ? TextDecoration.lineThrough : null, color: on ? m.muted : m.text)),
                 if (info.isNotEmpty) Text(info, style: TextStyle(color: m.muted, fontSize: 13)),
-                GestureDetector(
-                  onTap: () => _whereItSays(context, Data.doseName(d)),
-                  child: Padding(padding: const EdgeInsets.only(top: 6), child: Text('🔎 Where it says this', style: TextStyle(color: m.mint, fontSize: 13, fontWeight: FontWeight.w600))),
-                ),
+                const SizedBox(height: 8),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  _Pill(text: '🔎 ${Data.L('Where it says this', 'ഇത് എവിടെ പറയുന്നു')}', onTap: () => _whereItSays(context, Data.doseName(d))),
+                  if (missed && !on) _Pill(text: Data.L('Missed it? What to do', 'വിട്ടുപോയോ? എന്ത് ചെയ്യണം'), dashed: true, onTap: () => showMissedHelp(context, d)),
+                ]),
               ]),
             ),
           ),
@@ -413,4 +442,50 @@ class _Week extends StatelessWidget {
       ]),
     ]);
   }
+}
+
+
+/// Small round button under a dose (main app: "Where it says this", dashed "Missed it? What to do").
+class _Pill extends StatelessWidget {
+  final String text;
+  final bool dashed;
+  final VoidCallback onTap;
+  const _Pill({required this.text, required this.onTap, this.dashed = false});
+  @override
+  Widget build(BuildContext context) {
+    final m = MX.of(context);
+    final c = dashed ? m.saffronInk : m.text;
+    final body = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      child: Text(text, style: TextStyle(color: c, fontSize: 12.5, fontWeight: dashed ? FontWeight.w700 : FontWeight.w600)),
+    );
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: dashed
+          ? CustomPaint(painter: _Dash(m.saffron), child: body)
+          : DecoratedBox(decoration: BoxDecoration(color: m.surface2, borderRadius: BorderRadius.circular(99), border: Border.all(color: m.line)), child: body),
+    );
+  }
+}
+
+class _Dash extends CustomPainter {
+  final Color color;
+  _Dash(this.color);
+  @override
+  void paint(Canvas canvas, Size s) {
+    final r = RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(s.height / 2)).deflate(.5);
+    final p = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    for (final mt in (Path()..addRRect(r)).computeMetrics()) {
+      for (double d = 0; d < mt.length; d += 7) {
+        canvas.drawPath(mt.extractPath(d, d + 4), p);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Dash o) => o.color != color;
 }
