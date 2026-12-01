@@ -72,10 +72,12 @@
     }
     const lvlName = l => l === 'basic' ? L('Doses & alerts only', 'ഡോസുകളും അലേർട്ടുകളും മാത്രം') : L('Everything', 'എല്ലാം');
 
+    let listening = false;
     function listen() {
-        if (unsub || !F.share()) return;
+        if (listening || unsub || !F.share()) return;
+        listening = true;
         F.viewers(l => { list = l.sort((a, b) => (when(b.addedAt) || 0) - (when(a.addedAt) || 0)); render(); }, e => { error = errText(e); list = []; render(); })
-            .then(u => { unsub = u; }).catch(e => { error = errText(e); list = []; render(); });
+            .then(u => { unsub = u; }).catch(e => { listening = false; error = errText(e); list = []; render(); });
     }
     async function checkInvites() {
         const sh = F.share(); if (!sh) return;
@@ -178,7 +180,7 @@
         const sa = o.querySelector('#fsStopAll');
         if (sa) sa.addEventListener('click', () => {
             if (!confirm(L('Stop sharing with everyone? Everything shared is deleted and every code stops working.', 'എല്ലാവരുമായും പങ്കിടൽ നിർത്തണോ?'))) return;
-            act('stopall', async () => { if (unsub) { unsub(); unsub = null; } await F.stop(); list = null; fresh = null; });
+            act('stopall', async () => { if (unsub) { unsub(); unsub = null; } listening = false; await F.stop(); list = null; fresh = null; });
         });
         const up = o.querySelector('#fsUpOk'); if (up) up.addEventListener('click', () => { try { localStorage.removeItem('nxShareUpgraded'); } catch (e) {} render(); });
 
