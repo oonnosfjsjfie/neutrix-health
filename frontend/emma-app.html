@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<!-- Emma inside the Neutrix Flutter app: the website's own Emma (same look, always-on mic, live voice, steps),
+     in a small see-through window over the app's native screens. The app gives her its screens and does her steps. -->
+<html lang="en" class="nx-app-ui">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
+    <title>Emma</title>
+    <script>
+        window.NX_EMMA_ONLY = true;
+        window.API_BASE = 'https://neutrix-health.onrender.com';
+        (function () {
+            var q = new URLSearchParams(location.search), t = q.get('theme') || localStorage.getItem('neutrixTheme') || 'dark';
+            document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+            try { sessionStorage.setItem('nxIntro', '1'); } catch (e) {}
+            var page = { title: 'Neutrix app', url: 'app', text: '', elements: [] };
+            var send = function (o) { try { NxFlutter.postMessage(JSON.stringify(o)); } catch (e) {} };
+            // What Emma sees now (the app sends it whenever it changes)
+            window.NxEmmaSetPage = function (p) { page = p || page; };
+            window.NxEmmaHost = {
+                page: function () { return page; },
+                run: function (actions) { return window.NxFlutterCall('emmaRun', { actions: actions }); },
+                go: function (p) { window.NxFlutterCall('emmaGo', { page: p }).catch(function () {}); },
+                setting: function (o) { window.NxFlutterCall('emmaSetting', o).catch(function () {}); },
+                // Tell the app how much of the screen Emma needs (only that part catches touches)
+                layout: function () {
+                    var d = document.getElementById('nxa-dock'), open = !!(d && d.classList.contains('show'));
+                    var exp = open && !d.classList.contains('collapsed');
+                    var h = open ? Math.ceil(d.getBoundingClientRect().height + 22) : 0;
+                    send({ emma: 'layout', open: open, expanded: exp, h: h });
+                }
+            };
+            window.NxEmmaTheme = function (t) { document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark'); };
+            addEventListener('storage', function (e) { if (e.key === 'neutrixTheme') NxEmmaTheme(e.newValue); });
+        })();
+    </script>
+    <script src="native-app.js?v=20261201i"></script>
+    <script src="app-shell.js?v=20261201e"></script>
+    <style>
+        html, body { background: transparent !important; margin: 0; padding: 0 !important; overflow: hidden; }
+        html.nx-app-ui body { background: transparent !important; }
+        .nxa-btn, #nxaButton, #nxa-cursor, .nxa-ripple { display: none !important; }
+        /* small: the bar fills the window's width at its bottom (the app puts the window just above its tabs) */
+        html.nx-app-ui.nx-app-ui #nxa-dock { left: 12px !important; right: 12px !important; bottom: 10px !important; max-height: none !important; }
+        html.nx-app-ui.nx-app-ui #nxa-dock:not(.collapsed) { inset: 0 !important; bottom: 0 !important; }
+        .nxa-target { outline: none !important; }
+    </style>
+</head>
+<body>
+    <script src="assistant.js?v=20261201i"></script>
+    <script>
+        // Size changes (typing, chips, new messages) -> tell the app
+        new MutationObserver(function () { clearTimeout(window.__nxL); window.__nxL = setTimeout(NxEmmaHost.layout, 30); })
+            .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'data-mode'] });
+        addEventListener('resize', function () { setTimeout(NxEmmaHost.layout, 30); });
+    </script>
+</body>
+</html>

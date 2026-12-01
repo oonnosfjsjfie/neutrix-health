@@ -20,9 +20,14 @@
     const isApp = !!(C && C.isNativePlatform && C.isNativePlatform()) || !!window.NxFlutterPlugins;
     const P = (C && C.Plugins) || window.NxFlutterPlugins || {};
     const MAX_STEPS = 8;
+    // Inside the Neutrix Flutter app, Emma runs in her own small window over the app's native screens:
+    // the app gives her its "page" (screens, today's doses, the tracker form, settings) and does her steps.
+    const NH = window.NxEmmaHost || null;
+    const nav = page => { if (NH) NH.go(page); else location.href = page; };
+    const navBack = () => { if (NH) NH.go('__back'); else history.back(); };
     const PAGES = ['issues.html', 'index.html', 'summary.html', 'report.html', 'medplan.html', 'schedule.html', 'checkups.html',
         'improvements.html', 'exercise.html', 'tracking.html', 'briefing.html', 'progress.html', 'profile.html', 'home.html', 'body3d.html',
-        'signin.html', 'get-app.html'];
+        'signin.html', 'get-app.html', 'care.html', 'careflow.html', 'foodcheck.html', 'doctor-card.html', 'emergency-card.html', 'family.html', 'caregiver.html', 'privacy.html'];
     const RISKY = /\b(delete|remove|erase|sign ?out|log ?out|send|submit|reset|clear all|deactivate|ഇല്ലാതാക്കുക|അയയ്ക്കുക)\b/i;
 
     // ---------- words on screen ----------
@@ -343,6 +348,7 @@
     // Open / close the conversation above the bar (also by voice: "extend yourself", "unextend")
     function setExpanded(on) {
         dock.classList.toggle('collapsed', !on);
+        if (NH) setTimeout(NH.layout, 0);
         document.documentElement.classList.toggle('nxa-exp', !!on);
         const h = dock.querySelector('.nxa-handle');
         h.setAttribute('aria-expanded', String(!!on));
@@ -407,6 +413,7 @@
         paint();
         if (fromClick) setTimeout(() => input.focus(), 60);
         if (fromClick && !state.history.length && prefs.voice) speak(t('hello'));
+        if (NH) setTimeout(NH.layout, 0);
     }
     function close() {
         stopAll(true);
@@ -418,6 +425,7 @@
         hideCursor();
         paint();
         if (btn && btn.offsetParent) btn.focus();
+        if (NH) setTimeout(NH.layout, 0);
     }
 
     // ---------- speaking (text to speech) ----------
@@ -791,6 +799,7 @@
         return s.visibility !== 'hidden' && s.display !== 'none' && s.opacity !== '0';
     }
     function labelOf(el) {
+        if (el && el.nxLabel) return el.nxLabel;
         const pick = v => (v || '').replace(/\s+/g, ' ').trim();
         let l = pick(el.getAttribute('aria-label'));
         if (!l && el.id) { const lab = document.querySelector(`label[for="${CSS.escape(el.id)}"]`); if (lab) l = pick(lab.innerText); }
@@ -800,6 +809,12 @@
         return l.slice(0, 90);
     }
     function snapshot() {
+        if (NH) {
+            const p = NH.page() || {};
+            elMap = new Map();
+            (p.elements || []).forEach(line => { const m = /^\[(\d+)\]\s+\S+\s+"(.*?)"/.exec(line); if (m) elMap.set(Number(m[1]), { nxLabel: m[2] }); });
+            return { url: p.url || 'app', title: p.title || 'Neutrix app', elements: p.elements || [], text: p.text || '', scroll: '' };
+        }
         elMap = new Map();
         const sel = 'a[href], button, input:not([type=hidden]), select, textarea, [role=button], [role=link], [role=tab], [role=checkbox], [role=switch], [role=radio], [role=menuitem], [onclick], summary, [contenteditable="true"], label';
         // Styled tick boxes / choices hide the real box: use the visible label instead
@@ -935,6 +950,20 @@
     window.addEventListener('beforeunload', () => { leaving = true; });
     window.addEventListener('pagehide', () => { leaving = true; });
     async function run(actions) {
+        if (NH) {
+            const out = [], rest = [];
+            for (const a of actions) {
+                if (a.do === 'expand' || a.do === 'collapse') { setExpanded(a.do === 'expand'); out.push(a.do === 'expand' ? 'opened the conversation' : 'made the assistant small'); }
+                else if (a.do === 'point') out.push('pointed');
+                else rest.push(a);
+            }
+            if (rest.length) {
+                if (rest.some(a => a.do === 'go' || a.do === 'back' || (a.do === 'click' && /^Open screen/.test((elMap.get(Number(a.id)) || {}).nxLabel || '')))) setExpanded(false);
+                try { out.push(await NH.run(rest)); } catch (e) { out.push('failed: ' + (e.message || e)); }
+            }
+            await sleep(250);
+            return out.filter(Boolean).join('; ');
+        }
         const done = [];
         for (const a of actions) {
             if (stopFlag) { done.push('stopped by the user'); break; }
@@ -996,13 +1025,13 @@
                     done.push(`opened ${page}`);
                     if (state.pending) state.pending.results = done.join('; ');
                     save();
-                    location.href = page;
+                    nav(page);
                     await sleep(4000);       // the page is changing
                 } else if (a.do === 'back') {
                     done.push('went back');
                     if (state.pending) state.pending.results = done.join('; ');
                     save();
-                    history.back();
+                    navBack();
                     await sleep(2500);
                 }
             } catch (e) {
@@ -1121,7 +1150,7 @@
         if (stopFlag) { state.pending = null; save(); setMode('ready'); hideCursor(); return; }
         if (keepGoing && step + 1 < MAX_STEPS) {
             state.pending = null; save();
-            return ask('', results + `. Page now: ${location.pathname.split('/').pop()}`, step + 1);
+            return ask('', results + `. Page now: ${here()}`, step + 1);
         }
         state.pending = null; save();
         if (keepGoing) add('note', t('tooMany'));
@@ -1178,7 +1207,7 @@
         'index.html': 'the dashboard', 'home.html': 'the Neutrix home page', 'get-app.html': 'the app download page',
         'care.html': 'My Care', 'doctor-card.html': 'your Doctor Card', 'emergency-card.html': 'your Emergency Card', 'family.html': 'Family Sharing', 'caregiver.html': 'the people you look after', 'privacy.html': 'Privacy and consent' };
     const GO_WORDS = /^(open|go( to)?|take me( to)?|show( me)?|bring up|pull up|launch|start|navigate( to)?|switch to|jump to|let'?s go( to)?|i (want|need|wanna|would like)( to)?( go to| see| open| check| look at| use)?|can (you|u) (open|show)( me)?|where('?s| is)|check)\b/;
-    const here = () => location.pathname.split('/').pop() || 'home.html';
+    const here = () => NH ? ((NH.page() || {}).url || 'app') : (location.pathname.split('/').pop() || 'home.html');
 
     const replyOut = (text, opts) => reply(text, opts);
     async function reply(text, opts) {
@@ -1189,6 +1218,7 @@
     async function goPage(page) {
         const name = PAGE_NAMES[page] || page;
         if (here() === page) { await reply(`You're already on ${name}.`); return; }
+        if (NH) { setExpanded(false); NH.go(page); await reply(`Opening ${name}.`); return; }
         await reply(`Opening ${name}.`, { wait: 3800 });      // say it first: a new page can't start talking by itself
         location.href = page;
     }
@@ -1205,7 +1235,7 @@
         });
         return best;
     }
-    function pageText() { return visibleText(1400).replace(/\n/g, '. ').replace(/\.\s*\./g, '.'); }
+    function pageText() { if (NH) return String((NH.page() || {}).screenText || (NH.page() || {}).text || '').slice(0, 1400); return visibleText(1400).replace(/\n/g, '. ').replace(/\.\s*\./g, '.'); }
     // Everything a person can read on the page (not the menus or this assistant), top to bottom
     function visibleText(max) {
         const root = document.querySelector('main') || document.body;
@@ -1218,6 +1248,7 @@
             .filter((l, i, a) => a.indexOf(l) === i).join('\n').slice(0, max);
     }
     function setZoom(z) {
+        if (NH) { NH.setting({ readable: z > 1 }); return; }
         prefs.zoom = Math.max(0.8, Math.min(1.6, Math.round(z * 10) / 10));
         savePrefs();
         document.body.style.zoom = prefs.zoom === 1 ? '' : String(prefs.zoom);
@@ -1312,18 +1343,20 @@
             const dir = /top|start|beginning/.test(c) ? 'top' : 'bottom';
             await reply(scrollWords(dir, await scrollPage(dir))); return true;
         }
-        if (/^(go )?back$|^(previous|last) page$|^go to (the )?previous page$/.test(c)) { await reply('Going back.', { wait: 900 }); history.back(); return true; }
+        if (/^(go )?back$|^(previous|last) page$|^go to (the )?previous page$/.test(c)) { await reply('Going back.', { wait: 900 }); navBack(); return true; }
         if (/^(refresh|reload)( the)?( page)?$/.test(c)) { await reply('Refreshing.', { wait: 800 }); location.reload(); return true; }
         // Look and language
         if ((m = /\b(dark|night|light|day) (mode|theme)\b|^(dark|light)$/.exec(c))) {
             const wantDark = /dark|night/.test(c), isDark = document.documentElement.getAttribute('data-theme') === 'dark';
             const tb = document.getElementById('themeToggle');
-            if (wantDark !== isDark && tb) tb.click();
+            if (NH) NH.setting({ theme: wantDark ? 'dark' : 'light' });
+            else if (wantDark !== isDark && tb) tb.click();
             await reply(wantDark ? 'Dark mode on.' : 'Light mode on.'); return true;
         }
         if (/\b(malayalam|മലയാളം)\b/.test(c) && /\b(switch|change|speak|talk|language|in|to)\b|^malayalam$/.test(c) || /\benglish\b/.test(c) && /\b(switch|change|speak|talk|language|to)\b|^english$/.test(c)) {
             const wantMl = /malayalam|മലയാളം/.test(c), lb = document.getElementById('langToggle');
-            if (lb && wantMl !== (lang() === 'Malayalam')) lb.click();
+            if (NH) NH.setting({ language: wantMl ? 'Malayalam' : 'English' });
+            else if (lb && wantMl !== (lang() === 'Malayalam')) lb.click();
             await reply(wantMl ? 'ശരി, ഇനി മലയാളത്തിൽ.' : 'Switched to English.'); return true;
         }
         if (/\b(bigger|larger|increase|zoom in)\b.*\b(text|font|page|screen|everything)?\b/.test(c) && /\b(text|font|zoom|page|screen|everything)\b/.test(c)) { setZoom((prefs.zoom || 1) + 0.15); await reply('Text is bigger.'); return true; }
@@ -1639,7 +1672,7 @@
                 const go = LV.navigateTo; LV.navigateTo = null;
                 for (let i = 0; i < 25 && !LV.speaking; i++) await sleep(100);
                 for (let i = 0; i < 40 && LV.speaking; i++) await sleep(100);
-                if (go === '__back') history.back(); else location.href = go;
+                if (go === '__back') navBack(); else nav(go);
             } else setTimeout(hideCursor, 1500);
         }
         if (msg.sessionResumptionUpdate && msg.sessionResumptionUpdate.newHandle) {
@@ -1651,7 +1684,7 @@
     async function liveTool(name, a) {
         stopFlag = false;
         const one = async action => (await run([action])) || 'done';
-        const has = id => elMap.has(Number(id)) && document.contains(elMap.get(Number(id)));
+        const has = id => elMap.has(Number(id)) && (NH || document.contains(elMap.get(Number(id))));
         const stale = { error: 'That number is not on the screen any more. Call get_page again.' };
         switch (name) {
             case 'get_page': {
@@ -1679,21 +1712,24 @@
                 const page = String(a.page || '').replace(/^\/+/, '');
                 if (!PAGES.includes(page)) return { error: 'Unknown page. Use one of: ' + PAGES.join(', ') };
                 if (here() === page) return { result: 'Already on that page.' };
+                if (NH) { setExpanded(false); NH.go(page); return { result: `Opened ${page}.` }; }
                 sessionStorage.setItem('nxLiveContinue', '1');
                 LV.navigateTo = page;
                 return { result: `Opening ${page}. The conversation continues on the new page.` };
             }
-            case 'go_back': sessionStorage.setItem('nxLiveContinue', '1'); LV.navigateTo = '__back'; return { result: 'Going back.' };
+            case 'go_back': if (NH) { NH.go('__back'); return { result: 'Went back.' }; } sessionStorage.setItem('nxLiveContinue', '1'); LV.navigateTo = '__back'; return { result: 'Going back.' };
             case 'send_report': return { result: await sendReport(String(a.message || '').trim() || 'Problem reported by voice', true) };
             case 'set_theme': {
                 const wantDark = a.mode === 'dark', isDark = document.documentElement.getAttribute('data-theme') === 'dark';
                 const tb = document.getElementById('themeToggle');
-                if (wantDark !== isDark && tb) tb.click();
+                if (NH) NH.setting({ theme: a.mode });
+                else if (wantDark !== isDark && tb) tb.click();
                 return { result: (wantDark ? 'Dark' : 'Light') + ' mode on.' };
             }
             case 'set_language': {
                 const wantMl = a.language === 'Malayalam', lb = document.getElementById('langToggle');
-                if (lb && wantMl !== (lang() === 'Malayalam')) lb.click();
+                if (NH) NH.setting({ language: a.language });
+                else if (lb && wantMl !== (lang() === 'Malayalam')) lb.click();
                 return { result: 'Website language: ' + (wantMl ? 'Malayalam' : 'English') };
             }
             case 'set_text_size': setZoom(a.size === 'normal' ? 1 : (prefs.zoom || 1) + (a.size === 'smaller' ? -0.15 : 0.15)); return { result: 'Text size changed.' };

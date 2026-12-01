@@ -1158,6 +1158,8 @@
     const style = document.createElement('style');
     style.textContent = css;
     document.head.appendChild(style);
+    // The Flutter app's Emma window: only this look, none of the app bar, tabs or sheets
+    if (window.NX_EMMA_ONLY) return;
 
 
     // ---------- Opening animation (once each time the app is opened) ----------

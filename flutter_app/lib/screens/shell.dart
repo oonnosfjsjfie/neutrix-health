@@ -112,7 +112,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     final m = MX.of(context);
     const pages = [HomeScreen(), MedicinesScreen(), TrackerScreen()];
     if (tab > 2) tab = 0;
-    final mq = MediaQuery.of(context);
     return ListenableBuilder(
       listenable: Listenable.merge([EmmaWeb.open, EmmaWeb.expanded, EmmaWeb.height]),
       builder: (context, _) => PopScope(
