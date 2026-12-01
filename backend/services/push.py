@@ -43,7 +43,12 @@ def status() -> dict:
         return {"configured": True}
     except Exception as e:
         # never echo the value (or any part of it) back
-        why = admin_tools.key_problem(raw) or ("The key could not be read (" + type(e).__name__ + ").")
+        msg = str(e)
+        known = [("already exists", "app-already-started"), ("deserialize", "private key could not be decoded"),
+                 ("Invalid service account", "not a service account file"), ("Unable to read", "not JSON"),
+                 ("PEM", "private key format"), ("padding", "private key damaged"), ("ASN", "private key damaged")]
+        hint = next((label for k, label in known if k.lower() in msg.lower()), "other")
+        why = admin_tools.key_problem(raw) or ("The key could not be read (" + type(e).__name__ + ": " + hint + ").")
         return {"configured": False, "reason": why}
 
 
