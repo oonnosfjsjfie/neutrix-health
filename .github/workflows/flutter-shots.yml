@@ -1,0 +1,35 @@
+# Screenshots of the Flutter app's screens (demo data), to compare them with the main app. Run by hand.
+name: Flutter screenshots
+
+on:
+  workflow_dispatch:
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Emoji font
+        run: sudo apt-get install -y fonts-noto-color-emoji >/dev/null 2>&1 || true
+      - name: Safety and care rules
+        run: |
+          npm i --no-save --prefix "$RUNNER_TEMP/gen" acorn@8 >/dev/null
+          NODE_PATH="$RUNNER_TEMP/gen/node_modules" node tool/gen_care.js
+      - name: Packages
+        run: |
+          flutter create --platforms android --org com.neutrinos --project-name neutrix_flutter . >/dev/null
+          rm -rf test
+          flutter pub get
+      - name: Screenshots
+        run: flutter test shots/shots_test.dart --reporter expanded || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: flutter_app/shots/out/
