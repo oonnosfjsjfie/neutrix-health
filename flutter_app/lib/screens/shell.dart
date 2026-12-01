@@ -14,7 +14,7 @@ import '../ui/chrome.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'care.dart';
-import 'emma.dart';
+import 'emma_web.dart';
 import 'family.dart';
 import 'home.dart';
 import 'medicines.dart';
@@ -27,7 +27,12 @@ class Shell extends StatefulWidget {
   /// The app frame's context (to open screens from Emma).
   static BuildContext? get host => _ShellState.current?.mounted == true ? _ShellState.current!.context : null;
   /// Opens Emma (full screen), from anywhere.
-  static void emma(BuildContext context) => (context.findAncestorStateOfType<_ShellState>() ?? _ShellState.current)?.openEmma();
+  static void emma(BuildContext context) => EmmaWeb.openFull();
+  /// The screen on show, as the main app's page name (for Emma).
+  static String screenName() {
+    final t = _ShellState.current?.tab ?? 0;
+    return t == 1 ? 'schedule.html' : t == 2 ? 'tracking.html' : 'index.html';
+  }
   /// Set by a tapped notification: 'medicines' or 'care'.
   static final open = ValueNotifier<String?>(null);
   @override
@@ -99,11 +104,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   void openEmma() {
     HapticFeedback.lightImpact();
-    Navigator.of(context).push(PageRouteBuilder(
-      pageBuilder: (_, __, ___) => const EmmaScreen(),
-      transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: .96, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)), child: child)),
-      transitionDuration: const Duration(milliseconds: 320),
-    ));
+    EmmaWeb.toggle();
   }
 
   @override
@@ -111,12 +112,24 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     final m = MX.of(context);
     const pages = [HomeScreen(), MedicinesScreen(), TrackerScreen()];
     if (tab > 2) tab = 0;
-    return PopScope(
-      canPop: tab == 0,
+    final mq = MediaQuery.of(context);
+    return ListenableBuilder(
+      listenable: Listenable.merge([EmmaWeb.open, EmmaWeb.expanded, EmmaWeb.height]),
+      builder: (context, _) => PopScope(
+      canPop: tab == 0 && !EmmaWeb.open.value,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) go(0);
+        if (didPop) return;
+        // back: Emma's big view -> her bar -> closed -> Home
+        if (EmmaWeb.expanded.value) {
+          EmmaWeb.collapse();
+        } else if (EmmaWeb.open.value) {
+          EmmaWeb.close();
+        } else {
+          go(0);
+        }
       },
-      child: Scaffold(
+      child: Stack(children: [
+      Scaffold(
         extendBody: true,
         appBar: tab == 0
             ? const NxAppBar(home: true, back: false)
@@ -159,7 +172,16 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                     child: Container(
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(color: m.bg, shape: BoxShape.circle),
-                      child: const Orb(size: 58, child: Icon(Icons.auto_awesome, color: Color(0xFF052A23), size: 24)),
+                      // open: an orange ✕, like the main app
+                      child: EmmaWeb.open.value
+                          ? Container(
+                              width: 58,
+                              height: 58,
+                              alignment: Alignment.center,
+                              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(center: Alignment(-.3, -.4), colors: [Color(0xFFFFE2B3), Color(0xFFFFB547), Color(0xFFC77700)], stops: [0, .45, 1])),
+                              child: const Icon(Icons.close_rounded, color: Color(0xFF2A1800), size: 26),
+                            )
+                          : const Orb(size: 58, child: Icon(Icons.auto_awesome, color: Color(0xFF052A23), size: 24)),
                     ),
                   ),
                 ),
@@ -168,6 +190,22 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
             ]),
           ),
         ),
+      ),
+      // Emma's window over everything (only as big as her bar, or the whole screen when opened up)
+      Builder(builder: (_) {
+        final open = EmmaWeb.open.value, exp = EmmaWeb.expanded.value;
+        final kb = mq.viewInsets.bottom;
+        final bottom = exp ? kb : (kb > 0 ? kb : 96 + 12 + mq.padding.bottom);
+        return Positioned(
+          left: 0,
+          right: 0,
+          top: exp ? mq.padding.top : null,
+          bottom: open ? bottom : 0,
+          height: exp ? null : (open ? EmmaWeb.height.value.clamp(60.0, mq.size.height * .6) : 1),
+          child: IgnorePointer(ignoring: !open, child: Opacity(opacity: open ? 1 : 0.01, child: const EmmaWeb())),
+        );
+      }),
+      ]),
       ),
     );
   }

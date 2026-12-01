@@ -46,6 +46,25 @@ class EmmaApp {
 
   static final Map<int, _El> _els = {};
 
+  /// About the person, for Emma (the issue, today's medicines, last readings, the report summary).
+  static String contextText() {
+    final issue = Data.active();
+    final s = Data.schedule();
+    final today = Data.dayKey(DateTime.now());
+    final doses = s == null ? [] : Data.dosesForDay(s, today);
+    final ticks = s == null ? {} : Data.ticks(s, today);
+    final meds = doses.map((d) => '${Data.doseName(d)} (${d['slot']}${ticks.containsKey('${d['id']}') ? ', taken today' : ''})').join('; ');
+    final r = Data.report();
+    final summary = r == null ? '' : Data.localized(r['summaries']);
+    final last = Data.tracker().isEmpty ? null : Data.tracker().last;
+    return [
+      'Medical issue: ${issue?.title ?? ''}',
+      if (meds.isNotEmpty) 'Today\'s medicines: $meds',
+      if (last != null) 'Last readings: BP ${last['bp'] ?? '-'}, sugar ${last['sugar'] ?? '-'}, weight ${last['weight'] ?? '-'}, temp ${last['temp'] ?? '-'}',
+      if (summary.isNotEmpty) 'Report summary: ${summary.length > 2400 ? summary.substring(0, 2400) : summary}',
+    ].join('\n');
+  }
+
   static void _open(String name, void Function(BuildContext c) f) {
     pendingOpen = f;
     pendingName = name;

@@ -11,8 +11,8 @@ import 'package:flutter/services.dart';
 import 'package:neutrix_flutter/core/care.dart';
 import 'package:neutrix_flutter/core/kv.dart';
 import 'package:neutrix_flutter/screens/more.dart';
+import 'package:neutrix_flutter/screens/issues.dart';
 import 'package:neutrix_flutter/screens/shell.dart';
-import 'package:neutrix_flutter/screens/emma.dart';
 import 'package:neutrix_flutter/ui/theme.dart';
 
 final _key = GlobalKey();
@@ -101,8 +101,8 @@ void main() {
     showMore(t.element(find.byType(Shell)));
     await _shot(t, 'more');
   });
-  testWidgets('emma', (t) async {
-    await _app(t, const EmmaScreen());
-    await _shot(t, 'emma');
+  testWidgets('issues', (t) async {
+    await _app(t, const IssuesScreen(), h: 1500);
+    await _shot(t, 'issues');
   });
 }

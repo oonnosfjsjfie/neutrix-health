@@ -4,19 +4,21 @@ import 'package:flutter/material.dart';
 import '../core/cloud.dart';
 import '../core/data.dart';
 import '../core/kv.dart';
-import '../ui/ml.dart';
+import '../ui/chrome.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
 const _cats = [
-  ['surgery', '🏥', 'Surgery / Operation'], ['heart', '❤️', 'Heart'], ['diabetes', '🩸', 'Diabetes / Sugar'],
-  ['infection', '🦠', 'Infection / Fever'], ['injury', '🦴', 'Injury / Fracture'], ['respiratory', '🫁', 'Breathing / Lungs'],
-  ['pregnancy', '🤰', 'Pregnancy'], ['other', '🩺', 'Other'],
+  ['surgery', '🏥', 'Surgery / Operation', 'ശസ്ത്രക്രിയ'], ['heart', '❤️', 'Heart', 'ഹൃദയം'], ['diabetes', '🩸', 'Diabetes / Sugar', 'പ്രമേഹം'],
+  ['infection', '🦠', 'Infection / Fever', 'അണുബാധ / പനി'], ['injury', '🦴', 'Injury / Fracture', 'പരിക്ക് / ഒടിവ്'], ['respiratory', '🫁', 'Breathing / Lungs', 'ശ്വാസകോശം'],
+  ['pregnancy', '🤰', 'Pregnancy', 'ഗർഭധാരണം'], ['other', '🩺', 'Other', 'മറ്റുള്ളവ'],
 ];
 
 class IssuesScreen extends StatelessWidget {
   final bool root;
   const IssuesScreen({super.key, this.root = false});
+
+  static const _grad = LinearGradient(colors: [Color(0xFFFF007A), Color(0xFFA855F7), Color(0xFF3B82F6), Color(0xFF00F2FE)]);
 
   @override
   Widget build(BuildContext context) {
@@ -25,64 +27,172 @@ class IssuesScreen extends StatelessWidget {
       listenable: Listenable.merge([KV.i, Cloud.i]),
       builder: (context, _) {
         final who = Data.activePerson();
-        final list = Data.issuesOf(who);
+        final list = Data.issuesOf(who)..sort((a, b) => '${b.raw['createdAt'] ?? ''}'.compareTo('${a.raw['createdAt'] ?? ''}'));
         final activeId = KV.i.get('neutrixActiveIssue');
+        final name = '${Data.currentPerson()['name'] ?? ''}'.trim();
         return Scaffold(
-          appBar: root ? null : AppBar(title: const Text('My issues')),
-          body: SafeArea(
-            child: RefreshIndicator(
-              onRefresh: () => Cloud.i.pull(),
-              child: ListView(padding: const EdgeInsets.fromLTRB(20, 24, 20, 40), children: [
-                if (root) ...[
-                  Text('Your medical\nissues.', style: display(34, m.text)),
-                  const SizedBox(height: 6),
-                  Text('Each one keeps its own reports, medicines and check-ups.', style: TextStyle(color: m.muted)),
-                  const SizedBox(height: 18),
-                ],
-                const _PeopleBar(),
-                const SizedBox(height: 14),
-                if (Cloud.i.syncing && list.isEmpty)
-                  Padding(padding: const EdgeInsets.all(24), child: Center(child: Text('Getting your data…', style: TextStyle(color: m.muted)))),
-                for (var n = 0; n < list.length; n++)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Rise(
-                      index: n,
-                      child: MCard(
-                        border: list[n].id == activeId ? m.mint : null,
-                        onTap: () {
-                          Data.setActive(list[n].id);
-                          if (!root) Navigator.of(context).popUntil((r) => r.isFirst);
-                        },
-                        child: Row(children: [
-                          Container(width: 48, height: 48, alignment: Alignment.center, decoration: BoxDecoration(color: m.surface2, borderRadius: BorderRadius.circular(16)),
-                              child: Text(list[n].icon, style: const TextStyle(fontSize: 24))),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(list[n].title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                              if (list[n].hospital.isNotEmpty || list[n].startDate.isNotEmpty)
-                                Text([list[n].hospital, list[n].startDate].where((x) => x.isNotEmpty).join(' · '), style: TextStyle(color: m.muted, fontSize: 13)),
-                            ]),
-                          ),
-                          Icon(Icons.chevron_right, color: m.muted),
-                        ]),
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 6),
-                OutlinedButton.icon(onPressed: () => _add(context), icon: const Icon(Icons.add), label: const Text('Add a medical issue')),
+          appBar: NxAppBar(title: Data.L('My issues', 'എന്റെ പ്രശ്നങ്ങൾ'), subtitle: '', sos: true, back: !root),
+          body: RefreshIndicator(
+            onRefresh: () => Cloud.i.pull(),
+            child: ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 40), children: [
+              // header, like the main app
+              Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                Expanded(child: Text('🗂️ ${Data.L('My Medical Issues', 'എന്റെ മെഡിക്കൽ പ്രശ്നങ്ങൾ')}', style: display(26, m.text))),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: m.line)),
+                  child: Text(Data.L('${list.length} issue${list.length == 1 ? '' : 's'}', '${list.length} പ്രശ്നങ്ങൾ'), style: TextStyle(color: m.muted, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                ),
               ]),
-            ),
+              const SizedBox(height: 8),
+              Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: Data.L('Welcome back, ', 'വീണ്ടും സ്വാഗതം, ')),
+                  TextSpan(text: name.isEmpty ? Data.L('there', '') : name, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  TextSpan(text: Data.L('! 👋 Pick an issue to continue, or add a new one.', '! 👋 തുടരാൻ ഒരു പ്രശ്നം തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ പുതിയത് ചേർക്കുക.')),
+                ]),
+                style: TextStyle(color: m.text.withValues(alpha: .85), fontSize: 15.5, height: 1.45),
+              ),
+              const SizedBox(height: 6),
+              Text(Data.L('Each issue keeps its own reports, summary, medicine schedule and chat.', 'ഓരോ പ്രശ്നത്തിനും സ്വന്തം റിപ്പോർട്ടുകളും സംഗ്രഹവും മരുന്ന് ഷെഡ്യൂളും.'),
+                  style: TextStyle(color: m.muted, fontSize: 13.5, height: 1.4)),
+              const SizedBox(height: 18),
+              FilledButton(onPressed: () => _edit(context, null), child: Text('+  ${Data.L('Add Medical Issue', 'മെഡിക്കൽ പ്രശ്നം ചേർക്കുക')}')),
+              const SizedBox(height: 22),
+              const _PeopleBar(),
+              const SizedBox(height: 18),
+              if (Cloud.i.syncing && list.isEmpty)
+                Padding(padding: const EdgeInsets.all(24), child: Center(child: Text('Getting your data…', style: TextStyle(color: m.muted)))),
+              for (var n = 0; n < list.length; n++)
+                Padding(padding: const EdgeInsets.only(bottom: 16), child: Rise(index: n, child: _card(context, m, list[n], list[n].id == activeId))),
+              // "Add a medical issue" card (dashed)
+              GestureDetector(
+                onTap: () => _edit(context, null),
+                child: CustomPaint(
+                  painter: _DashBox(m.line),
+                  child: SizedBox(
+                    height: 150,
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Text('+', style: TextStyle(fontSize: 34, color: m.muted, fontWeight: FontWeight.w300)),
+                      const SizedBox(height: 4),
+                      Text(Data.L('Add a medical issue', 'മെഡിക്കൽ പ്രശ്നം ചേർക്കുക'), style: TextStyle(color: m.muted, fontWeight: FontWeight.w700)),
+                    ]),
+                  ),
+                ),
+              ),
+            ]),
           ),
         );
       },
     );
   }
 
-  void _add(BuildContext context) {
-    final title = TextEditingController(), hospital = TextEditingController();
-    var cat = 'other';
+  Widget _card(BuildContext context, MX m, Issue issue, bool active) {
+    final cat = _cats.firstWhere((c) => c[0] == '${issue.raw['category'] ?? 'other'}', orElse: () => _cats.last);
+    final report = Data.get('neutrixReport', issue.id);
+    final sched = Data.get('neutrixSchedule', issue.id);
+    final today = Data.dayKey(DateTime.now());
+    final doses = sched is Map ? Data.dosesForDay(Map<String, dynamic>.from(sched), today) : <Map<String, dynamic>>[];
+    final ticks = sched is Map ? Data.ticks(Map<String, dynamic>.from(sched), today) : <String, dynamic>{};
+    final done = doses.where((d) => ticks.containsKey('${d['id']}')).length;
+    String since = '';
+    if (issue.startDate.isNotEmpty) {
+      try {
+        final d = Data.keyToDate(issue.startDate);
+        const mo = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        since = Data.L('Since ${d.day} ${mo[d.month - 1]} ${d.year}', '${d.day} ${mo[d.month - 1]} ${d.year} മുതൽ');
+      } catch (_) {}
+    }
+    final meta = [Data.malayalam ? cat[3] : cat[2], if (since.isNotEmpty) since, if (issue.hospital.isNotEmpty) issue.hospital].join(' · ');
+    Widget tag(String t, {Color? fg, Color? bg}) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(color: bg ?? m.surface2, borderRadius: BorderRadius.circular(20), border: bg == null ? Border.all(color: m.line) : null),
+          child: Text(t, style: TextStyle(color: fg ?? m.muted, fontSize: 12.5, fontWeight: FontWeight.w700)),
+        );
+    final purple = const Color(0xFFA855F7);
+    void open() {
+      Data.setActive(issue.id);
+      if (!root) Navigator.of(context).popUntil((r) => r.isFirst);
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: m.bg,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: active ? purple.withValues(alpha: .45) : m.line),
+        boxShadow: active ? [BoxShadow(color: purple.withValues(alpha: .12), blurRadius: 30, offset: const Offset(0, 12))] : null,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Opacity(opacity: active ? 1 : .35, child: Container(height: 3, decoration: const BoxDecoration(gradient: _grad))),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Container(
+                width: 56,
+                height: 56,
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(15), gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFF007A), Color(0xFFA855F7), Color(0xFF3B82F6), Color(0xFF00F2FE)])),
+                child: Container(alignment: Alignment.center, decoration: BoxDecoration(color: m.surface, borderRadius: BorderRadius.circular(13)), child: Text(cat[1], style: const TextStyle(fontSize: 26))),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(issue.title, style: display(20, m.text)),
+                  const SizedBox(height: 4),
+                  Text(meta, style: TextStyle(color: m.muted, fontSize: 13.5, height: 1.4)),
+                ]),
+              ),
+            ]),
+            if ('${issue.raw['notes'] ?? ''}'.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: m.surface2.withValues(alpha: .6), borderRadius: BorderRadius.circular(10)),
+                child: Text('${issue.raw['notes']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: m.muted, fontSize: 13.5)),
+              ),
+            ],
+            const SizedBox(height: 14),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              if (active) tag('⭐ ${Data.L('Last opened', 'അവസാനം തുറന്നത്')}', fg: const Color(0xFFC4B5FD), bg: purple.withValues(alpha: .14)),
+              report != null
+                  ? tag('📋 ${Data.L('Summary ready', 'സംഗ്രഹം തയ്യാർ')}', fg: m.mint, bg: m.mint.withValues(alpha: .12))
+                  : tag('📄 ${Data.L('No reports yet', 'റിപ്പോർട്ടുകൾ ഇല്ല')}'),
+              if (doses.isNotEmpty) tag('💊 $done/${doses.length} ${Data.L('doses today', 'ഇന്നത്തെ ഡോസുകൾ')}', fg: m.mint, bg: m.mint.withValues(alpha: .12)),
+            ]),
+            const SizedBox(height: 16),
+            Row(children: [
+              Expanded(child: FilledButton(onPressed: open, child: Text('${Data.L('Open', 'തുറക്കുക')} →'))),
+              const SizedBox(width: 8),
+              OutlinedButton(
+                onPressed: () => _edit(context, issue),
+                style: OutlinedButton.styleFrom(foregroundColor: m.text, side: BorderSide(color: m.line, width: 1.5), padding: const EdgeInsets.symmetric(horizontal: 18)),
+                child: Text('✏️ ${Data.L('Edit', 'മാറ്റുക')}'),
+              ),
+              const SizedBox(width: 8),
+              _DeleteBtn(onDelete: () => _delete(issue.id)),
+            ]),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  static void _delete(String id) {
+    final list = (KV.i.json('neutrixIssues') as List? ?? []).where((i) => !(i is Map && '${i['id']}' == id)).toList();
+    KV.i.setJson('neutrixIssues', list);
+    for (final k in KV.i.keys.toList()) {
+      if (k.endsWith('::$id')) KV.i.remove(k);
+    }
+    if (KV.i.get('neutrixActiveIssue') == id) KV.i.remove('neutrixActiveIssue');
+  }
+
+  void _edit(BuildContext context, Issue? issue) {
+    final title = TextEditingController(text: issue?.title ?? ''), hospital = TextEditingController(text: issue?.hospital ?? '');
+    final notes = TextEditingController(text: '${issue?.raw['notes'] ?? ''}');
+    var cat = '${issue?.raw['category'] ?? 'surgery'}';
+    var err = '';
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -90,35 +200,109 @@ class IssuesScreen extends StatelessWidget {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => Padding(
           padding: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.of(ctx).viewInsets.bottom + 20),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('New medical issue', style: display(22, MX.of(ctx).text)),
-            const SizedBox(height: 14),
-            TextField(controller: title, decoration: InputDecoration(labelText: T('Name, e.g. Heart attack')), textCapitalization: TextCapitalization.sentences),
-            const SizedBox(height: 12),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final c in _cats)
-                ChoiceChip(label: Text('${c[1]} ${c[2]}'), selected: cat == c[0], onSelected: (_) => set(() => cat = c[0])),
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(issue == null ? Data.L('Add Medical Issue', 'മെഡിക്കൽ പ്രശ്നം ചേർക്കുക') : Data.L('Edit Medical Issue', 'മെഡിക്കൽ പ്രശ്നം മാറ്റുക'), style: display(22, MX.of(ctx).text)),
+              const SizedBox(height: 4),
+              Text(Data.L('Give it a name you will recognise later.', 'പിന്നീട് തിരിച്ചറിയാവുന്ന ഒരു പേര് നൽകുക.'), style: TextStyle(color: MX.of(ctx).muted)),
+              const SizedBox(height: 14),
+              TextField(controller: title, decoration: InputDecoration(labelText: Data.L('Issue name', 'പ്രശ്നത്തിന്റെ പേര്'), hintText: 'e.g. Heart surgery – Oct 2026', errorText: err.isEmpty ? null : err), textCapitalization: TextCapitalization.sentences),
+              const SizedBox(height: 12),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final c in _cats) ChoiceChip(label: Text('${c[1]} ${Data.malayalam ? c[3] : c[2]}'), selected: cat == c[0], onSelected: (_) => set(() => cat = c[0])),
+              ]),
+              const SizedBox(height: 12),
+              TextField(controller: hospital, decoration: InputDecoration(labelText: Data.L('Hospital or doctor (optional)', 'ആശുപത്രി / ഡോക്ടർ (ഐച്ഛികം)'))),
+              const SizedBox(height: 12),
+              TextField(controller: notes, decoration: InputDecoration(labelText: Data.L('Notes (optional)', 'കുറിപ്പുകൾ (ഐച്ഛികം)')), maxLines: 2),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () {
+                  if (title.text.trim().isEmpty) {
+                    set(() => err = Data.L('Please enter a name for this issue.', 'ഒരു പേര് നൽകുക.'));
+                    return;
+                  }
+                  final c = _cats.firstWhere((x) => x[0] == cat);
+                  if (issue == null) {
+                    final i = Data.addIssue(title: title.text.trim(), category: cat, icon: c[1], hospital: hospital.text.trim(), notes: notes.text.trim(), startDate: Data.dayKey(DateTime.now()));
+                    Data.setActive(i.id);
+                    Navigator.pop(ctx);
+                    if (!root) Navigator.of(context).popUntil((r) => r.isFirst);
+                  } else {
+                    final list = (KV.i.json('neutrixIssues') as List? ?? []).map((i) {
+                      if (i is Map && '${i['id']}' == issue.id) {
+                        return {...i, 'title': title.text.trim(), 'category': cat, 'icon': c[1], 'hospital': hospital.text.trim(), 'notes': notes.text.trim()};
+                      }
+                      return i;
+                    }).toList();
+                    KV.i.setJson('neutrixIssues', list);
+                    Navigator.pop(ctx);
+                  }
+                },
+                child: Text(issue == null ? Data.L('Add Issue', 'ചേർക്കുക') : Data.L('Save changes', 'സേവ് ചെയ്യുക')),
+              ),
             ]),
-            const SizedBox(height: 12),
-            TextField(controller: hospital, decoration: InputDecoration(labelText: T('Hospital (optional)'))),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: () {
-                if (title.text.trim().isEmpty) return;
-                final c = _cats.firstWhere((x) => x[0] == cat);
-                final i = Data.addIssue(title: title.text.trim(), category: cat, icon: c[1], hospital: hospital.text.trim(),
-                    startDate: Data.dayKey(DateTime.now()));
-                Data.setActive(i.id);
-                Navigator.pop(ctx);
-                if (!root) Navigator.of(context).popUntil((r) => r.isFirst);
-              },
-              child: const Text('Add'),
-            ),
-          ]),
+          ),
         ),
       ),
     );
   }
+}
+
+/// Delete in two taps (like the main app): first tap asks "Delete?", the second deletes.
+class _DeleteBtn extends StatefulWidget {
+  final VoidCallback onDelete;
+  const _DeleteBtn({required this.onDelete});
+  @override
+  State<_DeleteBtn> createState() => _DeleteBtnState();
+}
+
+class _DeleteBtnState extends State<_DeleteBtn> {
+  bool armed = false;
+  @override
+  Widget build(BuildContext context) {
+    final m = MX.of(context);
+    return OutlinedButton(
+      onPressed: () {
+        if (armed) {
+          widget.onDelete();
+          return;
+        }
+        setState(() => armed = true);
+        Future.delayed(const Duration(seconds: 4), () {
+          if (mounted) setState(() => armed = false);
+        });
+      },
+      style: OutlinedButton.styleFrom(
+        foregroundColor: m.coral,
+        side: BorderSide(color: m.coral, width: 1.5),
+        padding: EdgeInsets.symmetric(horizontal: armed ? 14 : 0),
+        minimumSize: const Size(52, 48),
+        shape: armed ? const StadiumBorder() : const CircleBorder(),
+      ),
+      child: Text(armed ? Data.L('Delete?', 'ഇല്ലാതാക്കണോ?') : '🗑', style: const TextStyle(fontWeight: FontWeight.w800)),
+    );
+  }
+}
+
+class _DashBox extends CustomPainter {
+  final Color color;
+  _DashBox(this.color);
+  @override
+  void paint(Canvas canvas, Size s) {
+    final p = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    for (final mt in (Path()..addRRect(RRect.fromRectAndRadius((Offset.zero & s).deflate(1), const Radius.circular(18)))).computeMetrics()) {
+      for (double d = 0; d < mt.length; d += 12) {
+        canvas.drawPath(mt.extractPath(d, d + 7), p);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashBox o) => o.color != color;
 }
 
 
@@ -171,7 +355,16 @@ class _PeopleBar extends StatelessWidget {
                 ),
               ),
             ),
-          OutlinedButton.icon(onPressed: () => _personSheet(context, null), icon: const Icon(Icons.person_add_alt_1), label: Text(Data.L('Add family member', 'കുടുംബാംഗം'))),
+          GestureDetector(
+            onTap: () => _personSheet(context, null),
+            child: CustomPaint(
+              painter: _DashBox(m.line),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                child: Text('+  ${Data.L('Add family member', 'കുടുംബാംഗം ചേർക്കുക')}', style: TextStyle(fontWeight: FontWeight.w800, color: m.text)),
+              ),
+            ),
+          ),
         ]),
       ),
       if (active != 'me')

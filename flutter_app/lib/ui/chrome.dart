@@ -41,9 +41,9 @@ List<({String icon, String title, String text, String level, VoidCallback? Funct
 
 class NxAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String? title, subtitle;
-  final bool home, back;
+  final bool home, back, sos;
   final List<Widget> actions;
-  const NxAppBar({super.key, this.title, this.subtitle, this.home = false, this.back = true, this.actions = const []});
+  const NxAppBar({super.key, this.title, this.subtitle, this.home = false, this.back = true, this.sos = false, this.actions = const []});
   @override
   Size get preferredSize => const Size.fromHeight(64);
 
@@ -80,7 +80,7 @@ class NxAppBar extends StatelessWidget implements PreferredSizeWidget {
                   ]),
                 ),
                 ...actions,
-                if (home) Padding(padding: const EdgeInsets.only(right: 8), child: SosPill(onTap: () => openSOS(context))),
+                if (home || sos) Padding(padding: const EdgeInsets.only(right: 8), child: SosPill(onTap: () => openSOS(context))),
                 _Bell(count: alerts.length),
                 const SizedBox(width: 8),
                 Semantics(
