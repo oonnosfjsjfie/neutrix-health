@@ -9,12 +9,14 @@ import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
 
 import 'cloud.dart';
 import 'data.dart';
 import 'family.dart';
 import 'kv.dart';
 import 'push.dart';
+import 'remind.dart';
 
 class Distress {
   Distress._();
@@ -187,5 +189,63 @@ class Distress {
     }
     _sentAt = ((s['sentAt'] as num?) ?? 0).toInt();
     _track();
+  }
+  // ---------- Send to Neutrix users by email (others get a Gmail) ----------
+  static Future<({List<String> found, List<String> other})> sendTo(String raw) async {
+    final s = state.value, u = Cloud.i.user;
+    final emails = raw.toLowerCase().split(RegExp(r'[\s,;]+')).map((e) => e.trim()).where((e) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(e)).toSet().take(10).toList();
+    final found = <String>[], other = <String>[], uids = <String>[];
+    if (s == null || u == null) return (found: found, other: emails);
+    final db = FirebaseFirestore.instance;
+    for (final e in emails) {
+      try {
+        final d = await db.collection('userByEmail').doc(e).get();
+        final to = d.data()?['uid'];
+        if (to is! String || to.isEmpty || to == u.uid) {
+          other.add(e);
+          continue;
+        }
+        await db.collection('inbox').doc(to).collection('items').add({'from': u.uid, 'name': myName(), 'kind': 'distress', 'dz': '${s['id']}', 'seen': false, 'at': FieldValue.serverTimestamp()});
+        found.add('${d.data()?['name'] ?? e}');
+        uids.add(to);
+      } catch (_) {
+        other.add(e);
+      }
+    }
+    if (uids.isNotEmpty) {
+      try {
+        final t = await u.getIdToken();
+        http.post(Uri.parse('$kServer/api/push/distress-to'),
+            headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $t'}, body: jsonEncode({'dz': '${s['id']}', 'to': uids})).catchError((_) => http.Response('', 0));
+      } catch (_) {}
+    }
+    return (found: found, other: other);
+  }
+
+  // ---------- Distress sent to ME by email: alarm + a big alert in the app ----------
+  static void Function(String name, String dz)? onIncoming;
+  static StreamSubscription? _inbox;
+  static String? _inboxUid;
+  static void listen() {
+    final u = Cloud.i.user;
+    if (u == null || _inboxUid == u.uid) return;
+    _inbox?.cancel();
+    _inboxUid = u.uid;
+    final email = (u.email ?? '').toLowerCase();
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    if (email.isNotEmpty && KV.i.get('nxEmailReg') != '$email$today') {
+      FirebaseFirestore.instance.collection('userByEmail').doc(email).set({'uid': u.uid, 'name': myName(), 'at': FieldValue.serverTimestamp()}).then((_) => KV.i.set('nxEmailReg', '$email$today')).catchError((_) {});
+    }
+    _inbox = FirebaseFirestore.instance.collection('inbox').doc(u.uid).collection('items').where('seen', isEqualTo: false).snapshots().listen((q) {
+      for (final ch in q.docChanges) {
+        if (ch.type != DocumentChangeType.added) continue;
+        final d = ch.doc.data() ?? {};
+        final name = '${d['name'] ?? 'Someone'}', dz = '${d['dz'] ?? ''}';
+        Remind.now('dzin|${ch.doc.id}', '🆘 ${Data.L('$name needs help (Distress)', '$name-ന് സഹായം വേണം')}',
+            Data.L('Tap to see their live location.', 'ലൈവ് ലൊക്കേഷൻ കാണാൻ തൊടുക.'), where: 'page:distress.html?id=$dz', distress: true);
+        onIncoming?.call(name, dz);
+        ch.doc.reference.update({'seen': true}).catchError((_) {});
+      }
+    }, onError: (_) {});
   }
 }

@@ -2,6 +2,7 @@
 // plus a refill warning. Redone whenever the data changes or the app goes to the background, so ticked doses
 // are skipped. Same times as the website app: 8 AM, 1 PM, 6 PM, 9 PM.
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -34,6 +35,15 @@ class Remind {
       try {
         await _n.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.createNotificationChannel(
             const AndroidNotificationChannel('family', 'Family', description: 'Reminders and alerts from family sharing', importance: Importance.max));
+        // Distress alerts only: a loud siren at alarm volume, so it wakes people up
+        await _n.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.createNotificationChannel(const AndroidNotificationChannel(
+            'distress', 'Distress alerts',
+            description: 'Loud alarm when someone you look after presses the Distress button',
+            importance: Importance.max,
+            playSound: true,
+            sound: RawResourceAndroidNotificationSound('distress'),
+            enableVibration: true,
+            audioAttributesUsage: AudioAttributesUsage.alarm));
       } catch (_) {}
       final launch = await _n.getNotificationAppLaunchDetails();
       if (launch?.didNotificationLaunchApp == true) {
@@ -82,8 +92,25 @@ class Remind {
     android: AndroidNotificationDetails('updates', 'App updates', channelDescription: 'A new version of the app is ready', importance: Importance.defaultImportance),
   );
 
+  // Distress: the siren repeats until it is opened (FLAG_INSISTENT), shown on the lock screen
+  static final _distressDetails = NotificationDetails(
+    android: AndroidNotificationDetails('distress', 'Distress alerts',
+        channelDescription: 'Loud alarm when someone you look after presses the Distress button',
+        importance: Importance.max,
+        priority: Priority.max,
+        category: AndroidNotificationCategory.alarm,
+        visibility: NotificationVisibility.public,
+        playSound: true,
+        sound: const RawResourceAndroidNotificationSound('distress'),
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+        enableVibration: true,
+        vibrationPattern: Int64List.fromList([0, 800, 300, 800, 300, 800]),
+        additionalFlags: Int32List.fromList([4]),
+        ticker: 'Distress'),
+  );
+
   /// Shows a notification now, once per [key] (so the same alert doesn't repeat). where: medicines | care | update | family
-  static Future<void> now(String key, String title, String body, {String where = 'care', bool update = false}) async {
+  static Future<void> now(String key, String title, String body, {String where = 'care', bool update = false, bool distress = false}) async {
     if (!_ready) return;
     try {
       final seen = KV.i.json('nxNotified');
@@ -94,7 +121,7 @@ class Remind {
       // keep the newest 200
       final keep = m.entries.toList()..sort((a, b) => (b.value as num).compareTo(a.value as num));
       KV.i.setJson('nxNotified', Map.fromEntries(keep.take(200)));
-      await _n.show(80000 + key.hashCode.abs() % 9000, title, body, update ? _updateDetails : _alertDetails, payload: where);
+      await _n.show(80000 + key.hashCode.abs() % 9000, title, body, distress ? _distressDetails : (update ? _updateDetails : _alertDetails), payload: where);
     } catch (_) {}
   }
 

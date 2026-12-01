@@ -19,6 +19,7 @@ import 'doc_view.dart';
 import 'reports.dart';
 import 'shell.dart';
 import 'issues.dart';
+import 'recovery.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -56,7 +57,7 @@ class HomeScreen extends StatelessWidget {
         final hasWarn = Care.warnings().isNotEmpty;
         var i = 0;
 
-        return RefreshIndicator(
+        return FocusLayer(child: RefreshIndicator(
           onRefresh: () => Cloud.i.pull(),
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 26, 16, 150), children: [
             Rise(
@@ -64,7 +65,10 @@ class HomeScreen extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${_weekday(now)}, ${now.day} ${_month(now)}${issue != null ? ' · ${issue.title}' : ''}', style: TextStyle(color: m.muted, fontSize: 14)),
+                  Row(children: [
+                    Expanded(child: Text('${_weekday(now)}, ${now.day} ${_month(now)}${issue != null ? ' · ${issue.title}' : ''}', style: TextStyle(color: m.muted, fontSize: 14))),
+                    const FocusButton(),
+                  ]),
                   const SizedBox(height: 6),
                   Text.rich(TextSpan(children: [
                     TextSpan(text: name.isEmpty ? '$part.' : '$part,\n'),
@@ -118,6 +122,8 @@ class HomeScreen extends StatelessWidget {
                   ]),
                 ),
               ),
+            const SizedBox(height: 12),
+            Rise(index: i++, child: const HealCard()),
             // status chips two in a row, like the main app
             for (var k = 0; k < chips.take(4).length; k += 2) ...[
               const SizedBox(height: 12),
@@ -217,7 +223,7 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 18),
             const LabelsNotice(),
           ]),
-        );
+        ));
       },
     );
   }

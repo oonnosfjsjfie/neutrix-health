@@ -38,6 +38,18 @@
         .bottom .red { background: #dc2626; border-color: #dc2626; }
         .bottom .wide { grid-column: 1 / -1; }
         .bottom .stop { background: #fff; color: #991b1b; border-color: #fff; }
+        .bottom .help { background: #1d4ed8; border-color: #1d4ed8; } .bottom .help.on { background: #fff; color: #1d4ed8; border-color: #fff; }
+        .sheet { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.5); display: flex; align-items: flex-end; justify-content: center; padding: 12px; }
+        .sheet > div { width: 100%; max-width: 480px; background: #17121360; background: #1a1314; border: 1px solid var(--line); border-radius: 22px; padding: 18px; }
+        .sheet h3 { margin: 0 0 6px; font-size: 18px; } .sheet p { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.4; }
+        .sheet input { width: 100%; padding: 13px 14px; border-radius: 14px; border: 1px solid var(--line); background: #0d0a0b; color: #fff; font: 500 16px Inter, system-ui, sans-serif; margin-bottom: 10px; }
+        .sheet .g { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .sheet .g a, .sheet .g button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; border-radius: 14px; border: 1px solid var(--line); background: #241a1b; color: #fff; font: 700 15px Inter, system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+        .sheet .g .wide { grid-column: 1 / -1; } .sheet .g .pri { background: #1d4ed8; border-color: #1d4ed8; } .sheet .g .x { background: transparent; }
+        .helper-pin { display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -100%); white-space: nowrap; }
+        .helper-pin i { width: 16px; height: 16px; border-radius: 50%; background: #3b82f6; border: 3px solid #fff; box-shadow: 0 0 0 5px rgba(59,130,246,.25); }
+        .helper-pin b { font: 700 11.5px Inter, system-ui, sans-serif; color: #fff; background: #1d4ed8; padding: 2px 7px; border-radius: 8px; margin-bottom: 3px; }
+        .helper-pin.me b { background: #059669; }
         .msg { position: fixed; z-index: 11; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; background: var(--bg); }
         .msg div { max-width: 420px; } .msg h2 { margin: 0 0 8px; font-size: 22px; } .msg p { color: var(--muted); line-height: 1.5; margin: 0; }
         .me-pin { width: 18px; height: 18px; border-radius: 50%; background: #3b82f6; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(59,130,246,.25); }
@@ -57,7 +69,8 @@
     </header>
     <nav class="bottom" id="actions">
         <button type="button" id="follow">🎯 <span>Centre on them</span></button>
-        <button type="button" id="meBtn">📍 <span>Show me too</span></button>
+        <button type="button" id="shareBtn">🔗 <span>Share link</span></button>
+        <button type="button" id="meBtn" class="wide help">📍 <span>Share my location too</span></button>
         <a class="red" href="tel:112">🆘 Call 112</a>
         <a href="tel:108">🚑 Call 108</a>
     </nav>
@@ -66,7 +79,7 @@
     <script src="firebase-config.js?v=20261128t"></script>
     <script src="neutrix-cloud.js?v=20261201b"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-    <script src="distress.js?v=20261201a"></script>
+    <script src="distress.js?v=20261201b"></script>
     <script>
     (function () {
         const q = new URLSearchParams(location.search);
@@ -114,6 +127,8 @@
             $('sub').textContent = parts.join(' · ');
             const st = $('stopBtn');
             if (mine && st) st.hidden = !on;
+            if (!on && myHelp) stopHelping();
+            $('meBtn').hidden = mine || !on;
         }
         setInterval(header, 5000);
 
@@ -130,29 +145,118 @@
             header();
         }
 
-        // Your own place (optional): blue dot and how far you are
+        // ---------- Location on this phone (in the Neutrix Flutter app the phone gives it) ----------
+        const flutter = /[?&]embed=flutter\b/.test(location.search) && window.NxFlutter;
+        const fcalls = {}; let fseq = 0;
+        if (flutter && !window.NxFlutterReply) window.NxFlutterReply = (i, ok, v) => { const c = fcalls[i]; if (!c) return; delete fcalls[i]; ok ? c.res(v) : c.rej(new Error(String(v))); };
+        const fcall = (call, args) => new Promise((res, rej) => { const i = ++fseq + 1000; fcalls[i] = { res, rej }; NxFlutter.postMessage(JSON.stringify({ call, id: i, args: args || {} })); });
+        function watchMe(ok, bad) {
+            if (flutter) {
+                let on = true;
+                const tick = () => fcall('getLocation').then(p => { if (on && p) ok({ lat: p.lat, lng: p.lng, acc: p.acc }); }).catch(e => on && bad(e));
+                tick(); const iv = setInterval(tick, 10000);
+                return () => { on = false; clearInterval(iv); };
+            }
+            if (!navigator.geolocation) { bad(new Error('nogeo')); return () => {}; }
+            const w = navigator.geolocation.watchPosition(p => ok({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }), bad, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+            return () => navigator.geolocation.clearWatch(w);
+        }
+        const rnd = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', x = new Uint32Array(24); crypto.getRandomValues(x); return Array.from(x, n => a[n % a.length]).join(''); };
+        const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
+        let dbRef = null;
+
+        // ---------- People helping: they share THEIR location back; everyone with the link sees them ----------
+        const helperMarks = {};
+        let myHelp = ls.get('nxHelp:' + id) ? JSON.parse(ls.get('nxHelp:' + id)) : null;   // { hid, name }
+        let stopWatch = null, lastSend = 0;
+        function drawHelpers(q) {
+            const seen = new Set();
+            q.forEach(doc => {
+                const h = doc.data(); if (h.lat == null) return;
+                const up = h.updatedAt && h.updatedAt.toMillis ? h.updatedAt.toMillis() : Date.now();
+                if (Date.now() - up > 15 * 60000) return;   // gone quiet: hide
+                seen.add(doc.id);
+                const isMe = myHelp && myHelp.hid === doc.id;
+                const icon = L.divIcon({ className: '', html: `<div class="helper-pin${isMe ? ' me' : ''}"><b></b><i></i></div>`, iconSize: [0, 0] });
+                let m = helperMarks[doc.id];
+                if (!m) { m = helperMarks[doc.id] = L.marker([h.lat, h.lng], { icon, keyboard: false }).addTo(map); }
+                else { m.setLatLng([h.lat, h.lng]); m.setIcon(icon); }
+                const el = m.getElement && m.getElement(); const lab = el && el.querySelector('b');
+                if (lab) lab.textContent = (isMe ? T('You', 'നിങ്ങൾ') : String(h.name || T('Helper', 'സഹായി'))).slice(0, 24);
+                if (isMe) myPos = [h.lat, h.lng];
+            });
+            Object.keys(helperMarks).forEach(k => { if (!seen.has(k)) { helperMarks[k].remove(); delete helperMarks[k]; } });
+            header();
+        }
+        function helpBtn() {
+            const b = $('meBtn'); b.classList.toggle('on', !!myHelp);
+            b.querySelector('span').textContent = myHelp ? T('Stop sharing my location', 'എന്റെ ലൊക്കേഷൻ നിർത്തുക') : T('Share my location too', 'എന്റെ ലൊക്കേഷനും പങ്കിടുക');
+        }
+        function startHelping(name) {
+            myHelp = { hid: (myHelp && myHelp.hid) || rnd(), name: name.slice(0, 40) };
+            ls.set('nxHelp:' + id, JSON.stringify(myHelp)); ls.set('nxHelperName', myHelp.name);
+            helpBtn();
+            let firstFix = true;
+            stopWatch = watchMe(p => {
+                myPos = [p.lat, p.lng];
+                if (firstFix && data && data.lat != null) { map.fitBounds([myPos, [data.lat, data.lng]], { padding: [70, 70] }); follow = false; }
+                firstFix = false;
+                if (Date.now() - lastSend < 8000 || !dbRef) return;
+                lastSend = Date.now();
+                dbRef.collection('distress').doc(id).collection('helpers').doc(myHelp.hid).set({ name: myHelp.name, lat: +p.lat.toFixed(6), lng: +p.lng.toFixed(6), acc: Math.round(p.acc || 0), updatedAt: firebase.firestore.FieldValue.serverTimestamp() })
+                    .catch(e => { console.warn('[distress] help', e); if (e && e.code === 'permission-denied') { stopHelping(); $('sub').textContent = T('They have stopped sharing, so you cannot share back now.', 'അവർ പങ്കിടൽ നിർത്തി.'); } });
+            }, () => { stopHelping(); $('sub').textContent = T('Your location is blocked. Allow location for this site or app and try again.', 'നിങ്ങളുടെ ലൊക്കേഷൻ തടഞ്ഞിരിക്കുന്നു.'); });
+        }
+        function stopHelping() {
+            if (stopWatch) stopWatch(); stopWatch = null;
+            if (myHelp && dbRef) dbRef.collection('distress').doc(id).collection('helpers').doc(myHelp.hid).delete().catch(() => {});
+            myHelp = null; ls.set('nxHelp:' + id, null); helpBtn();
+        }
+        function sheet(html) {
+            const w = document.createElement('div'); w.className = 'sheet'; w.innerHTML = `<div>${html}</div>`;
+            w.addEventListener('click', e => { if (e.target === w) w.remove(); });
+            document.body.appendChild(w); return w;
+        }
         $('meBtn').onclick = () => {
-            if (!navigator.geolocation) return;
-            $('meBtn').querySelector('span').textContent = T('Finding you…', 'കണ്ടെത്തുന്നു…');
-            navigator.geolocation.watchPosition(p => {
-                myPos = [p.coords.latitude, p.coords.longitude];
-                const icon = L.divIcon({ className: '', html: '<div class="me-pin"></div>', iconSize: [18, 18], iconAnchor: [9, 9] });
-                if (!me) { me = L.marker(myPos, { icon }).addTo(map); if (data && data.lat != null) map.fitBounds([myPos, [data.lat, data.lng]], { padding: [60, 60] }); follow = false; }
-                else me.setLatLng(myPos);
-                $('meBtn').querySelector('span').textContent = T('You (blue)', 'നിങ്ങൾ (നീല)');
-                header();
-            }, () => { $('meBtn').querySelector('span').textContent = T('Location blocked', 'ലൊക്കേഷൻ തടഞ്ഞു'); }, { enableHighAccuracy: true });
+            if (myHelp) { stopHelping(); return; }
+            let def = ls.get('nxHelperName') || '';
+            if (!def) { try { def = (JSON.parse(ls.get('neutrix_hospital_profile') || '{}').patientName || '').split(/\s+/)[0]; } catch (e) {} }
+            const w = sheet(`<h3>📍 ${T('Share your location with everyone on this map', 'ഈ മാപ്പിലെ എല്ലാവരുമായും നിങ്ങളുടെ ലൊക്കേഷൻ പങ്കിടുക')}</h3>
+                <p>${T('So they know you are coming. Anyone with this link will see you, with your name. You can stop any time.', 'നിങ്ങൾ വരുന്നുണ്ടെന്ന് അവർക്ക് അറിയാം. ഈ ലിങ്കുള്ള എല്ലാവർക്കും നിങ്ങളെ കാണാം. എപ്പോൾ വേണമെങ്കിലും നിർത്താം.')}</p>
+                <input type="text" maxlength="40" placeholder="${T('Your name (e.g. Ravi, son)', 'നിങ്ങളുടെ പേര്')}" autocomplete="name">
+                <div class="g"><button type="button" class="pri wide go">📍 ${T('Start sharing my location', 'എന്റെ ലൊക്കേഷൻ പങ്കിടുക')}</button><button type="button" class="x wide no">${T('Cancel', 'റദ്ദാക്കുക')}</button></div>`);
+            const inp = w.querySelector('input'); inp.value = def;
+            w.querySelector('.no').onclick = () => w.remove();
+            w.querySelector('.go').onclick = () => { const n = inp.value.trim(); if (!n) { inp.focus(); return; } w.remove(); startHelping(n); };
+            setTimeout(() => inp.focus(), 50);
         };
+        // Share this live map with more people (anyone with the link can see it)
+        $('shareBtn').onclick = () => {
+            const name = (data && data.name) || T('Someone', 'ഒരാൾ');
+            const link = location.origin + location.pathname + '?id=' + id;
+            const text = T(`🆘 ${name} pressed the Distress button and may need help. Live location: ${link}`, `🆘 ${name} ഡിസ്ട്രസ് ബട്ടൺ അമർത്തി. ലൈവ് ലൊക്കേഷൻ: ${link}`);
+            const subj = encodeURIComponent(T(`🆘 ${name} needs help: live location`, `🆘 ${name}-ന് സഹായം വേണം`));
+            const w = sheet(`<h3>🔗 ${T('Share this live map', 'ഈ ലൈവ് മാപ്പ് പങ്കിടുക')}</h3><p>${T('Anyone with the link can see where they are (and anyone sharing back).', 'ലിങ്കുള്ള എല്ലാവർക്കും കാണാം.')}</p>
+                <div class="g"><a href="https://wa.me/?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">🟢 WhatsApp</a><a href="mailto:?subject=${subj}&body=${encodeURIComponent(text)}">📧 ${T('Gmail / email', 'ജിമെയിൽ')}</a>
+                <a href="sms:?body=${encodeURIComponent(text)}">💬 SMS</a><button type="button" class="cp">📋 ${T('Copy link', 'കോപ്പി')}</button><button type="button" class="x wide no">${T('Close', 'അടയ്ക്കുക')}</button></div>`);
+            w.querySelector('.no').onclick = () => w.remove();
+            w.querySelector('.cp').onclick = async e => {
+                if (flutter) { fcall('shareText', { text }).catch(() => {}); return; }
+                try { if (navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent)) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); e.target.textContent = '✓ ' + T('Copied', 'കോപ്പി ചെയ്തു'); } } catch (x) { try { await navigator.clipboard.writeText(text); e.target.textContent = '✓ ' + T('Copied', 'കോപ്പി ചെയ്തു'); } catch (y) {} }
+            };
+        };
+        helpBtn();
 
         // The owner (from the app): a Stop button right here
         if (mine) {
             const b = document.createElement('button'); b.type = 'button'; b.id = 'stopBtn'; b.className = 'stop wide';
             b.textContent = '■ ' + T('Stop sharing my location', 'ലൊക്കേഷൻ പങ്കിടൽ നിർത്തുക');
             b.onclick = async () => {
-                const flutter = /[?&]embed=flutter\b/.test(location.search) && window.NxFlutter;
                 if (!flutter && !window.NxDistress) return;
-                if (!confirm(T('Stop sharing your live location?', 'ലൈവ് ലൊക്കേഷൻ പങ്കിടൽ നിർത്തണോ?'))) return;
-                b.disabled = true; if (flutter) NxFlutter.postMessage(JSON.stringify({ call: 'distressStop', id: 0, args: {} })); else await NxDistress.stop(); b.hidden = true;
+                const w = sheet(`<h3>■ ${T('Stop sharing your live location?', 'ലൈവ് ലൊക്കേഷൻ പങ്കിടൽ നിർത്തണോ?')}</h3><p>${T('Everyone with the link will see your last place as "stopped".', 'ലിങ്കുള്ളവർ അവസാന സ്ഥലം "നിർത്തി" എന്ന് കാണും.')}</p>
+                    <div class="g"><button type="button" class="wide yes" style="background:#fff;color:#991b1b">■ ${T('Yes, stop sharing', 'അതെ, നിർത്തുക')}</button><button type="button" class="x wide no">${T('Keep sharing', 'തുടരുക')}</button></div>`);
+                w.querySelector('.no').onclick = () => w.remove();
+                w.querySelector('.yes').onclick = async () => { w.remove(); b.disabled = true; if (flutter) NxFlutter.postMessage(JSON.stringify({ call: 'distressStop', id: 0, args: {} })); else await NxDistress.stop(); b.hidden = true; };
             };
             $('actions').appendChild(b);
             $('meBtn').hidden = true;
@@ -160,6 +264,9 @@
 
         // ---------- Live ----------
         NeutrixCloud.init().then(({ db }) => {
+            dbRef = db;
+            db.collection('distress').doc(id).collection('helpers').onSnapshot(drawHelpers, e => console.warn('[distress] helpers', e));
+            if (myHelp && !mine) startHelping(myHelp.name);
             db.collection('distress').doc(id).onSnapshot(s => {
                 if (!s.exists) return fail(T('This link has ended', 'ഈ ലിങ്ക് അവസാനിച്ചു'), T('The person deleted it or the link is wrong.', 'അവർ ഇത് നീക്കം ചെയ്തു, അല്ലെങ്കിൽ ലിങ്ക് തെറ്റാണ്.'));
                 draw(s.data());

@@ -328,3 +328,11 @@ if gradle.suffix == '.kts' and 'proguard-rules.pro' not in g2:
     print('patch_android: R8 keep rules', 'proguard-rules.pro' in g2)
 gradle.write_text(g2)
 print('patch_android: label, permissions, queries, minSdk 23, lint ->', gradle.name)
+
+# Distress alarm: a loud siren used ONLY for Distress alerts (notification channel "distress")
+import shutil
+raw = root / 'src/main/res/raw'
+raw.mkdir(parents=True, exist_ok=True)
+shutil.copy(pathlib.Path(__file__).parent / 'distress.wav', raw / 'distress.wav')
+(raw / 'keep_distress.xml').write_text('<?xml version="1.0" encoding="utf-8"?>\n<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/distress" />\n')
+print('distress alarm sound added')

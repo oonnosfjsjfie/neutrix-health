@@ -39,7 +39,7 @@ class Push {
       FirebaseMessaging.onMessage.listen((r) {
         final d = r.data;
         Remind.now('${d['key'] ?? 'push|${DateTime.now().millisecondsSinceEpoch}'}', r.notification?.title ?? '${d['title'] ?? 'Neutrix'}',
-            r.notification?.body ?? '${d['body'] ?? ''}', where: where(d));
+            r.notification?.body ?? '${d['body'] ?? ''}', where: where(d), distress: '${d['kind'] ?? ''}' == 'distress');
       });
       FirebaseMessaging.onMessageOpenedApp.listen((r) => onOpen?.call(where(r.data)));
       final first = await m.getInitialMessage();

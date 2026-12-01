@@ -50,7 +50,7 @@ service cloud.firestore {
         && id.matches('^[A-Z2-9]{20}$')
         && request.resource.data.owner == request.auth.uid
         && (resource == null || resource.data.owner == request.auth.uid)
-        && request.resource.data.keys().hasOnly(['owner', 'v', 'name', 'issue', 'day', 'due', 'taken', 'pending', 'week', 'pct', 'low', 'alerts', 'distress', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['owner', 'v', 'name', 'issue', 'day', 'due', 'taken', 'pending', 'week', 'pct', 'low', 'alerts', 'distress', 'heal', 'healPain', 'healWeek', 'shop', 'updatedAt'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 40
         && request.resource.data.issue is string && request.resource.data.issue.size() <= 80
         && request.resource.data.pending is list && request.resource.data.pending.size() <= 20
@@ -148,6 +148,48 @@ service cloud.firestore {
         && request.resource.data.trail is list && request.resource.data.trail.size() <= 80
         && request.resource.data.updatedAt == request.time;
       allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+
+      // People who opened the link can share THEIR location back (no account needed). Everyone with the link sees
+      // them on the same map. {hid} is a long random id kept only on that person's phone; they can stop any time.
+      match /helpers/{hid} {
+        allow read: if true;
+        allow create, update: if hid.matches('^[A-Za-z0-9]{24}$')
+          && get(/databases/$(database)/documents/distress/$(id)).data.active == true
+          && request.resource.data.keys().hasOnly(['name', 'lat', 'lng', 'acc', 'updatedAt'])
+          && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 40
+          && request.resource.data.lat is number && request.resource.data.lng is number
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if true;
+      }
+    }
+
+    // ---------- Find a Neutrix user by email (to send them a Distress alert) ----------
+    // Each person adds only their own email -> uid. Anyone signed in can look up one exact email (no listing).
+    match /userByEmail/{email} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create, update: if signedIn()
+        && request.auth.token.email != null && email == request.auth.token.email.lower()
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // ---------- Alerts sent straight to one person (Distress from someone who typed their email) ----------
+    match /inbox/{uid}/items/{item} {
+      allow read, delete: if isOwner(uid);
+      allow update: if isOwner(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen']);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['from', 'name', 'kind', 'dz', 'seen', 'at'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.kind == 'distress'
+        && request.resource.data.seen == false
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.dz is string
+        && get(/databases/$(database)/documents/distress/$(request.resource.data.dz)).data.owner == request.auth.uid
+        && get(/databases/$(database)/documents/distress/$(request.resource.data.dz)).data.active == true
+        && request.resource.data.at == request.time;
     }
 
     // ---------- Phone push: each person's own phone tokens (the server sends family notifications to them) ----------

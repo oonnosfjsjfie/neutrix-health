@@ -204,13 +204,15 @@ class _LiveSheet extends StatelessWidget {
                 style: TextStyle(color: m.muted)),
             const SizedBox(height: 10),
             if (c.phone.isNotEmpty) ...[
-              Row(children: [
-                Expanded(child: _btn('💬 ${Data.L('SMS $who', '$who-ന് SMS')}', () => launchUrl(Uri.parse('sms:${c.phone}?body=${Uri.encodeComponent(text)}')))),
-                const SizedBox(width: 8),
-                Expanded(child: _btn('🟢 WhatsApp', () => launchUrl(Uri.parse('https://wa.me/$wa?text=${Uri.encodeComponent(text)}'), mode: LaunchMode.externalApplication), outline: true)),
-              ]),
+              _btn('💬 ${Data.L('SMS $who', '$who-ന് SMS')}', () => launchUrl(Uri.parse('sms:${c.phone}?body=${Uri.encodeComponent(text)}'))),
               const SizedBox(height: 8),
             ],
+            Row(children: [
+              Expanded(child: _btn('🟢 WhatsApp', () => launchUrl(Uri.parse('https://wa.me/$wa?text=${Uri.encodeComponent(text)}'), mode: LaunchMode.externalApplication), outline: true)),
+              const SizedBox(width: 8),
+              Expanded(child: _btn('📧 ${Data.L('Gmail / email', 'ജിമെയിൽ')}', () => launchUrl(Uri.parse('mailto:?subject=${Uri.encodeComponent(Data.L('🆘 ${Distress.myName()} needs help: live location', '🆘 ${Distress.myName()}-ന് സഹായം വേണം'))}&body=${Uri.encodeComponent(text)}')), outline: true)),
+            ]),
+            const SizedBox(height: 8),
             Row(children: [
               if (c.phone.isNotEmpty) ...[
                 Expanded(child: _btn('📞 ${Data.L('Call $who', '$who-നെ വിളിക്കുക')}', () => launchUrl(Uri.parse('tel:${c.phone}')), outline: true)),
@@ -227,6 +229,7 @@ class _LiveSheet extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(child: _btn('🆘 ${Data.L('Call 112', '112 വിളിക്കുക')}', () => launchUrl(Uri.parse('tel:112')), outline: true)),
             ]),
+            _PeopleBox(id: id),
             const SizedBox(height: 8),
             _btn('■ ${Data.L('Stop sharing', 'പങ്കിടൽ നിർത്തുക')}', () async {
               final nav = Navigator.of(context);
@@ -349,6 +352,107 @@ class DistressBar extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Someone sent their Distress to me by email: a big red alert over the app.
+void showIncomingDistress(String name, String dz) {
+  final c = CrashReport.nav.currentContext;
+  if (c == null) return;
+  HapticFeedback.heavyImpact();
+  showDialog(
+    context: c,
+    barrierDismissible: false,
+    builder: (d) => Dialog(
+      backgroundColor: const Color(0xFF7F1D1D),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('🆘', style: TextStyle(fontSize: 60)),
+          const SizedBox(height: 8),
+          Text(Data.L('$name needs help', '$name-ന് സഹായം വേണം'), textAlign: TextAlign.center, style: display(24, Colors.white)),
+          const SizedBox(height: 6),
+          Text(Data.L('They pressed the Distress button. See where they are right now.', 'അവർ ഡിസ്ട്രസ് ബട്ടൺ അമർത്തി. ഇപ്പോൾ എവിടെയാണെന്ന് കാണുക.'),
+              textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFECACA))),
+          const SizedBox(height: 16),
+          _btn('🗺️ ${Data.L('View live location', 'ലൈവ് ലൊക്കേഷൻ കാണുക')}', () {
+            Navigator.pop(d);
+            openPage(c, 'distress.html?id=$dz', Data.L('Live location', 'ലൈവ് ലൊക്കേഷൻ'));
+          }, bg: Colors.white, fg: _dark),
+          const SizedBox(height: 8),
+          _btn('🆘 ${Data.L('Call 112', '112 വിളിക്കുക')}', () => launchUrl(Uri.parse('tel:112'))),
+          TextButton(onPressed: () => Navigator.pop(d), child: Text(Data.L('Close', 'അടയ്ക്കുക'), style: const TextStyle(color: Colors.white70))),
+        ]),
+      ),
+    ),
+  );
+}
+
+/// "Send to more people": Neutrix users get the alarm + an in-app alert; others get a Gmail with the link.
+class _PeopleBox extends StatefulWidget {
+  final String id;
+  const _PeopleBox({required this.id});
+  @override
+  State<_PeopleBox> createState() => _PeopleBoxState();
+}
+
+class _PeopleBoxState extends State<_PeopleBox> {
+  final c = TextEditingController();
+  bool busy = false;
+  String msg = '';
+
+  Future<void> send() async {
+    if (c.text.trim().isEmpty) return;
+    setState(() {
+      busy = true;
+      msg = Data.L('Sending…', 'അയയ്ക്കുന്നു…');
+    });
+    final r = await Distress.sendTo(c.text);
+    final parts = <String>[];
+    if (r.found.isNotEmpty) parts.add('✓ ${Data.L('Sent in Neutrix to ${r.found.join(', ')}', 'Neutrix-ൽ അയച്ചു: ${r.found.join(', ')}')}');
+    if (r.other.isNotEmpty) {
+      parts.add('📧 ${Data.L('Not on Neutrix (or not updated yet): opening Gmail for ${r.other.join(', ')}', 'Neutrix-ൽ ഇല്ല: ${r.other.join(', ')}-ന് ജിമെയിൽ')}');
+      final subj = Uri.encodeComponent(Data.L('🆘 ${Distress.myName()} needs help: live location', '🆘 ${Distress.myName()}-ന് സഹായം വേണം'));
+      launchUrl(Uri.parse('mailto:${r.other.map(Uri.encodeComponent).join(',')}?subject=$subj&body=${Uri.encodeComponent(Distress.message(widget.id))}'));
+    }
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      msg = parts.isEmpty ? Data.L('Type at least one email.', 'ഒരു ഇമെയിലെങ്കിലും ടൈപ്പ് ചെയ്യുക.') : parts.join('\n');
+      if (r.other.isEmpty && r.found.isNotEmpty) c.clear();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = MX.of(context);
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: m.line, width: 1.5)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(Data.L('Send to more people', 'കൂടുതൽ പേർക്ക് അയയ്ക്കുക'), style: const TextStyle(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 2),
+        Text(Data.L('Type their Gmail. Neutrix users get a loud alarm in the app; others get an email with the link.', 'അവരുടെ ജിമെയിൽ ടൈപ്പ് ചെയ്യുക. Neutrix ഉപയോഗിക്കുന്നവർക്ക് അലാറം; മറ്റുള്ളവർക്ക് ഇമെയിൽ.'),
+            style: TextStyle(color: m.muted, fontSize: 12.5)),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(
+            child: TextField(
+              controller: c,
+              keyboardType: TextInputType.emailAddress,
+              autocorrect: false,
+              onSubmitted: (_) => send(),
+              decoration: InputDecoration(hintText: 'name@gmail.com, …', isDense: true, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(height: 46, child: FilledButton(onPressed: busy ? null : send, style: FilledButton.styleFrom(backgroundColor: _red), child: Text(Data.L('Send', 'അയയ്ക്കുക')))),
+        ]),
+        if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(msg, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
+      ]),
     );
   }
 }

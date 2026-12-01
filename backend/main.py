@@ -130,6 +130,26 @@ def push_family(req: PushRequest, authorization: str = Header("")):
         return {"ok": False, "message": "Could not send."}
 
 
+class DistressToRequest(BaseModel):
+    dz: str
+    to: list[str] = []
+
+
+@app.post("/api/push/distress-to")
+def push_distress_to(req: DistressToRequest, authorization: str = Header("")):
+    """Distress sent straight to Neutrix users by email: the alarm on their phones (the in-app alert is already saved)."""
+    token = authorization.split(" ", 1)[1] if authorization.lower().startswith("bearer ") else ""
+    try:
+        return {"ok": True, **push.distress_to(token, req.dz, req.to)}
+    except admin_tools.AdminNotConfigured as e:
+        return {"ok": False, "message": str(e), "setup": True}
+    except PermissionError as e:
+        return {"ok": False, "message": str(e)}
+    except Exception as e:
+        print(f"[push] distress-to failed: {e}")
+        return {"ok": False, "message": "Could not send."}
+
+
 @app.get("/api/push/sweep")
 def push_sweep():
     """Run every 30 minutes by GitHub Actions: doses past their time and not ticked -> family's phones."""

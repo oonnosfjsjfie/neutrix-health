@@ -44,6 +44,16 @@
             });
         } catch (e) {}
     }
+    // Distress only: a loud siren (the same sound the phone notification uses), three times
+    let sirenOn = null;
+    function siren() {
+        try {
+            if (sirenOn) return;
+            const a = new Audio('assets/distress.wav'); let n = 0;
+            a.onended = () => { if (++n < 3) a.play().catch(() => {}); else sirenOn = null; };
+            sirenOn = a; a.play().catch(() => { sirenOn = null; beep(true); });
+        } catch (e) { beep(true); }
+    }
     function popup(code, ev) {
         let stack = document.getElementById('cgPops');
         if (!stack) { stack = document.createElement('div'); stack.id = 'cgPops'; stack.className = 'cg-pops'; stack.setAttribute('aria-live', 'assertive'); document.body.appendChild(stack); }
@@ -57,8 +67,10 @@
         el.querySelector('.cg-pop-view').onclick = () => { el.remove(); const c = document.getElementById('cg-' + code); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1800); } };
         stack.prepend(el);
         while (stack.children.length > 4) stack.lastChild.remove();
-        if (window.NxNotify) NxNotify.add({ id: `family|${code}|${ev.id}`, icon: '👨‍👩‍👧', level: ev.level, title: ev.level === 'red' ? L('Family: needs attention', 'കുടുംബം: ശ്രദ്ധിക്കുക') : L('Family: dose missed', 'കുടുംബം: ഡോസ് വിട്ടുപോയി'), text: ev.text, href: 'caregiver.html', issue: '', silent: true, noPhone: (() => { try { return localStorage.getItem('nxPushOn') === '1'; } catch (e) { return false; } })() });
-        beep(ev.level === 'red');
+        const dzId = String(ev.id).startsWith('dz|') ? String(ev.id).slice(3) : '';
+        if (dzId && window.NxNotify) NxNotify.add({ id: `family|${code}|${ev.id}`, icon: '🆘', level: 'red', alarm: true, title: L('Distress: needs help now', 'ഡിസ്ട്രസ്: ഉടനെ സഹായം വേണം'), text: ev.text, href: 'distress.html?id=' + dzId, issue: '', silent: true, noPhone: (() => { try { return localStorage.getItem('nxPushOn') === '1'; } catch (e) { return false; } })() });
+        else if (window.NxNotify) NxNotify.add({ id: `family|${code}|${ev.id}`, icon: '👨‍👩‍👧', level: ev.level, title: ev.level === 'red' ? L('Family: needs attention', 'കുടുംബം: ശ്രദ്ധിക്കുക') : L('Family: dose missed', 'കുടുംബം: ഡോസ് വിട്ടുപോയി'), text: ev.text, href: 'caregiver.html', issue: '', silent: true, noPhone: (() => { try { return localStorage.getItem('nxPushOn') === '1'; } catch (e) { return false; } })() });
+        if (String(ev.id).startsWith('dz|')) siren(); else beep(ev.level === 'red');
         if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
             try { const n = new Notification(ev.level === 'red' ? L('Neutrix: needs attention', 'Neutrix: ശ്രദ്ധിക്കുക') : L('Neutrix: dose missed', 'Neutrix: ഡോസ് വിട്ടുപോയി'), { body: ev.text, tag: code + ev.id, icon: 'assets/neutrix-icon.png' }); n.onclick = () => { window.focus(); n.close(); }; } catch (e) {}
         }
@@ -99,6 +111,10 @@
             ${stale ? `<p class="nxc-issue">${esc(L('Not updated for over a day. They may not have opened the app, or their phone is offline.', 'ഒരു ദിവസത്തിലേറെയായി പുതുക്കിയിട്ടില്ല.'))}</p>` : ''}
             ${distressOf(d) ? `<a class="cg-distress" href="distress.html?id=${encodeURIComponent(d.distress.id)}"><span class="cg-dz-dot" aria-hidden="true"></span><span><b>🆘 ${esc(L(`${d.name || 'They'} pressed the Distress button`, `${d.name || 'അവർ'} ഡിസ്ട്രസ് ബട്ടൺ അമർത്തി`))}</b><small>${esc(L('Tap to see where they are now (live map)', 'ഇപ്പോൾ എവിടെയാണെന്ന് കാണാൻ തൊടുക (ലൈവ് മാപ്പ്)'))}</small></span><span aria-hidden="true">›</span></a>` : ''}
             ${(d.alerts || []).length ? `<div class="nxc-urgent"><b>⚠️ ${esc(L('Needs attention', 'ശ്രദ്ധിക്കേണ്ടത്'))}</b>${d.alerts.map(a => `<p>${esc(a)}</p>`).join('')}</div>` : ''}
+            <div class="cg-brief-row"><button type="button" class="btn-primary cg-brief" data-code="${esc(code)}">▶ ${esc(L("Play today's briefing", 'ഇന്നത്തെ വിവരം കേൾക്കുക'))}</button><button type="button" class="btn-secondary cg-brief-share" data-code="${esc(code)}">💬 ${esc(L('Share', 'ഷെയർ'))}</button></div>
+            ${healBlock(d)}
+            ${(d.shop || []).length ? `<details class="cg-shop"><summary>🛒 ${esc(L(`Shopping list (${d.shop.length})`, `ഷോപ്പിങ് ലിസ്റ്റ് (${d.shop.length})`))}</summary><ul>${d.shop.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+                <button type="button" class="btn-secondary cg-shop-share" data-code="${esc(code)}" style="width:auto;margin:0">💬 ${esc(L('Share list', 'ലിസ്റ്റ് ഷെയർ'))}</button></details>` : ''}
             ${isToday ? `<p class="fam-today"><b>${esc(L(`Today: ${d.taken} of ${d.due} doses taken`, `ഇന്ന്: ${d.due}-ൽ ${d.taken} ഡോസ്`))}</b></p>
                 ${overdue.length ? `<div class="nxc-issue high"><b>${esc(L('Not ticked yet (time has passed)', 'ടിക്ക് ചെയ്തിട്ടില്ല (സമയം കഴിഞ്ഞു)'))}</b><ul>${overdue.map(p => `<li>${esc(p.m)} · ${esc(L(...SLOT_NAME[p.s] || SLOT_NAME.unclear))}</li>`).join('')}</ul></div>` : ''}
                 ${later.length ? `<p class="nxh-muted">${esc(L('Later today', 'ഇന്ന് പിന്നീട്'))}: ${esc(later.map(p => p.m).join(', '))}</p>` : ''}
@@ -218,6 +234,59 @@
         $('cgView').querySelectorAll('.cg-nudge').forEach(b => b.addEventListener('click', () => nudgeBox(b.dataset.code)));
         $('cgView').querySelectorAll('.fam-card[data-code]').forEach(c => { c.id = 'cg-' + c.dataset.code; });
         $('cgView').querySelectorAll('.cg-more-btn[data-view]').forEach(b => b.addEventListener('click', () => openView(b.dataset.code, b.dataset.view)));
+        $('cgView').querySelectorAll('.cg-brief').forEach(b => b.addEventListener('click', () => playBrief(b)));
+        $('cgView').querySelectorAll('.cg-brief-share').forEach(b => b.addEventListener('click', () => shareBrief(b.dataset.code)));
+        $('cgView').querySelectorAll('.cg-shop-share').forEach(b => b.addEventListener('click', () => { const d = data[b.dataset.code]; if (!d) return; window.open('https://wa.me/?text=' + encodeURIComponent('🛒 ' + L(`Shopping list for ${d.name || ''}`, `${d.name || ''}-ന് ഷോപ്പിങ് ലിസ്റ്റ്`) + '\n' + (d.shop || []).map(x => '• ' + x).join('\n')), '_blank'); }));
+    }
+    // ---------- Healing Score (the patient's daily check-in) ----------
+    function healBlock(d) {
+        if (!d || d.heal == null || d.heal < 0 && !(d.healWeek || []).some(x => x >= 0)) return '';
+        const b = s => s >= 75 ? ['good', L('Healing well', 'നന്നായി ഭേദമാകുന്നു')] : s >= 50 ? ['ok', L('Getting there', 'മെച്ചപ്പെടുന്നു')] : s >= 30 ? ['low', L('A hard day', 'ബുദ്ധിമുട്ടുള്ള ദിവസം')] : ['bad', L('Not a good day', 'നല്ല ദിവസമല്ല')];
+        const t = d.heal >= 0 ? b(d.heal) : null;
+        return `<div class="cg-heal"><div><b>💗 ${esc(L('Healing Score', 'ഹീലിങ് സ്കോർ'))}</b><small>${esc(t ? t[1] + (d.healPain >= 0 ? L(` · pain ${d.healPain}/10`, ` · വേദന ${d.healPain}/10`) : '') : L('No check-in today yet', 'ഇന്ന് ചെക്ക്-ഇൻ ചെയ്തിട്ടില്ല'))}</small></div>
+            <div class="cg-heal-bars" aria-hidden="true">${(d.healWeek || []).map(x => `<i class="${x < 0 ? 'none' : b(x)[0]}" style="height:${x < 0 ? 8 : Math.max(10, x)}%"></i>`).join('')}</div>
+            <span class="cg-heal-n ${t ? t[0] : ''}">${d.heal >= 0 ? d.heal : '–'}</span></div>`;
+    }
+    // ---------- Today's briefing: everything in 30 seconds, read aloud (for whoever takes over care) ----------
+    function briefText(code) {
+        const d = data[code];
+        if (!d || d.error) return '';
+        const who = d.name || entryOf(code).name || L('your family member', 'കുടുംബാംഗം');
+        const today = dayKey(new Date()), isToday = d.day === today, h = new Date().getHours();
+        const out = [L(`Here is today's update for ${who}.`, `${who}-ന്റെ ഇന്നത്തെ വിവരം.`)];
+        if (distressOf(d)) out.push(L(`Important: ${who} pressed the Distress button. Open the live map now.`, `പ്രധാനം: ${who} ഡിസ്ട്രസ് ബട്ടൺ അമർത്തി. ലൈവ് മാപ്പ് ഇപ്പോൾ തുറക്കുക.`));
+        if (isToday && d.due) {
+            out.push(L(`${d.taken} of ${d.due} medicines taken so far.`, `${d.due}-ൽ ${d.taken} മരുന്നുകൾ കഴിച്ചു.`));
+            const over = (d.pending || []).filter(p => h >= SLOT_END[p.s]), later = (d.pending || []).filter(p => h < SLOT_END[p.s]);
+            if (over.length) out.push(L(`Not taken yet, and the time has passed: ${over.map(p => p.m).join(', ')}.`, `സമയം കഴിഞ്ഞിട്ടും കഴിച്ചിട്ടില്ല: ${over.map(p => p.m).join(', ')}.`));
+            if (later.length) { const p = later[0]; out.push(L(`Next: ${p.m}, ${(SLOT_NAME[p.s] || SLOT_NAME.unclear)[0].toLowerCase()}.`, `അടുത്തത്: ${p.m}, ${(SLOT_NAME[p.s] || SLOT_NAME.unclear)[1]}.`)); }
+            if (!over.length && !later.length) out.push(L('All medicines for today are done.', 'ഇന്നത്തെ എല്ലാ മരുന്നുകളും കഴിഞ്ഞു.'));
+        } else if (!isToday) out.push(L('Their phone has not sent today\'s medicines yet.', 'ഇന്നത്തെ മരുന്ന് വിവരം ഇതുവരെ വന്നിട്ടില്ല.'));
+        if (d.heal >= 0) out.push(L(`Healing score today: ${d.heal} out of 100${d.healPain >= 0 ? `, pain ${d.healPain} out of 10` : ''}.`, `ഇന്നത്തെ ഹീലിങ് സ്കോർ ${d.heal}/100${d.healPain >= 0 ? `, വേദന ${d.healPain}/10` : ''}.`));
+        const al = (d.alerts || []);
+        if (al.length) out.push(L(`Needs attention: ${al.join('. ')}.`, `ശ്രദ്ധിക്കേണ്ടത്: ${al.join('. ')}.`));
+        if ((d.low || []).length) out.push(L(`Running low: ${d.low.join(', ')}.`, `തീരാറായത്: ${d.low.join(', ')}.`));
+        if (d.pct >= 0) out.push(L(`This week they took ${d.pct} percent of their medicines.`, `ഈ ആഴ്ച ${d.pct}% മരുന്നുകൾ കഴിച്ചു.`));
+        return out.join(' ');
+    }
+    let briefing = null;
+    async function playBrief(b) {
+        const A = window.NxAssistant;
+        if (briefing === b.dataset.code) { try { A && A.stopSpeak && A.stopSpeak(); speechSynthesis && speechSynthesis.cancel(); } catch (e) {} briefing = null; b.textContent = '▶ ' + L("Play today's briefing", 'ഇന്നത്തെ വിവരം കേൾക്കുക'); return; }
+        const text = briefText(b.dataset.code); if (!text) return;
+        briefing = b.dataset.code; b.textContent = '■ ' + L('Stop', 'നിർത്തുക');
+        const code = window.neutrixLang === 'Malayalam' ? 'ml-IN' : 'en-IN';
+        try {
+            if (A && A.speak) await A.speak(text, code);
+            else if ('speechSynthesis' in window) await new Promise(r => { const u = new SpeechSynthesisUtterance(text); u.lang = code; u.onend = u.onerror = r; speechSynthesis.speak(u); });
+        } catch (e) {}
+        if (briefing === b.dataset.code) { briefing = null; b.textContent = '▶ ' + L("Play today's briefing", 'ഇന്നത്തെ വിവരം കേൾക്കുക'); }
+    }
+    function shareBrief(code) {
+        const text = briefText(code); if (!text) return;
+        const msg = '📋 ' + text + '\n— Neutrix';
+        if (navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent) && !window.NX_EMBED) { navigator.share({ text: msg }).catch(() => {}); return; }
+        window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
     }
     const errText = e => /permission|insufficient/i.test(String(e && (e.code || e.message))) ? L('Not shared with you any more.', 'ഇനി പങ്കിടുന്നില്ല.') : L('Could not load. Check the internet.', 'ലോഡ് ചെയ്യാനായില്ല. ഇന്റർനെറ്റ് നോക്കുക.');
     const errOf = e => ({ error: errText(e), denied: /permission|insufficient/i.test(String(e && (e.code || e.message))) });

@@ -78,6 +78,26 @@ class Family {
       }
     }
     out['alerts'] = alerts.take(5).toList();
+    // Healing Score (daily check-in) for family
+    try {
+      final hz = Data.get('neutrixHealing');
+      final days = hz is Map && hz['days'] is Map ? hz['days'] as Map : const {};
+      final now = DateTime.now();
+      final t = days[Data.dayKey(now)];
+      out['heal'] = t is Map ? (t['s'] as num).toInt() : -1;
+      out['healPain'] = t is Map ? (t['p'] as num).toInt() : -1;
+      out['healWeek'] = [for (var i = 6; i >= 0; i--) (days[Data.dayKey(now.subtract(Duration(days: i)))] is Map ? ((days[Data.dayKey(now.subtract(Duration(days: i)))] as Map)['s'] as num).toInt() : -1)];
+      if ((out['healPain'] as int) >= 8) {
+        out['alerts'] = ['Very strong pain today (${out['healPain']}/10)', ...(out['alerts'] as List)].take(5).toList();
+      }
+    } catch (_) {}
+    // Shopping list (safe foods) for whoever goes to the shop
+    try {
+      final sh = Data.get('neutrixShopping');
+      out['shop'] = [for (final x in (sh is Map && sh['items'] is List ? sh['items'] as List : const [])) if (x is Map && x['done'] != true) _cut('${x['n'] ?? ''}', 60)].take(30).toList();
+    } catch (_) {
+      out['shop'] = [];
+    }
     // Distress button on: family get the link to the live map
     try {
       final dz = KV.i.get('nxDistress');

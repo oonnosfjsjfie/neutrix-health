@@ -56,11 +56,16 @@ Future<void> main() async {
   };
   Cloud.i.addListener(() {
     if (Cloud.i.user != null) Push.start();
+    if (Cloud.i.user != null) Distress.listen();
   });
   safe('family', () => Family.watchChanges());
   safe('widget', () => DoseWidget.start());
   safe('alerts', () => Alerts.start());
-  safe('distress', () => Distress.resume());
+  safe('distress', () {
+    Distress.resume();
+    Distress.onIncoming = showIncomingDistress;
+    Distress.listen();
+  });
   CrashReport.check();
 }
 

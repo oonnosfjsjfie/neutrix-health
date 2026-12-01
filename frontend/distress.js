@@ -192,6 +192,16 @@
     .nx-dz-live .nx-dz-dot { animation: nxDzBlink 1.2s ease-in-out infinite; }
     .nx-dz-toast { position: fixed; left: 50%; transform: translateX(-50%); top: calc(18px + env(safe-area-inset-top, 0px)); z-index: 10100; background: #111827; color: #fff;
         padding: 12px 16px; border-radius: 14px; font: 600 14px/1.3 Inter, system-ui, sans-serif; max-width: calc(100vw - 32px); box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+    .nx-dz-people { margin-top: 12px; padding: 12px; border-radius: 14px; border: 1.5px dashed rgba(127,127,127,.35); }
+    .nx-dz-people b { display: block; font-size: 14.5px; } .nx-dz-people small { display: block; opacity: .75; font-size: 12.5px; margin: 2px 0 8px; }
+    .nx-dz-in { display: flex; gap: 6px; } .nx-dz-in input { flex: 1; min-width: 0; padding: 11px 12px; border-radius: 12px; border: 1.5px solid rgba(127,127,127,.35); font: 500 15px Inter, system-ui, sans-serif; background: transparent; color: inherit; }
+    .nx-dz-in button { border: 0; border-radius: 12px; padding: 0 16px; background: #dc2626; color: #fff; font: 700 14px Inter, system-ui, sans-serif; cursor: pointer; }
+    .nx-dz-people .pr { font-size: 13px; margin-top: 8px; font-weight: 600; }
+    .nx-dz-alert { position: fixed; inset: 0; z-index: 10200; background: rgba(127,29,29,.92); display: grid; place-items: center; padding: 20px; color: #fff; font-family: Inter, system-ui, sans-serif; text-align: center; }
+    .nx-dz-alert > div { max-width: 420px; } .nx-dz-alert .ic { font-size: 64px; animation: nxDzBlink 1s ease-in-out infinite; }
+    .nx-dz-alert h2 { font-size: 26px; margin: 10px 0 6px; } .nx-dz-alert p { opacity: .9; margin: 0 0 18px; }
+    .nx-dz-alert a, .nx-dz-alert button { display: block; width: 100%; margin-top: 10px; padding: 16px; border-radius: 16px; border: 0; font: 800 17px/1 Inter, system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+    .nx-dz-alert a { background: #fff; color: #991b1b; } .nx-dz-alert button { background: rgba(255,255,255,.16); color: #fff; }
     .mx-sos-row .nx-dz-sos { grid-column: 1 / -1; background: #dc2626 !important; color: #fff !important; border-color: #dc2626 !important; }`;
     function addCss() {
         if (document.getElementById('nx-distress-css')) return;
@@ -284,10 +294,51 @@
         const c = contact(), msg = encodeURIComponent(message(s.id));
         const who = c.name ? c.name.split(/\s+/)[0] : L('trusted person', 'വിശ്വസ്ത വ്യക്തി');
         const wa = c.phone ? c.phone.replace(/^\+/, '').replace(/^(\d{10})$/, '91$1') : '';
+        const subj = encodeURIComponent(L(`🆘 ${myName()} needs help: live location`, `🆘 ${myName()}-ന് സഹായം വേണം: ലൈവ് ലൊക്കേഷൻ`));
         return `${c.phone ? `<a class="red" href="sms:${esc(c.phone)}?body=${msg}">💬 ${esc(L(`SMS ${who}`, `${who}-ന് SMS`))}</a>
-                <a href="https://wa.me/${esc(wa)}?text=${msg}" target="_blank" rel="noopener">🟢 WhatsApp</a>
                 <a href="tel:${esc(c.phone)}">📞 ${esc(L(`Call ${who}`, `${who}-നെ വിളിക്കുക`))}</a>` : ''}
-            <button type="button" class="copy${c.phone ? '' : ' wide'}">🔗 ${esc(L('Copy link', 'ലിങ്ക് കോപ്പി'))}</button>`;
+            <a href="https://wa.me/${esc(wa)}?text=${msg}" target="_blank" rel="noopener">🟢 WhatsApp</a>
+            <a href="mailto:?subject=${subj}&body=${msg}">📧 ${esc(L('Gmail / email', 'ജിമെയിൽ'))}</a>
+            <button type="button" class="copy wide">🔗 ${esc(L('Copy link / share', 'ലിങ്ക് കോപ്പി / ഷെയർ'))}</button>`;
+    }
+    // Send to more people by email: Neutrix users get the alarm and an in-app alert; others get a Gmail with the link
+    function peopleBox() {
+        return `<div class="nx-dz-people"><b>${esc(L('Send to more people', 'കൂടുതൽ പേർക്ക് അയയ്ക്കുക'))}</b>
+            <small>${esc(L('Type their Gmail. Neutrix users get a loud alarm in the app; others get an email with the link.', 'അവരുടെ ജിമെയിൽ ടൈപ്പ് ചെയ്യുക. Neutrix ഉപയോഗിക്കുന്നവർക്ക് ആപ്പിൽ അലാറം; മറ്റുള്ളവർക്ക് ലിങ്കുള്ള ഇമെയിൽ.'))}</small>
+            <div class="nx-dz-in"><input type="email" class="pe" placeholder="name@gmail.com, …" autocomplete="email" inputmode="email"><button type="button" class="ps">${esc(L('Send', 'അയയ്ക്കുക'))}</button></div>
+            <div class="pr" aria-live="polite"></div></div>`;
+    }
+    async function sendToEmails(raw, s, out) {
+        const emails = [...new Set(String(raw || '').toLowerCase().split(/[\s,;]+/).map(x => x.trim()).filter(x => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)))].slice(0, 10);
+        if (!emails.length) { out.textContent = L('Type at least one email.', 'ഒരു ഇമെയിലെങ്കിലും ടൈപ്പ് ചെയ്യുക.'); return; }
+        out.textContent = L('Sending…', 'അയയ്ക്കുന്നു…');
+        const found = [], other = [], uids = [];
+        try {
+            const { db, user } = await cloud();
+            for (const e of emails) {
+                try {
+                    const u = await db.collection('userByEmail').doc(e).get();
+                    const to = u.exists && u.data().uid;
+                    if (!to || to === user.uid) { other.push(e); continue; }
+                    await db.collection('inbox').doc(to).collection('items').add({ from: user.uid, name: myName(), kind: 'distress', dz: s.id, seen: false, at: ts() });
+                    found.push((u.data().name || e)); uids.push(to);
+                } catch (x) { console.warn('[distress] to', e, x); other.push(e); }
+            }
+            if (uids.length) {
+                try {
+                    const token = await user.getIdToken();
+                    fetch((window.API_BASE || 'https://neutrix-health.onrender.com') + '/api/push/distress-to', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ dz: s.id, to: uids }) }).catch(() => {});
+                } catch (x) {}
+            }
+        } catch (x) { emails.forEach(e => other.includes(e) || other.push(e)); }
+        const parts = [];
+        if (found.length) parts.push('✓ ' + L(`Sent in Neutrix to ${found.join(', ')}`, `Neutrix-ൽ അയച്ചു: ${found.join(', ')}`));
+        if (other.length) {
+            parts.push('📧 ' + L(`Not on Neutrix (or not updated yet): opening Gmail for ${other.join(', ')}`, `Neutrix-ൽ ഇല്ല: ${other.join(', ')}-ന് ജിമെയിൽ തുറക്കുന്നു`));
+            const subj = encodeURIComponent(L(`🆘 ${myName()} needs help: live location`, `🆘 ${myName()}-ന് സഹായം വേണം: ലൈവ് ലൊക്കേഷൻ`));
+            setTimeout(() => { location.href = `mailto:${other.map(encodeURIComponent).join(',')}?subject=${subj}&body=${encodeURIComponent(message(s.id))}`; }, 600);
+        }
+        out.textContent = parts.join(' · ');
     }
     function bindCopy(box, s) {
         const b = box.querySelector('.copy'); if (!b) return;
@@ -350,9 +401,13 @@
                     ? (s.contact && c.phone ? L('Now send the map link to your trusted person:', 'ഇനി മാപ്പ് ലിങ്ക് വിശ്വസ്ത വ്യക്തിക്ക് അയയ്ക്കുക:') : L('Your family can see you on the map now.', 'നിങ്ങളുടെ കുടുംബത്തിന് ഇപ്പോൾ മാപ്പിൽ കാണാം.'))
                     : L('Keep this app open so your place keeps updating.', 'സ്ഥലം പുതുക്കിക്കൊണ്ടിരിക്കാൻ ഈ ആപ്പ് തുറന്നുവെക്കുക.'))}</p>
                 <div class="nx-dz-row">${sendRow(s)}</div>
+                ${peopleBox()}
                 <div class="nx-dz-row"><button type="button" class="map">🗺️ ${esc(L('View map', 'മാപ്പ് കാണുക'))}</button><a href="tel:112">🆘 ${esc(L('Call 112', '112 വിളിക്കുക'))}</a>
                 <button type="button" class="dark wide stop">■ ${esc(L('Stop sharing', 'പങ്കിടൽ നിർത്തുക'))}</button></div>`;
             bindCopy(box, s);
+            const pe = box.querySelector('.pe'), pr = box.querySelector('.pr');
+            box.querySelector('.ps').onclick = () => sendToEmails(pe.value, s, pr);
+            pe.addEventListener('keydown', e => { if (e.key === 'Enter') sendToEmails(pe.value, s, pr); });
             box.querySelector('.map').onclick = viewMap;
             box.querySelector('.stop').onclick = () => { box._close(); confirmStop(); };
             box._refresh = () => {
@@ -380,6 +435,45 @@
         }).observe(document.body, { childList: true });
     }
 
+
+    // ---------- Distress sent to ME by email (I'm a Neutrix user) ----------
+    // Also: put my email in the lookup, so others can send me theirs.
+    let sirenA = null;
+    function siren() {
+        try { if (sirenA) return; const a = new Audio('assets/distress.wav'); let n = 0; a.onended = () => { if (++n < 4) a.play().catch(() => {}); else sirenA = null; }; sirenA = a; a.play().catch(() => { sirenA = null; }); } catch (e) {}
+        buzz([600, 200, 600, 200, 600]);
+    }
+    function alertMe(doc) {
+        const d = doc.data() || {};
+        if (document.querySelector('.nx-dz-alert')) return;
+        const w = document.createElement('div'); w.className = 'nx-dz-alert'; w.setAttribute('role', 'alertdialog');
+        w.innerHTML = `<div><div class="ic">🆘</div><h2></h2><p>${esc(L('They pressed the Distress button. See where they are right now.', 'അവർ ഡിസ്ട്രസ് ബട്ടൺ അമർത്തി. ഇപ്പോൾ എവിടെയാണെന്ന് കാണുക.'))}</p>
+            <a href="distress.html?id=${encodeURIComponent(d.dz || '')}">🗺️ ${esc(L('View live location', 'ലൈവ് ലൊക്കേഷൻ കാണുക'))}</a><a href="tel:112" style="background:#dc2626;color:#fff">🆘 ${esc(L('Call 112', '112 വിളിക്കുക'))}</a>
+            <button type="button">${esc(L('Close', 'അടയ്ക്കുക'))}</button></div>`;
+        w.querySelector('h2').textContent = L(`${d.name || 'Someone'} needs help`, `${d.name || 'ഒരാൾ'}-ന് സഹായം വേണം`);
+        const seen = () => { try { doc.ref.update({ seen: true }); } catch (e) {} if (sirenA) { try { sirenA.pause(); } catch (e) {} sirenA = null; } };
+        w.querySelector('a').addEventListener('click', seen);
+        w.querySelector('button').onclick = () => { seen(); w.remove(); };
+        document.body.appendChild(w);
+        siren();
+        if (window.NxNotify) NxNotify.add({ id: 'dzin|' + doc.id, icon: '🆘', level: 'red', alarm: true, title: L(`${d.name || 'Someone'} needs help (Distress)`, `${d.name || 'ഒരാൾ'}-ന് സഹായം വേണം`), text: L('Tap to see their live location.', 'ലൈവ് ലൊക്കേഷൻ കാണാൻ തൊടുക.'), href: 'distress.html?id=' + (d.dz || ''), issue: '', silent: true,
+            noPhone: (() => { try { return localStorage.getItem('nxPushOn') === '1'; } catch (e) { return false; } })() });
+    }
+    async function inbox() {
+        try {
+            const { db, user } = await cloud();
+            const email = String(user.email || '').toLowerCase();
+            const today = new Date().toDateString();
+            if (email && localStorage.getItem('nxEmailReg') !== email + today) {
+                db.collection('userByEmail').doc(email).set({ uid: user.uid, name: myName(), at: ts() })
+                    .then(() => { try { localStorage.setItem('nxEmailReg', email + today); } catch (e) {} }).catch(e => console.warn('[distress] reg', e));
+            }
+            db.collection('inbox').doc(user.uid).collection('items').where('seen', '==', false).onSnapshot(q => {
+                q.docChanges().forEach(ch => { if (ch.type === 'added') alertMe(ch.doc); });
+            }, e => console.warn('[distress] inbox', e));
+        } catch (e) {}
+    }
+
     function boot() {
         addCss();
         paint();
@@ -389,6 +483,7 @@
             else { lastSent = s.sentAt || 0; track(); }
         }
         hookSos();
+        setTimeout(inbox, 1200);
         document.addEventListener('neutrix:langchange', () => setTimeout(paint, 0));
         // the top bar may be drawn after this runs
         let n = 0; const iv = setInterval(() => { buttons(); if (++n > 10) clearInterval(iv); }, 500);

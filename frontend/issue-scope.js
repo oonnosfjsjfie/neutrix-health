@@ -38,7 +38,10 @@
         'neutrixShare',
         'neutrixTeachBack',
         'neutrixCareFlow',
-        'neutrixFoodCheck'
+        'neutrixFoodCheck',
+        'neutrixHealing',
+        'neutrixFluid',
+        'neutrixShopping'
     ];
     const ACTIVE_KEY = 'neutrixActiveIssue';
 

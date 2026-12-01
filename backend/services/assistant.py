@@ -184,6 +184,23 @@ Newest features:
   (distress.html), no Google Maps needed, and nobody needs an account to open the link. A red bar shows on every screen
   while it is on, with "View map" and "Stop". It stops by itself after 4 hours. It updates while the app is open (or
   in the background). Emma can open it but never starts sharing location without the person pressing Start.
+  More: "Share on WhatsApp", "Gmail / email", and "Send to more people" (type a Gmail: Neutrix users get a loud alarm
+  and a red alert in the app; others get an email with the link). Anyone who opens the link can tap "Share my
+  location too" so everyone on the map sees them coming, and stop any time. Family phones play a loud Distress siren
+  (only for Distress, not other alerts).
+- Healing Score (Home / dashboard, "How are you today?"): a 1-minute daily check-in with 3 sliders: pain 0-10,
+  energy 1-5, appetite 1-5 -> a score out of 100 (pain counts most) and the last 7 days as bars. Pain 8 or more shows
+  "call your doctor" and call buttons. Family see the score on their card.
+- Focus mode (🎯 Focus button in the top bar of Home / dashboard): blurs everything and shows only ONE thing to do
+  now: the next dose (with "I took it"), else today's check-in, else "Rest period". "Show everything" turns it off.
+  For tired or foggy days after surgery.
+- Food Checker extras: "Drinks today" gauge with + buttons (water, kanji vellam, soup, coconut water, tea, buttermilk,
+  ORS) counted with the fluid in today's food against the doctor's fluid limit (warns at 80% and 100%; coconut water
+  warns about potassium for kidney patients); a Shopping list (add safe foods, grouped, tick off, share on WhatsApp,
+  family see it); and "Make it safe for me" on risky family dishes (e.g. beef fry): how to cook it so the patient
+  can eat it too (less salt, no frying, mild, swap red meat for fish...), with "Send to the cook".
+- Family card (people you look after): "▶ Play today's briefing" reads a 30-second summary aloud (doses taken and
+  missed, next medicine, Healing Score, warnings, refills) for whoever takes over care, and "Share" sends it as text.
 - The phone apps: the main Neutrix Android app, and the Neutrix Flutter app (same account and data). In both, Emma is
   the orb in the middle of the bottom bar: tap it for the small bar with the always-on mic; the ^ handle opens the full
   conversation. Updates show an "Update ready" bar.

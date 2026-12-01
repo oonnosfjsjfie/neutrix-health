@@ -6,6 +6,7 @@ const List<String> kPerIssueKeys = [
   'neutrix_meds', 'neutrixExercises', 'neutrixExerciseLog', 'neutrixTracker', 'neutrixBriefLog',
   'neutrixProgressReport', 'neutrixVisuals', 'neutrixHistory', 'neutrixBodyMap', 'neutrixCheckupStatus',
   'neutrixLabTrends', 'neutrixSymptoms', 'neutrixRefills', 'neutrixShare', 'neutrixTeachBack', 'neutrixCareFlow',
+  'neutrixFoodCheck', 'neutrixHealing', 'neutrixFluid', 'neutrixShopping',
 ];
 
 const Map<String, List<Object>> kSlots = {

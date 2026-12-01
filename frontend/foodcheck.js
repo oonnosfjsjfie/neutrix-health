@@ -209,11 +209,13 @@
         const list = filtered();
         let h = `<div class="fc-head"><h2 class="section-title">${esc(L.title)}</h2>${name ? `<p class="fc-for-name">${esc(fill(L.forName, { n: name }))}</p>` : ''}<p class="hint">${esc(L.sub)}</p></div>`;
         h += fp.h;
+        h += '<div id="fcTools"></div>';
         h += `<div class="fc-search"><span class="fc-glass">🔍</span><input id="fcQ" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(L.search)}" value="${esc(q)}">${q ? `<button type="button" class="fc-clear" id="fcClear" aria-label="${esc(L.clear)}">×</button>` : ''}</div>`;
         h += `<div id="fcResults">${results(list)}</div>`;
         app.innerHTML = h;
         wire(fp.chips);
         paintPlateBar();
+        if (window.NxFCX) try { NxFCX.tools(); } catch (e) { console.warn('[food] tools', e); }
     }
     function results(list) {
         const L = l();
@@ -382,8 +384,10 @@
         if (v.tips.length && v.level >= 1) h += `<div class="fc-h">${esc(L.tips)}</div><ul class="fc-tips">${v.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
         h += `<div class="fc-h">${esc(L.nutrition)}</div><table class="fc-nut">${rows.map(([k, val]) => `<tr class="${hl.has(k) ? 'hl' : ''}"><td>${esc(L.nut[k])}</td><td>${esc(val)}</td></tr>`).join('')}</table>`;
         h += `<p class="fc-srcline">${f.ai ? esc(L.aiSource) : esc(fill(L.source, { s: DB.sources[f.src] || f.src })) + (f.gi ? ' · GI ' + f.gi + ' (Atkinson 2021)' : '')}</p>`;
+        if (window.NxFCX) try { h += NxFCX.foodExtras(f, v); } catch (e) { console.warn('[food] extras', e); }
         h += `<div class="fc-sh-acts"><button type="button" class="btn-secondary" data-fav="${f.id}">${esc(fv ? L.saved : L.save)}</button><button type="button" class="btn-primary" data-add="${f.id}" data-mult="${sheetMult}">${esc(L.add)}</button></div>`;
         showSheet(h);
+        if (window.NxFCX) try { NxFCX.bindFood(f, v); } catch (e) {}
     }
 
     // ---------- Today's plate ----------
@@ -446,6 +450,10 @@
             window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
         }
     }
+
+    // For foodcheck-extras.js (drinks gauge, shopping list, "make it safe for me")
+    window.NxFC = { food: id => byId[id], all: () => (DB ? DB.foods : []), ctx: () => ctx, verdict, lang, mi, showSheet, closeSheet, toast, plate,
+        totals: () => NxFood.totals(plate(), byId, ctx), refresh: () => render() };
 
     // ---------- Side card ----------
     function side() {

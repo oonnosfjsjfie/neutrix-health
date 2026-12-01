@@ -294,3 +294,13 @@ if (!main.includes('NxKitPlugin')) {
 must(main.includes('registerPlugin(NxKitPlugin.class)'), 'register NxKit in MainActivity');
 fs.writeFileSync(mainPath, main);
 console.log('patch-android: next-dose widget + fingerprint lock (NxKit) added');
+
+// Distress alarm: a loud siren sound used ONLY for Distress alerts (its own notification channel "distress")
+{
+    const raw = path.join(root, 'app/src/main/res/raw');
+    fs.mkdirSync(raw, { recursive: true });
+    fs.copyFileSync(path.join(__dirname, 'distress.wav'), path.join(raw, 'distress.wav'));
+    // keep it when resources are shrunk (it is only referenced by name)
+    fs.writeFileSync(path.join(raw, 'keep_distress.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/distress" />\n');
+    console.log('patch-android: distress alarm sound added');
+}

@@ -59,7 +59,7 @@ def _tokens(db, uid: str) -> list:
     return [x for x in (t or []) if isinstance(x, str) and x][:10]
 
 
-def send(db, uid: str, title: str, body: str, key: str, page: str = "family.html") -> int:
+def send(db, uid: str, title: str, body: str, key: str, page: str = "family.html", alarm: bool = False) -> int:
     """Sends to all of this person's phones; forgets tokens that no longer work. Returns how many got it."""
     from firebase_admin import messaging
     tokens = _tokens(db, uid)
@@ -68,10 +68,14 @@ def send(db, uid: str, title: str, body: str, key: str, page: str = "family.html
     msg = messaging.MulticastMessage(
         tokens=tokens,
         notification=messaging.Notification(title=title[:120], body=body[:300]),
-        data={"key": key[:200], "page": page, "title": title[:120], "body": body[:300]},
+        data={"key": key[:200], "page": page, "title": title[:120], "body": body[:300], "kind": "distress" if alarm else ""},
         android=messaging.AndroidConfig(
             priority="high",
-            notification=messaging.AndroidNotification(channel_id="family", tag=hashlib.sha1(key.encode()).hexdigest()[:20], sound="default"),
+            notification=(messaging.AndroidNotification(channel_id="distress", tag=hashlib.sha1(key.encode()).hexdigest()[:20], sound="distress",
+                                                        priority="max", visibility="public", default_vibrate_timings=False,
+                                                        vibrate_timings_millis=[0, 800, 300, 800, 300, 800])
+                          if alarm else
+                          messaging.AndroidNotification(channel_id="family", tag=hashlib.sha1(key.encode()).hexdigest()[:20], sound="default")),
         ),
     )
     res = messaging.send_each_for_multicast(msg, app=admin_tools._init())
@@ -176,7 +180,30 @@ def distress(id_token: str, share_id: str) -> dict:
     page = f"distress.html?id={did}"
     sent = 0
     for vid, _ in _viewer_names(db, share_id):
-        sent += send(db, vid, f"🆘 {who} pressed the Distress button", "Tap to see where they are right now (live map).", f"distress|{did}", page)
+        sent += send(db, vid, f"🆘 {who} pressed the Distress button", "Tap to see where they are right now (live map).", f"distress|{did}", page, alarm=True)
+    return {"sent": sent}
+
+
+def distress_to(id_token: str, dz: str, to: list) -> dict:
+    """The patient sent their Distress to Neutrix users by email: ring their phones. Only people who really got an
+    in-app alert for this Distress from this person (inbox/{uid}/items) are rung, once each."""
+    uid = verify_user(id_token)
+    db = _db()
+    did = "".join(c for c in str(dz) if c.isalnum())[:24]
+    live = db.collection("distress").document(did).get().to_dict() or {}
+    if len(did) != 24 or live.get("owner") != uid or not live.get("active"):
+        raise PermissionError("This Distress is not on.")
+    who = str(live.get("name") or "Someone")[:40]
+    sent = 0
+    for t in [str(x) for x in (to or [])][:10]:
+        t = "".join(c for c in t if c.isalnum())[:128]
+        if not t:
+            continue
+        got = list(db.collection("inbox").document(t).collection("items").where("dz", "==", did).where("from", "==", uid).limit(1).stream())
+        if not got or not _once(db, "dz_" + did, f"to|{t}"):
+            continue
+        sent += send(db, t, f"🆘 {who} pressed the Distress button", "Tap to see where they are right now (live map).",
+                     f"distress|{did}|{t}", f"distress.html?id={did}", alarm=True)
     return {"sent": sent}
 
 

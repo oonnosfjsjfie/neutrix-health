@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:geolocator/geolocator.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -71,6 +72,18 @@ class WebBridge {
       case 'notify':
       case 'reminders':
         return true; // the app makes its own reminders and alerts
+      case 'getLocation':
+        {
+          if (!await Geolocator.isLocationServiceEnabled()) throw Exception('location off');
+          var perm = await Geolocator.checkPermission();
+          if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+          if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) throw Exception('denied');
+          final p = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 20)));
+          return {'lat': p.latitude, 'lng': p.longitude, 'acc': p.accuracy};
+        }
+      case 'shareText':
+        await Share.share('${a['text'] ?? ''}');
+        return true;
       case 'distressStop':
         await Distress.stop();
         return true;

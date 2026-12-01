@@ -1078,3 +1078,17 @@ a.db-row:hover { transform: translateY(-1px); border-color: var(--c); }
 .cg-distress > span:last-child { font-size: 26px; line-height: 1; }
 .cg-dz-dot { width: 12px; height: 12px; border-radius: 50%; background: #fff; flex: none; animation: cgDz 1.2s ease-in-out infinite; }
 @keyframes cgDz { 50% { opacity: .25; transform: scale(.8); } }
+
+/* Family card: today's briefing and the Healing Score */
+.cg-brief-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 12px; }
+.cg-brief-row button { width: auto !important; margin: 0 !important; }
+.cg-heal { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(16, 185, 129, .07); margin-bottom: 12px; }
+.cg-heal > div:first-child { flex: 1; min-width: 0; } .cg-heal b { display: block; } .cg-heal small { color: var(--text-muted, #6b7280); font-size: 13px; }
+.cg-heal-bars { display: flex; align-items: flex-end; gap: 3px; height: 34px; }
+.cg-heal-bars i { width: 7px; border-radius: 3px; background: #d1d5db; }
+.cg-heal-bars i.good { background: #10b981; } .cg-heal-bars i.ok { background: #3b82f6; } .cg-heal-bars i.low { background: #f59e0b; } .cg-heal-bars i.bad { background: #ef4444; }
+.cg-heal-n { min-width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 17px; background: #e5e7eb; }
+.cg-heal-n.good { background: rgba(16,185,129,.18); color: #047857; } .cg-heal-n.ok { background: rgba(59,130,246,.15); color: #1d4ed8; }
+.cg-heal-n.low { background: rgba(245,158,11,.18); color: #b45309; } .cg-heal-n.bad { background: rgba(220,38,38,.15); color: #b91c1c; }
+.cg-shop { margin: 0 0 12px; border: 1px solid var(--border-color, #e5e5e5); border-radius: 14px; padding: 10px 12px; }
+.cg-shop summary { font-weight: 700; cursor: pointer; } .cg-shop ul { margin: 8px 0 10px; padding-left: 20px; columns: 2; }

@@ -433,6 +433,8 @@
     // The next 2 days of doses (every medical issue) are scheduled on the phone itself, grouped by time.
     // Ticked doses are skipped; the list is redone each time a page opens or the app goes to the background.
     const LN = P.LocalNotifications;
+    // Distress alerts only: a loud siren (also used when phone push isn't set up)
+    if (LN && LN.createChannel) LN.createChannel({ id: 'distress', name: 'Distress alerts', description: 'Loud alarm when someone you look after presses the Distress button', importance: 5, visibility: 1, vibration: true, sound: 'distress.wav' }).catch(() => {});
     const SLOT_AT = { morning: [8, '8 AM'], afternoon: [13, '1 PM'], evening: [18, '6 PM'], night: [21, '9 PM'] };
     const rawGet = k => { try { return Storage.prototype.getItem.call(localStorage, k); } catch (e) { return null; } };
     const jget = k => { try { return JSON.parse(rawGet(k) || 'null'); } catch (e) { return null; } };
@@ -504,7 +506,8 @@
             if (perm.display !== 'granted') return;
             let h = 0; for (const c of String(item.id)) h = (h * 31 + c.charCodeAt(0)) | 0;
             await LN.schedule({ notifications: [{ id: 60000 + Math.abs(h) % 9000, title: `${item.icon ? item.icon + ' ' : ''}${item.title}`,
-                body: String(item.text || '').slice(0, 300), extra: { url: page || item.href || 'index.html' } }] });
+                body: String(item.text || '').slice(0, 300), extra: { url: page || item.href || 'index.html' },
+                ...(item.alarm ? { channelId: 'distress', sound: 'distress.wav' } : {}) }] });
         } catch (e) { console.warn('[app] notify', e); }
     };
 
@@ -530,7 +533,8 @@
             PN.addListener('registrationError', e => console.warn('[app] push', e));
             PN.addListener('pushNotificationReceived', n => {
                 const d = (n && n.data) || {};
-                const item = { id: d.key || ('push|' + Date.now()), icon: '', level: 'amber', title: n.title || d.title || 'Neutrix', text: n.body || d.body || '', href: d.page || 'family.html' };
+                const item = { id: d.key || ('push|' + Date.now()), icon: '', level: d.kind === 'distress' ? 'red' : 'amber', alarm: d.kind === 'distress', title: n.title || d.title || 'Neutrix', text: n.body || d.body || '', href: d.page || 'family.html' };
+                if (item.alarm) { try { const a = new Audio('assets/distress.wav'); let k = 0; a.onended = () => { if (++k < 3) a.play().catch(() => {}); }; a.play().catch(() => {}); } catch (e) {} }
                 if (window.NxNotify) NxNotify.add(item); else if (NxNative.notify) NxNative.notify(item);
             });
             PN.addListener('pushNotificationActionPerformed', a => {
@@ -538,6 +542,8 @@
                 location.href = d.page || 'family.html';
             });
             if (PN.createChannel) await PN.createChannel({ id: 'family', name: 'Family', description: 'Reminders and alerts from family sharing', importance: 5, visibility: 1, vibration: true }).catch(() => {});
+            // Distress alerts only: a loud siren
+            if (PN.createChannel) await PN.createChannel({ id: 'distress', name: 'Distress alerts', description: 'Loud alarm when someone you look after presses the Distress button', importance: 5, visibility: 1, vibration: true, sound: 'distress.wav' }).catch(() => {});
             let perm = await PN.checkPermissions();
             if (perm.receive !== 'granted') perm = await PN.requestPermissions();
             if (perm.receive === 'granted') await PN.register();

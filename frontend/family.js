@@ -57,6 +57,14 @@
         (storeGet('neutrixSymptoms') || []).filter(s => new Date(s.at).getTime() >= since && (s.severity === 'severe' || /chest pain|breathless|faint|bleeding|weakness/i.test(s.symptoms.join(' '))))
             .slice(-3).forEach(s => out.alerts.push(`${s.symptoms.join(', ')} (${s.severity}, ${new Date(s.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })})`.slice(0, 140)));
         out.alerts = out.alerts.slice(0, 5);
+        // Healing Score (daily check-in) for family
+        try { const hz = storeGet('neutrixHealing'); const d = hz && hz.days || {}; const k = todayK(); out.heal = d[k] ? d[k].s : -1; out.healPain = d[k] ? d[k].p : -1;
+            out.healWeek = []; for (let i = 6; i >= 0; i--) { const t = new Date(); t.setDate(t.getDate() - i); const kk = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; out.healWeek.push(d[kk] ? d[kk].s : -1); }
+            if (out.healPain >= 8) out.alerts.unshift(('Very strong pain today (' + out.healPain + '/10)').slice(0, 140));
+            out.alerts = out.alerts.slice(0, 5);
+        } catch (e) {}
+        // Shopping list (safe foods) for whoever goes to the shop
+        try { const sh = storeGet('neutrixShopping'); out.shop = (sh && Array.isArray(sh.items) ? sh.items : []).filter(x => !x.done).slice(0, 30).map(x => String(x.n || '').slice(0, 60)); } catch (e) { out.shop = []; }
         // Distress button on: family get the link to the live map
         try { const dz = JSON.parse(localStorage.getItem('nxDistress') || 'null'); if (dz && dz.active && dz.family && Date.now() < dz.until) out.distress = { id: dz.id, at: dz.startedAt }; } catch (e) {}
         return out;

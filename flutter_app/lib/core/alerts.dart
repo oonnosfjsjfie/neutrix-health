@@ -99,7 +99,7 @@ class Alerts {
         final dz = d['distress'];
         if (!Push.on && dz is Map && '${dz['id'] ?? ''}'.isNotEmpty) {
           Remind.now('dz|${dz['id']}', '🆘 ${Data.L('$name pressed the Distress button', '$name ഡിസ്ട്രസ് ബട്ടൺ അമർത്തി')}',
-              Data.L('Tap to see where they are right now (live map).', 'ഇപ്പോൾ എവിടെയാണെന്ന് കാണാൻ തൊടുക (ലൈവ് മാപ്പ്).'), where: 'page:distress.html?id=${dz['id']}');
+              Data.L('Tap to see where they are right now (live map).', 'ഇപ്പോൾ എവിടെയാണെന്ന് കാണാൻ തൊടുക (ലൈവ് മാപ്പ്).'), where: 'page:distress.html?id=${dz['id']}', distress: true);
         }
         final low = (d['low'] as List? ?? []);
         if (low.isNotEmpty) Remind.now('famlow|$c|${d['day']}', '🔁 $name: ${Data.L('medicines running low', 'മരുന്ന് തീരാറായി')}', low.join(', '), where: 'family');
