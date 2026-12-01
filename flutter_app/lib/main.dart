@@ -8,7 +8,6 @@ import 'core/care.dart';
 import 'core/cloud.dart';
 import 'core/crash.dart';
 import 'core/web_pages.dart';
-import 'screens/web_shell.dart';
 import 'core/data.dart';
 import 'core/family.dart';
 import 'core/home_widget.dart';
@@ -42,7 +41,7 @@ Future<void> main() async {
   safe('reminders', Remind.init);
   safe('family', () => Family.watchChanges());
   safe('widget', () => DoseWidget.start());
-  // Alerts now come from the pages (same as the main app), shown as phone notifications through the shell
+  safe('alerts', () => Alerts.start());
   CrashReport.check();
 }
 
@@ -88,8 +87,8 @@ class Root extends StatelessWidget {
         final c = Cloud.i;
         if (!c.ready && c.error == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
         if (c.user == null) return const SignInScreen();
-        // The app is the main app's own pages (same design, Emma and features), with the phone's features from Flutter
-        return const WebShell();
+        if (Data.active() == null) return const IssuesScreen(root: true);
+        return Shell(key: ValueKey(Data.malayalam));
       },
     );
   }
