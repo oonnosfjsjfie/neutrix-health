@@ -6,8 +6,10 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/data.dart';
+import '../core/distress.dart';
 import '../ui/ml.dart';
 import '../ui/theme.dart';
+import 'distress.dart';
 
 void openSOS(BuildContext context) {
   HapticFeedback.heavyImpact();
@@ -164,6 +166,22 @@ class _SosScreenState extends State<SosScreen> with TickerProviderStateMixin {
                   ),
                 ),
               ]),
+            ),
+            ValueListenableBuilder(
+              valueListenable: Distress.state,
+              builder: (context, _, __) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: SizedBox(
+                  height: 60,
+                  child: FilledButton.icon(
+                    onPressed: () => openDistress(context),
+                    style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+                    icon: const Icon(Icons.my_location),
+                    label: Text(Distress.on ? Data.L('Distress is on: view or stop', 'ഡിസ്ട്രസ് ഓണാണ്: കാണുക / നിർത്തുക') : Data.L('Distress: send my live location', 'ഡിസ്ട്രസ്: ലൈവ് ലൊക്കേഷൻ അയയ്ക്കുക'),
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+                  ),
+                ),
+              ),
             ),
             Row(children: [
               if (hasCarer) ...[

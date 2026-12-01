@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#7f1d1d">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="format-detection" content="telephone=no">
+    <title>Live location | Neutrix Health</title>
+    <link rel="icon" type="image/png" href="assets/favicon.png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+    <!--
+        Distress button: the live map. Opened from the link the person sent (SMS / WhatsApp) or from Family Sharing.
+        No sign-in: the long random id in the link is what lets you see it. Our own map (OpenStreetMap + Leaflet),
+        updating by itself while their phone keeps sending. When they stop, the last place stays, marked "stopped".
+    -->
+    <style>
+        :root { --bg: #0d0a0b; --card: #17121360; --line: #3a2326; --text: #fff; --muted: #c9b7b9; --red: #ef4444; --safe-b: env(safe-area-inset-bottom, 0px); }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        [hidden] { display: none !important; }
+        html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+        #map { position: fixed; inset: 0; z-index: 1; background: #1b1b1b; }
+        .top { position: fixed; z-index: 10; left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); max-width: 560px; margin: 0 auto;
+            background: rgba(20, 12, 13, .92); backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: 20px; padding: 14px 16px; box-shadow: 0 14px 30px rgba(0,0,0,.4); }
+        .top.on { border-color: #7f1d1d; background: rgba(127, 29, 29, .94); }
+        .row { display: flex; align-items: center; gap: 10px; }
+        .dot { width: 12px; height: 12px; border-radius: 50%; background: #9ca3af; flex: none; }
+        .on .dot { background: #fff; animation: blink 1.2s ease-in-out infinite; }
+        @keyframes blink { 50% { opacity: .25; transform: scale(.8); } }
+        h1 { margin: 0; font-size: 19px; line-height: 1.2; flex: 1; }
+        .sub { margin: 6px 0 0 22px; color: var(--muted); font-size: 13.5px; line-height: 1.4; }
+        .on .sub { color: #fecaca; }
+        .back { border: 0; background: rgba(255,255,255,.12); color: #fff; width: 36px; height: 36px; border-radius: 50%; font-size: 18px; cursor: pointer; flex: none; text-decoration: none; display: grid; place-items: center; }
+        .bottom { position: fixed; z-index: 10; left: 12px; right: 12px; bottom: calc(12px + var(--safe-b)); max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .bottom a, .bottom button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; padding: 10px; border-radius: 16px; border: 1px solid var(--line);
+            background: rgba(20, 12, 13, .94); color: #fff; font: 700 15px/1.1 Inter, system-ui, sans-serif; text-decoration: none; cursor: pointer; box-shadow: 0 10px 24px rgba(0,0,0,.35); }
+        .bottom .red { background: #dc2626; border-color: #dc2626; }
+        .bottom .wide { grid-column: 1 / -1; }
+        .bottom .stop { background: #fff; color: #991b1b; border-color: #fff; }
+        .msg { position: fixed; z-index: 11; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; background: var(--bg); }
+        .msg div { max-width: 420px; } .msg h2 { margin: 0 0 8px; font-size: 22px; } .msg p { color: var(--muted); line-height: 1.5; margin: 0; }
+        .me-pin { width: 18px; height: 18px; border-radius: 50%; background: #3b82f6; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(59,130,246,.25); }
+        .them-pin { width: 26px; height: 26px; border-radius: 50%; background: #dc2626; border: 4px solid #fff; box-shadow: 0 0 0 0 rgba(220,38,38,.6); animation: ping 1.6s ease-out infinite; }
+        .them-pin.off { background: #6b7280; animation: none; }
+        @keyframes ping { 70% { box-shadow: 0 0 0 22px rgba(220,38,38,0); } 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); } }
+        .leaflet-control-attribution { font-size: 10px; }
+        .leaflet-top { top: 118px; }
+        .leaflet-bottom { bottom: calc(140px + var(--safe-b)); }
+    </style>
+</head>
+<body>
+    <div id="map" role="application" aria-label="Map"></div>
+    <header class="top" id="top">
+        <div class="row"><a class="back" id="back" href="index.html" aria-label="Back" hidden>‹</a><span class="dot" aria-hidden="true"></span><h1 id="title">Loading live location…</h1></div>
+        <p class="sub" id="sub" aria-live="polite"></p>
+    </header>
+    <nav class="bottom" id="actions">
+        <button type="button" id="follow">🎯 <span>Centre on them</span></button>
+        <button type="button" id="meBtn">📍 <span>Show me too</span></button>
+        <a class="red" href="tel:112">🆘 Call 112</a>
+        <a href="tel:108">🚑 Call 108</a>
+    </nav>
+    <div class="msg" id="msg" hidden><div><h2 id="msgT"></h2><p id="msgP"></p></div></div>
+
+    <script src="firebase-config.js?v=20261128t"></script>
+    <script src="neutrix-cloud.js?v=20261201b"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script src="distress.js?v=20261201a"></script>
+    <script>
+    (function () {
+        const q = new URLSearchParams(location.search);
+        const id = (q.get('id') || '').replace(/[^A-Za-z0-9]/g, '');
+        const mine = q.get('me') === '1';
+        const ML = (() => { try { return localStorage.getItem('neutrixLang') === 'Malayalam'; } catch (e) { return false; } })();
+        const T = (en, ml) => (ML ? ml : en);
+        const $ = s => document.getElementById(s);
+        const fail = (t, p) => { $('msg').hidden = false; $('msgT').textContent = t; $('msgP').textContent = p; };
+
+        if (mine) { $('back').hidden = false; $('back').onclick = e => { if (history.length > 1) { e.preventDefault(); history.back(); } }; }
+        if (id.length < 20) return fail(T('Link incomplete', 'ലിങ്ക് പൂർണമല്ല'), T('Ask them to send the link again.', 'ലിങ്ക് വീണ്ടും അയയ്ക്കാൻ പറയുക.'));
+        if (!window.L || !window.NeutrixCloud) return fail(T('Could not load the map', 'മാപ്പ് തുറക്കാനായില്ല'), T('Check the internet and reload this page.', 'ഇന്റർനെറ്റ് നോക്കി പേജ് വീണ്ടും തുറക്കുക.'));
+
+        // ---------- Map ----------
+        const map = L.map('map', { zoomControl: true, attributionControl: true }).setView([10.0, 76.3], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, subdomains: 'abc', attribution: '© OpenStreetMap' }).addTo(map);
+        const pin = L.divIcon({ className: '', html: '<div class="them-pin"></div>', iconSize: [26, 26], iconAnchor: [13, 13] });
+        let marker = null, circle = null, line = null, me = null, meCircle = null, follow = true, first = true, data = null, myPos = null;
+        map.on('dragstart', () => { follow = false; $('follow').style.opacity = '1'; });
+        $('follow').onclick = () => { follow = true; if (data) map.setView([data.lat, data.lng], Math.max(map.getZoom(), 16)); };
+
+        const ago = ms => { const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+            if (s < 60) return T(`${s} seconds ago`, `${s} സെക്കൻഡ് മുമ്പ്`);
+            const m = Math.round(s / 60); if (m < 60) return T(`${m} min ago`, `${m} മിനിറ്റ് മുമ്പ്`);
+            return T(`${Math.round(m / 60)} h ago`, `${Math.round(m / 60)} മണിക്കൂർ മുമ്പ്`); };
+        const km = (a, b) => { const R = 6371, r = Math.PI / 180, dl = (b[0] - a[0]) * r, dn = (b[1] - a[1]) * r;
+            const x = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+
+        function header() {
+            if (!data) return;
+            const up = data.updatedAt && data.updatedAt.toMillis ? data.updatedAt.toMillis() : 0;
+            const until = data.until && data.until.toMillis ? data.until.toMillis() : 0;
+            const on = data.active && (!until || Date.now() < until);
+            const name = data.name || T('Someone', 'ഒരാൾ');
+            $('top').classList.toggle('on', on);
+            document.querySelector('.them-pin') && document.querySelector('.them-pin').classList.toggle('off', !on);
+            $('title').textContent = mine ? (on ? T('You are sharing your live location', 'നിങ്ങൾ ലൈവ് ലൊക്കേഷൻ പങ്കിടുന്നു') : T('Sharing stopped', 'പങ്കിടൽ നിർത്തി'))
+                : on ? T(`🆘 ${name} needs help`, `🆘 ${name}-ന് സഹായം വേണം`) : T(`${name} stopped sharing`, `${name} പങ്കിടൽ നിർത്തി`);
+            const parts = [];
+            parts.push(on ? T(`Live · updated ${ago(up)}`, `ലൈവ് · ${ago(up)} പുതുക്കി`) : T(`Last seen here ${ago(up)}`, `അവസാനം ഇവിടെ: ${ago(up)}`));
+            if (on && up && Date.now() - up > 3 * 60000) parts.push(T('their phone may be offline or the app closed', 'ഫോൺ ഓഫ്‌ലൈനോ ആപ്പ് അടച്ചതോ ആകാം'));
+            if (data.acc) parts.push(T(`accurate to about ${data.acc < 1000 ? data.acc + ' m' : (data.acc / 1000).toFixed(1) + ' km'}`, `ഏകദേശം ${data.acc} മീ. കൃത്യത`));
+            if (myPos && data.lat != null) { const d = km(myPos, [data.lat, data.lng]); parts.push(T(`${d < 1 ? Math.round(d * 1000) + ' m' : d.toFixed(1) + ' km'} from you`, `നിങ്ങളിൽ നിന്ന് ${d < 1 ? Math.round(d * 1000) + ' മീ.' : d.toFixed(1) + ' കി.മീ.'}`)); }
+            $('sub').textContent = parts.join(' · ');
+            const st = $('stopBtn');
+            if (mine && st) st.hidden = !on;
+        }
+        setInterval(header, 5000);
+
+        function draw(d) {
+            data = d;
+            if (d.lat == null) return header();
+            const at = [d.lat, d.lng];
+            if (!marker) marker = L.marker(at, { icon: pin, keyboard: false }).addTo(map); else marker.setLatLng(at);
+            if (!circle) circle = L.circle(at, { radius: d.acc || 30, color: '#ef4444', weight: 1, fillOpacity: .12 }).addTo(map); else circle.setLatLng(at).setRadius(d.acc || 30);
+            const pts = (d.trail || []).filter(x => x && x.a != null).map(x => [x.a, x.o]);
+            if (pts.length > 1) { if (!line) line = L.polyline(pts, { color: '#ef4444', weight: 4, opacity: .7, dashArray: '6 8' }).addTo(map); else line.setLatLngs(pts); }
+            else if (line) { line.remove(); line = null; }
+            if (first) { map.setView(at, 16); first = false; } else if (follow) map.panTo(at);
+            header();
+        }
+
+        // Your own place (optional): blue dot and how far you are
+        $('meBtn').onclick = () => {
+            if (!navigator.geolocation) return;
+            $('meBtn').querySelector('span').textContent = T('Finding you…', 'കണ്ടെത്തുന്നു…');
+            navigator.geolocation.watchPosition(p => {
+                myPos = [p.coords.latitude, p.coords.longitude];
+                const icon = L.divIcon({ className: '', html: '<div class="me-pin"></div>', iconSize: [18, 18], iconAnchor: [9, 9] });
+                if (!me) { me = L.marker(myPos, { icon }).addTo(map); if (data && data.lat != null) map.fitBounds([myPos, [data.lat, data.lng]], { padding: [60, 60] }); follow = false; }
+                else me.setLatLng(myPos);
+                $('meBtn').querySelector('span').textContent = T('You (blue)', 'നിങ്ങൾ (നീല)');
+                header();
+            }, () => { $('meBtn').querySelector('span').textContent = T('Location blocked', 'ലൊക്കേഷൻ തടഞ്ഞു'); }, { enableHighAccuracy: true });
+        };
+
+        // The owner (from the app): a Stop button right here
+        if (mine) {
+            const b = document.createElement('button'); b.type = 'button'; b.id = 'stopBtn'; b.className = 'stop wide';
+            b.textContent = '■ ' + T('Stop sharing my location', 'ലൊക്കേഷൻ പങ്കിടൽ നിർത്തുക');
+            b.onclick = async () => {
+                const flutter = /[?&]embed=flutter\b/.test(location.search) && window.NxFlutter;
+                if (!flutter && !window.NxDistress) return;
+                if (!confirm(T('Stop sharing your live location?', 'ലൈവ് ലൊക്കേഷൻ പങ്കിടൽ നിർത്തണോ?'))) return;
+                b.disabled = true; if (flutter) NxFlutter.postMessage(JSON.stringify({ call: 'distressStop', id: 0, args: {} })); else await NxDistress.stop(); b.hidden = true;
+            };
+            $('actions').appendChild(b);
+            $('meBtn').hidden = true;
+        }
+
+        // ---------- Live ----------
+        NeutrixCloud.init().then(({ db }) => {
+            db.collection('distress').doc(id).onSnapshot(s => {
+                if (!s.exists) return fail(T('This link has ended', 'ഈ ലിങ്ക് അവസാനിച്ചു'), T('The person deleted it or the link is wrong.', 'അവർ ഇത് നീക്കം ചെയ്തു, അല്ലെങ്കിൽ ലിങ്ക് തെറ്റാണ്.'));
+                draw(s.data());
+            }, e => fail(T('Could not open this live location', 'ലൈവ് ലൊക്കേഷൻ തുറക്കാനായില്ല'), e && e.code === 'permission-denied' ? T('This link is not valid.', 'ഈ ലിങ്ക് ശരിയല്ല.') : T('Check the internet and reload this page.', 'ഇന്റർനെറ്റ് നോക്കി പേജ് വീണ്ടും തുറക്കുക.')));
+        }).catch(() => fail(T('Could not open this live location', 'ലൈവ് ലൊക്കേഷൻ തുറക്കാനായില്ല'), T('Check the internet and reload this page.', 'ഇന്റർനെറ്റ് നോക്കി പേജ് വീണ്ടും തുറക്കുക.')));
+    })();
+    </script>
+</body>
+</html>

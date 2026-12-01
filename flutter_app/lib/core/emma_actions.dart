@@ -4,6 +4,7 @@
 // The steps run here, natively. Screens it opens are opened when Emma's turn is over.
 import 'package:flutter/material.dart';
 
+import '../screens/distress.dart';
 import '../screens/ask_doctor.dart';
 import '../screens/care.dart';
 import '../screens/charts.dart';
@@ -102,6 +103,7 @@ class EmmaApp {
         'quiz': ('Quick quiz (3 questions)', (c) => openTeachBack(c)),
         'whatsapp': ('WhatsApp summary card', (c) => openSummaryCard(c)),
         'sos': ('SOS emergency screen', (c) => openSOS(c)),
+        'distress': ('Distress button: send my live location (the person presses Start)', (c) => openDistress(c)),
       };
 
   /// The "page" Emma sees: text about the person and the list of things she can use.

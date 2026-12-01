@@ -10,6 +10,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'distress.dart';
 import 'voice.dart';
 
 class WebBridge {
@@ -70,6 +71,9 @@ class WebBridge {
       case 'notify':
       case 'reminders':
         return true; // the app makes its own reminders and alerts
+      case 'distressStop':
+        await Distress.stop();
+        return true;
       case 'version':
         return 'Flutter';
     }

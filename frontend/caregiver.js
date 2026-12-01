@@ -17,6 +17,8 @@
         const h = new Date().getHours();
         return (d.pending || []).filter(p => h >= SLOT_END[p.s]);
     }
+    // Distress button: a live map link while it is on (stops by itself after 4 hours)
+    function distressOf(d) { return d && d.distress && d.distress.id && (!d.distress.at || Date.now() - d.distress.at < 4 * 3600000) ? d.distress : null; }
     function events(code, d) {
         if (!d || d.error) return [];
         const who = d.name || entryOf(code).name || L('Your family member', 'കുടുംബാംഗം');
@@ -24,6 +26,7 @@
         overdueOf(d).forEach(p => out.push({ id: `o|${d.day}|${p.m}|${p.s}`, level: 'amber',
             text: L(`${who} hasn't ticked ${p.m} (${L(...(SLOT_NAME[p.s] || SLOT_NAME.unclear)).toLowerCase()}) and the time has passed.`, `${who} ${p.m} ടിക്ക് ചെയ്തിട്ടില്ല, സമയം കഴിഞ്ഞു.`) }));
         (d.alerts || []).forEach(a => out.push({ id: `a|${a}`, level: 'red', text: `${who}: ${a}` }));
+        if (distressOf(d)) out.push({ id: `dz|${d.distress.id}`, level: 'red', text: L(`🆘 ${who} pressed the Distress button. Open the live map now.`, `🆘 ${who} ഡിസ്ട്രസ് ബട്ടൺ അമർത്തി. ലൈവ് മാപ്പ് തുറക്കുക.`) });
         return out;
     }
     let audio = null;
@@ -90,10 +93,11 @@
         const later = isToday ? (d.pending || []).filter(p => h < SLOT_END[p.s]) : [];
         const stale = !updated || Date.now() - updated.getTime() > 24 * 3600000;
         const max = Math.max(1, ...(d.week || []).map(x => x.due));
-        return `<div class="fam-card${overdue.length || (d.alerts || []).length ? ' warn' : ''}" data-code="${esc(code)}">
+        return `<div class="fam-card${overdue.length || (d.alerts || []).length || distressOf(d) ? ' warn' : ''}" data-code="${esc(code)}">
             <div class="fam-card-head"><div><b>${esc(d.name || L('Family member', 'കുടുംബാംഗം'))}</b> <span class="nxh-muted">${esc(d.issue || '')}</span></div>
                 <span class="nxh-muted">${esc(updated ? L('Updated ', 'പുതുക്കിയത് ') + updated.toLocaleString(localeFor(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '')}</span></div>
             ${stale ? `<p class="nxc-issue">${esc(L('Not updated for over a day. They may not have opened the app, or their phone is offline.', 'ഒരു ദിവസത്തിലേറെയായി പുതുക്കിയിട്ടില്ല.'))}</p>` : ''}
+            ${distressOf(d) ? `<a class="cg-distress" href="distress.html?id=${encodeURIComponent(d.distress.id)}"><span class="cg-dz-dot" aria-hidden="true"></span><span><b>🆘 ${esc(L(`${d.name || 'They'} pressed the Distress button`, `${d.name || 'അവർ'} ഡിസ്ട്രസ് ബട്ടൺ അമർത്തി`))}</b><small>${esc(L('Tap to see where they are now (live map)', 'ഇപ്പോൾ എവിടെയാണെന്ന് കാണാൻ തൊടുക (ലൈവ് മാപ്പ്)'))}</small></span><span aria-hidden="true">›</span></a>` : ''}
             ${(d.alerts || []).length ? `<div class="nxc-urgent"><b>⚠️ ${esc(L('Needs attention', 'ശ്രദ്ധിക്കേണ്ടത്'))}</b>${d.alerts.map(a => `<p>${esc(a)}</p>`).join('')}</div>` : ''}
             ${isToday ? `<p class="fam-today"><b>${esc(L(`Today: ${d.taken} of ${d.due} doses taken`, `ഇന്ന്: ${d.due}-ൽ ${d.taken} ഡോസ്`))}</b></p>
                 ${overdue.length ? `<div class="nxc-issue high"><b>${esc(L('Not ticked yet (time has passed)', 'ടിക്ക് ചെയ്തിട്ടില്ല (സമയം കഴിഞ്ഞു)'))}</b><ul>${overdue.map(p => `<li>${esc(p.m)} · ${esc(L(...SLOT_NAME[p.s] || SLOT_NAME.unclear))}</li>`).join('')}</ul></div>` : ''}

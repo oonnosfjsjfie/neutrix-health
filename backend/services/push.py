@@ -5,6 +5,7 @@ Phone push notifications for family sharing (Firebase Cloud Messaging), so they 
 - nudge:  a family member sent the patient a reminder  -> the patient's phones.
 - joined: someone used an invite code                  -> the patient's phones.
 - alerts: the patient's phone saw a new red flag        -> every viewer's phones.
+- distress: the patient pressed the Distress button -> every viewer's phones, with the live map link.
 - sweep:  run every 30 minutes (GitHub Actions): doses past their time and still not ticked -> viewers' phones.
 Every message is sent once (what was sent is kept at pushState/{shareId}).
 Needs FIREBASE_SERVICE_ACCOUNT on the server (the same key the admin tools use).
@@ -152,6 +153,30 @@ def alerts(id_token: str, share_id: str) -> dict:
             continue
         for vid, _ in _viewer_names(db, share_id):
             sent += send(db, vid, f"⚠️ {who}: needs attention", str(a), f"alert|{share_id}|{a}", "caregiver.html")
+    return {"sent": sent}
+
+
+def distress(id_token: str, share_id: str) -> dict:
+    """The patient pressed the Distress button: every viewer gets the live map link (once per Distress)."""
+    uid = verify_user(id_token)
+    db = _db()
+    share = db.collection("shares").document(share_id).get().to_dict() or {}
+    if share.get("owner") != uid:
+        raise PermissionError("Not your sharing.")
+    dz = share.get("distress") or {}
+    did = str(dz.get("id") or "")
+    if not did or not did.isalnum() or len(did) != 24:
+        return {"sent": 0}
+    live = db.collection("distress").document(did).get().to_dict() or {}
+    if live.get("owner") != uid or not live.get("active"):
+        return {"sent": 0}
+    if not _once(db, share_id, f"distress|{did}"):
+        return {"sent": 0}
+    who = str(share.get("name") or "Your family member")[:40]
+    page = f"distress.html?id={did}"
+    sent = 0
+    for vid, _ in _viewer_names(db, share_id):
+        sent += send(db, vid, f"🆘 {who} pressed the Distress button", "Tap to see where they are right now (live map).", f"distress|{did}", page)
     return {"sent": sent}
 
 

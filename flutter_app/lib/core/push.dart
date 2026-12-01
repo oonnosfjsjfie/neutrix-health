@@ -39,14 +39,20 @@ class Push {
       FirebaseMessaging.onMessage.listen((r) {
         final d = r.data;
         Remind.now('${d['key'] ?? 'push|${DateTime.now().millisecondsSinceEpoch}'}', r.notification?.title ?? '${d['title'] ?? 'Neutrix'}',
-            r.notification?.body ?? '${d['body'] ?? ''}', where: 'family');
+            r.notification?.body ?? '${d['body'] ?? ''}', where: where(d));
       });
-      FirebaseMessaging.onMessageOpenedApp.listen((r) => onOpen?.call('family'));
+      FirebaseMessaging.onMessageOpenedApp.listen((r) => onOpen?.call(where(r.data)));
       final first = await m.getInitialMessage();
-      if (first != null) onOpen?.call('family');
+      if (first != null) onOpen?.call(where(first.data));
     } catch (_) {
       _started = false;
     }
+  }
+
+  /// Where a tapped push opens: a Distress live map, or Family.
+  static String where(Map<String, dynamic> d) {
+    final p = '${d['page'] ?? ''}';
+    return p.startsWith('distress.html') ? 'page:$p' : 'family';
   }
 
   /// Ask the server to send a family push: nudge | joined | alerts.

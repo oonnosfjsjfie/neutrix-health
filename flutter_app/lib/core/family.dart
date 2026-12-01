@@ -78,6 +78,14 @@ class Family {
       }
     }
     out['alerts'] = alerts.take(5).toList();
+    // Distress button on: family get the link to the live map
+    try {
+      final dz = KV.i.get('nxDistress');
+      final d = dz == null ? null : jsonDecode(dz) as Map;
+      if (d != null && d['active'] == true && d['family'] == true && DateTime.now().millisecondsSinceEpoch < ((d['until'] as num?) ?? 0)) {
+        out['distress'] = {'id': d['id'], 'at': d['startedAt']};
+      }
+    } catch (_) {}
     return out;
   }
 

@@ -50,7 +50,7 @@ service cloud.firestore {
         && id.matches('^[A-Z2-9]{20}$')
         && request.resource.data.owner == request.auth.uid
         && (resource == null || resource.data.owner == request.auth.uid)
-        && request.resource.data.keys().hasOnly(['owner', 'v', 'name', 'issue', 'day', 'due', 'taken', 'pending', 'week', 'pct', 'low', 'alerts', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['owner', 'v', 'name', 'issue', 'day', 'due', 'taken', 'pending', 'week', 'pct', 'low', 'alerts', 'distress', 'updatedAt'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 40
         && request.resource.data.issue is string && request.resource.data.issue.size() <= 80
         && request.resource.data.pending is list && request.resource.data.pending.size() <= 20
@@ -128,6 +128,25 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedBy', 'usedAt'])
         && request.resource.data.used == true && request.resource.data.usedBy == request.auth.uid
         && request.resource.data.usedAt == request.time;
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+    }
+
+    // ---------- Distress button: live location ----------
+    // The long random id in the link is the secret: anyone with the link can see it (the trusted person may have
+    // no account). Nobody can list them. Only the person sharing can write, change or delete it.
+    match /distress/{id} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if signedIn()
+        && id.matches('^[A-Za-z0-9]{24}$')
+        && request.resource.data.owner == request.auth.uid
+        && (resource == null || resource.data.owner == request.auth.uid)
+        && request.resource.data.keys().hasOnly(['owner', 'name', 'active', 'startedAt', 'updatedAt', 'until', 'endedAt', 'lat', 'lng', 'acc', 'trail', 'to'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.active is bool
+        && request.resource.data.lat is number && request.resource.data.lng is number
+        && request.resource.data.trail is list && request.resource.data.trail.size() <= 80
+        && request.resource.data.updatedAt == request.time;
       allow delete: if signedIn() && resource.data.owner == request.auth.uid;
     }
 

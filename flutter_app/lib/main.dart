@@ -15,6 +15,8 @@ import 'core/kv.dart';
 import 'core/lock.dart';
 import 'core/push.dart';
 import 'core/remind.dart';
+import 'core/distress.dart';
+import 'screens/distress.dart';
 import 'screens/intro.dart';
 import 'screens/emma_web.dart';
 import 'screens/issues.dart';
@@ -58,6 +60,7 @@ Future<void> main() async {
   safe('family', () => Family.watchChanges());
   safe('widget', () => DoseWidget.start());
   safe('alerts', () => Alerts.start());
+  safe('distress', () => Distress.resume());
   CrashReport.check();
 }
 
@@ -82,7 +85,7 @@ class NeutrixApp extends StatelessWidget {
           builder: (context, child) {
             final mq = MediaQuery.of(context);
             final scale = readableMode ? mq.textScaler.clamp(minScaleFactor: 1.15, maxScaleFactor: 1.3) : mq.textScaler.clamp(minScaleFactor: .85, maxScaleFactor: 1.15);
-            final app = MediaQuery(data: mq.copyWith(textScaler: scale), child: Stack(fit: StackFit.expand, children: [child!, const EmmaLayer()]));
+            final app = MediaQuery(data: mq.copyWith(textScaler: scale), child: Stack(fit: StackFit.expand, children: [child!, const DistressBar(), const EmmaLayer()]));
             // easy reading: wider letter and word spacing everywhere
             return readableMode ? DefaultTextStyle.merge(style: const TextStyle(letterSpacing: .5, wordSpacing: 2, height: 1.5), child: app) : app;
           },

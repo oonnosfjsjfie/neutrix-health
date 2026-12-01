@@ -57,6 +57,8 @@
         (storeGet('neutrixSymptoms') || []).filter(s => new Date(s.at).getTime() >= since && (s.severity === 'severe' || /chest pain|breathless|faint|bleeding|weakness/i.test(s.symptoms.join(' '))))
             .slice(-3).forEach(s => out.alerts.push(`${s.symptoms.join(', ')} (${s.severity}, ${new Date(s.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })})`.slice(0, 140)));
         out.alerts = out.alerts.slice(0, 5);
+        // Distress button on: family get the link to the live map
+        try { const dz = JSON.parse(localStorage.getItem('nxDistress') || 'null'); if (dz && dz.active && dz.family && Date.now() < dz.until) out.distress = { id: dz.id, at: dz.startedAt }; } catch (e) {}
         return out;
     }
 
@@ -328,7 +330,7 @@
     })();
 
     window.NxFamily = { update, start, stop, invite, cancelInvite, inviteStatus, viewers, removeViewer, setLevel, share, redeem, read, readMore, watch, seen, nudge, leave,
-        more, summary, watching, setWatching, fmtCode, cleanCode, upgradeOld };
+        more, summary, watching, setWatching, fmtCode, cleanCode, upgradeOld, pushAsk };
     // keep the shared copy fresh whenever a page with it opens, and hear about new viewers / reminders
     setTimeout(() => { upgradeOld().catch(() => {}).finally(() => { if (share()) { update(); watchMine(); } }); }, 1500);
 })();

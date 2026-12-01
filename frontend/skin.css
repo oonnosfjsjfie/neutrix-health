@@ -1070,3 +1070,11 @@ a.db-row:hover { transform: translateY(-1px); border-color: var(--c); }
 .db-urgent { border-radius: 18px; border: 2px solid #ef4444; background: color-mix(in srgb, #ef4444 8%, var(--card-bg)); padding: 4px 14px 14px; margin: 0 0 12px; }
 .db-urgent .db-row { background: none; border: 0; padding-left: 0; } .db-urgent .db-row::before { display: none; }
 .db-urgent .db-tx small { -webkit-line-clamp: unset; }
+
+/* Distress button: family see a live-map link while it is on */
+.cg-distress { display: flex; align-items: center; gap: 12px; padding: 14px 16px; margin-bottom: 14px; border-radius: var(--radius-md, 16px); background: #dc2626; color: #fff !important; text-decoration: none; box-shadow: 0 10px 24px rgba(220, 38, 38, .3); }
+.cg-distress > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.cg-distress b { font-size: 16px; } .cg-distress small { opacity: .9; font-size: 13.5px; }
+.cg-distress > span:last-child { font-size: 26px; line-height: 1; }
+.cg-dz-dot { width: 12px; height: 12px; border-radius: 50%; background: #fff; flex: none; animation: cgDz 1.2s ease-in-out infinite; }
+@keyframes cgDz { 50% { opacity: .25; transform: scale(.8); } }

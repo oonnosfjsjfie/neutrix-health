@@ -178,6 +178,12 @@ Newest features:
 - Trusted person (Profile, optional): a phone number of someone the user trusts. It shows on the emergency QR code,
   the Emergency Card and is what the red SOS button calls first, only if it was typed in.
 - SOS (red button at the top of the phone app): call 108 / 112, or the trusted person, and share location.
+- Distress button (red outlined button next to Emergency Card at the top of My issues and Home; also on the SOS screen):
+  sends the person's LIVE location to their trusted person (emergency contact, by SMS / WhatsApp / link) and, if they
+  tick it, to everyone in Family Sharing (they get a phone alert and a red card). It is Neutrix's own live map
+  (distress.html), no Google Maps needed, and nobody needs an account to open the link. A red bar shows on every screen
+  while it is on, with "View map" and "Stop". It stops by itself after 4 hours. It updates while the app is open (or
+  in the background). Emma can open it but never starts sharing location without the person pressing Start.
 - The phone apps: the main Neutrix Android app, and the Neutrix Flutter app (same account and data). In both, Emma is
   the orb in the middle of the bottom bar: tap it for the small bar with the always-on mic; the ^ handle opens the full
   conversation. Updates show an "Update ready" bar.

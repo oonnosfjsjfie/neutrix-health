@@ -117,7 +117,7 @@ def push_family(req: PushRequest, authorization: str = Header("")):
     token = authorization.split(" ", 1)[1] if authorization.lower().startswith("bearer ") else ""
     share = "".join(c for c in req.share if c.isalnum())[:20]
     try:
-        fn = {"nudge": push.nudge, "joined": push.joined, "alerts": push.alerts}.get(req.kind)
+        fn = {"nudge": push.nudge, "joined": push.joined, "alerts": push.alerts, "distress": push.distress}.get(req.kind)
         if not fn or len(share) != 20:
             return {"ok": False, "message": "Unknown request."}
         return {"ok": True, **fn(token, share)}

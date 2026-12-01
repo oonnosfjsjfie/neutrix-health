@@ -1178,8 +1178,14 @@ const NX_LAYOUT = {
         a.title = label; a.setAttribute('aria-label', label);
     }
 
+    // Distress button (live location to the trusted person / family) sits next to Emergency Card; its red bar shows on every page while on
+    function loadDistress() {
+        if (window.NxDistress || document.querySelector('script[data-nx-distress]') || page === 'signin') return;
+        const s = document.createElement('script'); s.src = 'distress.js?v=20261201a'; s.dataset.nxDistress = '1'; document.head.appendChild(s);
+    }
     function renderLayout() {
         renderSos();
+        loadDistress();
         renderNav();
         renderHero();
         renderFooter();

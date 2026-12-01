@@ -20,6 +20,7 @@ import 'home.dart';
 import 'medicines.dart';
 import 'more.dart';
 import 'tracker.dart';
+import 'web_feature.dart';
 
 class Shell extends StatefulWidget {
   const Shell({super.key});
@@ -68,6 +69,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       Updater.check(context, force: true);
     } else if (w == 'family') {
       openFamily(context);
+    } else if (w.startsWith('page:')) {
+      openPage(context, w.substring(5), Data.L('Live location', 'ലൈവ് ലൊക്കേഷൻ'));
     } else {
       go(1);
     }
