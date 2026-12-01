@@ -317,7 +317,12 @@ if os.environ.get('NEUTRIX_KEYSTORE_FILE') and gradle.suffix == '.kts' and 'crea
     if 'getByName("neutrix")' not in g2:
         sys.exit('patch_android: could not set the Neutrix signing key')
     print('patch_android: signing with the Neutrix key')
-# use proguard-rules.pro in release builds
+# No code shrinking at all in release builds. Shrinking (R8) removed classes that plugins reach only through JNI or
+# reflection, and the app closed the moment it opened. The app is a little bigger, but nothing can go missing.
+if gradle.suffix == '.kts' and 'isMinifyEnabled' not in g2:
+    g2 = re.sub(r'(getByName\("release"\)\s*\{|release\s*\{)', lambda m: m.group(0) + '\n            isMinifyEnabled = false\n            isShrinkResources = false', g2, count=1)
+    print('patch_android: code shrinking off', 'isMinifyEnabled = false' in g2)
+# use proguard-rules.pro in release builds (kept in case shrinking is turned back on)
 if gradle.suffix == '.kts' and 'proguard-rules.pro' not in g2:
     g2 = re.sub(r'(getByName\("release"\)\s*\{|release\s*\{)', lambda m: m.group(0) + '\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")', g2, count=1)
     print('patch_android: R8 keep rules', 'proguard-rules.pro' in g2)
