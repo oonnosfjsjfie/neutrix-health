@@ -176,7 +176,7 @@ function renderPeople() {
             <span class="pb-ic">${esc(p.icon || '🧑')}</span><span><b>${esc(p.name)}</b>${p.me ? '' : `<small>${esc(relName(p.relation))} · ${NxPeople.issuesOf(p.id).length}</small>`}${p.me ? `<small>${esc(ml() ? 'നിങ്ങൾ' : 'You')} · ${NxPeople.issuesOf('me').length}</small>` : ''}</span>
         </button>`).join('')}
         <button type="button" class="pb-chip pb-add" id="pbAdd">＋ ${esc(ml() ? 'കുടുംബാംഗം' : 'Add family member')}</button></div>
-        ${active !== 'me' ? `<div class="pb-tools"><button type="button" id="pbEdit">✏️ ${esc(ml() ? 'പേര് മാറ്റുക / നീക്കം ചെയ്യുക' : 'Rename or remove')}</button>${(NxPeople.current() || {}).link === 'receive' ? '' : `<a href="profile.html">🪪 ${esc(ml() ? 'ഇവരുടെ പ്രൊഫൈൽ' : 'Their profile, allergies, emergency contact')}</a>`}${(NxPeople.current() || {}).link === 'receive' ? `<a class="pb-live" href="caregiver.html${(NxPeople.current() || {}).code ? '?code=' + encodeURIComponent(NxPeople.current().code) : ''}">🟢 ${esc(ml() ? 'അവരുടെ ഡോസുകൾ, റിപ്പോർട്ടുകൾ (തത്സമയം)' : 'Their doses, reports and alerts (live)')}</a>` : ''}</div>` : ''}`;
+        ${active !== 'me' ? `<div class="pb-tools"><button type="button" id="pbEdit">✏️ ${esc(ml() ? 'പേര് മാറ്റുക / നീക്കം ചെയ്യുക' : 'Rename or remove')}</button>${(NxPeople.current() || {}).link === 'receive' ? '' : `<a href="profile.html">🪪 ${esc(ml() ? 'ഇവരുടെ പ്രൊഫൈൽ' : 'Their profile, allergies, emergency contact')}</a>`}${(NxPeople.current() || {}).link === 'receive' ? `<a class="pb-live" href="caregiver.html">🟢 ${esc(ml() ? 'അവരുടെ ഡോസുകൾ, റിപ്പോർട്ടുകൾ (തത്സമയം)' : 'Their doses, reports and alerts (live)')}</a>` : ''}</div>` : ''}`;
     bar.querySelectorAll('[data-person]').forEach(b => b.addEventListener('click', () => {
         NxPeople.setActive(b.dataset.person);
         applyPageTexts();
@@ -192,7 +192,6 @@ function personModal(p = null) {
     const F = window.NxFamily;
     const L = (en, m) => (ml() ? m : en);
     let mode = (p && p.link) || 'share';
-    const myShare = () => { try { return window.storeGet && storeGet('neutrixShare'); } catch (e) { return null; } };
     const wrap = document.createElement('div');
     wrap.id = 'nxPersonModal';
     wrap.className = 'modal-backdrop';
@@ -237,13 +236,12 @@ function personModal(p = null) {
         const code = $('#pmCode'), hint = $('#pmCodeHint'), copy = $('#pmCopy');
         err('');
         if (mode === 'share') {
-            const sh = myShare();
             code.readOnly = true;
-            code.value = sh && sh.code ? F.fmtCode(sh.code) : '';
-            code.placeholder = L('Made when you press Add', 'ചേർക്കുമ്പോൾ ഉണ്ടാകും');
-            copy.hidden = !code.value;
-            hint.textContent = L('Give this code to them. In their Neutrix app they choose Receive and type it. They only see today\'s doses, the last 7 days, refills and alerts, never your reports.',
-                'ഈ കോഡ് അവർക്ക് നൽകുക. അവർ Neutrix-ൽ "സ്വീകരിക്കുക" തിരഞ്ഞെടുത്ത് ടൈപ്പ് ചെയ്യണം. റിപ്പോർട്ടുകൾ കാണില്ല.');
+            code.value = '';
+            code.placeholder = L('A new one-time code is made when you press Add', 'ചേർക്കുമ്പോൾ പുതിയ കോഡ് ഉണ്ടാകും');
+            copy.hidden = true;
+            hint.textContent = L('A new code just for this person: it works once, for 24 hours. In their Neutrix app they choose Receive and type it. You can see and stop who is watching in Family Sharing. Never your profile.',
+                'ഈ ആൾക്ക് മാത്രം പുതിയ കോഡ്: ഒരിക്കൽ, 24 മണിക്കൂർ. Family Sharing-ൽ ആര് കാണുന്നുവെന്ന് കാണാം, നിർത്താം.');
         } else {
             code.readOnly = false;
             code.value = p && p.link === 'receive' && p.code ? F.fmtCode(p.code) : '';
@@ -263,7 +261,7 @@ function personModal(p = null) {
     const rm = $('#pmRemove');
     if (rm) rm.addEventListener('click', () => {
         if (!NxPeople.remove(p.id)) { err(L('Delete their medical issues first.', 'ആദ്യം ഇവരുടെ മെഡിക്കൽ പ്രശ്നങ്ങൾ ഇല്ലാതാക്കുക.')); return; }
-        if (p.link === 'receive' && p.code && F) F.setWatching(F.watching().filter(c => c !== p.code));
+        if (p.link === 'receive' && p.share && F) F.leave(p.share);
         close(); applyPageTexts(); renderIssues();
     });
     $('form').addEventListener('submit', async e => {
@@ -273,40 +271,41 @@ function personModal(p = null) {
         const icon = (REL.find(r => r[0] === rel) || REL[REL.length - 1])[2];
         if (!name) { $('#pmName').focus(); return; }
         const save = $('#pmSave');
-        let code = '';
-        if (F) {
+        const unchanged = !!(p && (p.link || '') === mode);       // just renaming: no new code
+        let code = unchanged ? (p.code || '') : '', shareId = unchanged ? (p.share || '') : '';
+        if (F && !unchanged) {
             save.disabled = true;
             try {
                 if (mode === 'share') {
-                    const sh = myShare();
-                    code = sh && sh.code ? sh.code : await F.start();
+                    code = (await F.invite({ level: 'full', label: name })).code;
                 } else {
                     code = F.cleanCode($('#pmCode').value);
-                    if (code.length !== 10) throw new Error('code');
-                    const d = await F.read(code);
-                    if (!d) throw new Error('nocode');
-                    F.setWatching([code, ...F.watching().filter(c => c !== code)]);
+                    const en = await F.redeem(code);
+                    shareId = en.id;
                 }
             } catch (x) {
                 save.disabled = false;
                 const m = String(x && x.message || x);
                 err(m === 'code' ? L('Type the full 10-character code.', '10 അക്ഷര കോഡ് മുഴുവൻ ടൈപ്പ് ചെയ്യുക.')
                     : m === 'nocode' ? L('No one is sharing with this code. Check it with them.', 'ഈ കോഡിൽ ആരും പങ്കിടുന്നില്ല.')
+                    : m === 'used' ? L('That code was already used. Ask them for a new one.', 'ആ കോഡ് ഉപയോഗിച്ചു. പുതിയത് ചോദിക്കുക.')
+                    : m === 'expired' ? L('That code has expired (24 hours). Ask them for a new one.', 'കോഡ് കാലഹരണപ്പെട്ടു.')
+                    : m === 'own' ? L('That is your own code: give it to them instead.', 'ഇത് നിങ്ങളുടെ സ്വന്തം കോഡാണ്.')
                     : /signed|configured/.test(m) ? L('Sign in (and be online) to share or receive.', 'പങ്കിടാൻ സൈൻ ഇൻ ചെയ്യുക (ഇന്റർനെറ്റ് വേണം).')
                     : L('Could not connect. Check the internet and try again.', 'കണക്റ്റ് ചെയ്യാനായില്ല.'));
                 return;
             }
         }
-        const fields = { name, relation: rel, icon, link: mode, code };
+        const fields = { name, relation: rel, icon, link: mode, code: mode === 'receive' ? '' : code, share: shareId };
         if (p) NxPeople.update(p.id, fields);
-        else { const id = NxPeople.add(fields); NxPeople.update(id, { link: mode, code }); NxPeople.setActive(id); }
-        if (mode === 'share' && code) {
+        else { const id = NxPeople.add(fields); NxPeople.update(id, { link: mode, code: fields.code, share: shareId }); NxPeople.setActive(id); }
+        if (mode === 'share' && code && !unchanged) {
             // show the code to give them
             $('#pmCode').value = F.fmtCode(code); $('#pmCopy').hidden = false; save.hidden = true;
             $('#pmCancel').textContent = L('Done', 'ശരി');
             $('#pmCancel').addEventListener('click', () => { applyPageTexts(); renderIssues(); }, { once: true });
             err('');
-            $('#pmCodeHint').textContent = L('Sharing is on. Give them this code: in their Neutrix app they choose Receive and type it.', 'പങ്കിടൽ ഓണാണ്. ഈ കോഡ് അവർക്ക് നൽകുക.');
+            $('#pmCodeHint').textContent = L('Give them this code now: it works once, for 24 hours. In their Neutrix app they choose Receive and type it. You will see them in Family Sharing → Who can see.', 'ഈ കോഡ് ഇപ്പോൾ നൽകുക: ഒരിക്കൽ, 24 മണിക്കൂർ.');
             return;
         }
         close(); applyPageTexts(); renderIssues();

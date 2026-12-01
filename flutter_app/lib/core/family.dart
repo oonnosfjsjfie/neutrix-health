@@ -1,7 +1,7 @@
-// Family sharing, the same as the website (family.js): the patient turns sharing on for one medical issue and
-// gets a code. The phone keeps a small summary in Firestore at shares/{code}: today's doses, the last 7 days,
-// medicines running low and serious symptoms or readings. Never reports or documents.
-// A family member signed in to Neutrix types the code and sees that summary, live.
+// Family sharing, the same as the website (family.js): private, per person. The patient's phone keeps a small summary
+// at shares/{id} (a long secret id) and, for people allowed "everything", shareMore/{id}. Each family member gets their
+// own one-time invite code (invites/{code}: works once, for 24 hours, a new code every time); using it adds them to
+// shares/{id}/viewers/{uid}, and only people on that list can read. The patient can remove anyone at any time.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
@@ -30,7 +30,7 @@ class Family {
 
   static Map<String, dynamic>? share() {
     final s = Data.get('neutrixShare');
-    return s is Map && s['code'] is String ? Map<String, dynamic>.from(s) : null;
+    return s is Map && s['id'] is String ? Map<String, dynamic>.from(s) : null;
   }
 
   /// What family can see (built on this phone).
@@ -130,7 +130,7 @@ class Family {
     final key = jsonEncode(m);
     if (key == _lastMore) return;
     try {
-      await _more.doc(code).set({...m, 'owner': uid, 'v': 1, 'updatedAt': FieldValue.serverTimestamp()});
+      await _more.doc(code).set({...m, 'owner': uid, 'v': 2, 'updatedAt': FieldValue.serverTimestamp()});
       _lastMore = key;
     } catch (_) {}
   }
@@ -138,28 +138,155 @@ class Family {
   static const _mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   static String _cut(String s, int n) => s.length > n ? s.substring(0, n) : s;
 
+  static String newId() {
+    final r = Random.secure();
+    return List.generate(20, (_) => _alpha[r.nextInt(_alpha.length)]).join();
+  }
+
+  static String _firstName() => Data.firstName();
+
+  /// Turns sharing on (nobody sees anything until they use an invite code). Returns the share id.
   static Future<String> start() async {
     final u = Cloud.i.user;
     if (u == null) throw Exception('not-signed-in');
+    final old = share();
+    if (old != null) return '${old['id']}';
+    final id = newId();
+    await _shares.doc(id).set({...summary(), 'owner': u.uid, 'v': 2, 'updatedAt': FieldValue.serverTimestamp()});
+    Data.put('neutrixShare', {'id': id, 'since': DateTime.now().toUtc().toIso8601String(), 'invites': []});
+    _pushMore(id, u.uid);
+    watchMine();
+    return id;
+  }
+
+  /// A new one-time code for one person (works once, for 24 hours).
+  static Future<String> invite({String label = '', String level = 'full'}) async {
+    final id = await start();
+    final u = Cloud.i.user!;
     final code = newCode();
-    await _shares.doc(code).set({...summary(), 'owner': u.uid, 'v': 1, 'updatedAt': FieldValue.serverTimestamp()});
-    Data.put('neutrixShare', {'code': code, 'since': DateTime.now().toUtc().toIso8601String()});
-    _pushMore(code, u.uid);
+    final exp = DateTime.now().add(const Duration(hours: 24));
+    await FirebaseFirestore.instance.collection('invites').doc(code).set({
+      'owner': u.uid, 'share': id, 'name': _cut(_firstName(), 40), 'issue': _cut(Data.active()?.title ?? '', 80),
+      'level': level == 'basic' ? 'basic' : 'full', 'label': _cut(label, 40), 'used': false, 'usedBy': '',
+      'expires': Timestamp.fromDate(exp), 'createdAt': FieldValue.serverTimestamp(),
+    });
+    final sh = share()!;
+    final list = [
+      {'code': code, 'exp': exp.millisecondsSinceEpoch, 'level': level, 'label': _cut(label, 40)},
+      ...((sh['invites'] as List?) ?? []).whereType<Map>().where((x) => ((x['exp'] as num?) ?? 0) > DateTime.now().millisecondsSinceEpoch),
+    ].take(10).toList();
+    Data.put('neutrixShare', {...sh, 'invites': list});
     return code;
   }
 
-  static Future<void> stop() async {
-    final s = share();
-    if (s != null) {
+  /// Type a code: adds me to their viewers (the code is used up). Returns {id, name, issue, level}.
+  static Future<Map<String, dynamic>> redeem(String raw) async {
+    final code = clean(raw);
+    if (code.length != 10) throw 'code';
+    final u = Cloud.i.user;
+    if (u == null) throw 'signin';
+    final db = FirebaseFirestore.instance;
+    final ref = db.collection('invites').doc(code);
+    final snap = await ref.get();
+    if (!snap.exists) throw 'nocode';
+    final inv = snap.data()!;
+    if (inv['owner'] == u.uid) throw 'own';
+    if (inv['used'] == true) {
+      if (inv['usedBy'] != u.uid) throw 'used';
+    } else {
+      final exp = inv['expires'];
+      if (exp is Timestamp && exp.toDate().isBefore(DateTime.now())) throw 'expired';
+      final name = '${Data.profile()['patientName'] ?? ''}'.trim().isNotEmpty ? '${Data.profile()['patientName']}'.trim() : (u.displayName ?? (u.email ?? '').split('@').first);
+      final batch = db.batch();
+      batch.update(ref, {'used': true, 'usedBy': u.uid, 'usedAt': FieldValue.serverTimestamp()});
+      batch.set(_shares.doc('${inv['share']}').collection('viewers').doc(u.uid), {
+        'name': _cut(name.isEmpty ? 'Family member' : name, 60), 'email': _cut(u.email ?? '', 120), 'invite': code,
+        'level': inv['level'] == 'basic' ? 'basic' : 'full', 'addedAt': FieldValue.serverTimestamp(), 'lastSeen': FieldValue.serverTimestamp(),
+      });
+      await batch.commit();
+    }
+    final entry = {'id': '${inv['share']}', 'name': _cut('${inv['name'] ?? ''}', 40), 'issue': _cut('${inv['issue'] ?? ''}', 80), 'level': '${inv['level'] ?? 'full'}'};
+    setWatching([entry, ...watching().where((x) => x['id'] != entry['id'])]);
+    return entry;
+  }
+
+  static Future<void> leave(String id) async {
+    final u = Cloud.i.user;
+    if (u != null) {
       try {
-        await _more.doc(s['code']).delete();
-      } catch (_) {}
-      try {
-        await _shares.doc(s['code']).delete();
+        await _shares.doc(id).collection('viewers').doc(u.uid).delete();
       } catch (_) {}
     }
-    Data.put('neutrixShare', null);
+    setWatching(watching().where((x) => x['id'] != id).toList());
   }
+
+  /// Stop sharing with everyone: everything shared is deleted, every code stops working.
+  static Future<void> stop() async {
+    final s = Data.get('neutrixShare');
+    if (s is Map) {
+      final id = '${s['id'] ?? s['code'] ?? ''}';
+      if (id.isNotEmpty) {
+        try {
+          final v = await _shares.doc(id).collection('viewers').get();
+          for (final d in v.docs) {
+            await d.reference.delete();
+          }
+        } catch (_) {}
+        for (final x in ((s['invites'] as List?) ?? []).whereType<Map>()) {
+          try {
+            await FirebaseFirestore.instance.collection('invites').doc('${x['code']}').delete();
+          } catch (_) {}
+        }
+        try {
+          await _more.doc(id).delete();
+        } catch (_) {}
+        try {
+          await _shares.doc(id).delete();
+        } catch (_) {}
+      }
+    }
+    Data.put('neutrixShare', null);
+    _mine?.cancel();
+    _mine = null;
+  }
+
+  /// Old one-code sharing (from before invites): switched to the new private sharing.
+  static Future<void> upgradeOld() async {
+    final s = Data.get('neutrixShare');
+    if (s is! Map || s['id'] != null || s['code'] == null) return;
+    await stop();
+    KV.i.set('nxShareUpgraded', '1');
+    await start();
+  }
+
+  /// On the patient's phone: a notification when someone new can see, or a family member sent a reminder.
+  static StreamSubscription? _mine;
+  static void watchMine() {
+    final s = share(), u = Cloud.i.user;
+    if (s == null || u == null || _mine != null) return;
+    _mine = _shares.doc('${s['id']}').collection('viewers').snapshots().listen((q) {
+      final known = (KV.i.json('nxShareKnown') as Map?)?.cast<String, dynamic>() ?? {};
+      for (final d in q.docs) {
+        final v = d.data();
+        final k = (known[d.id] as Map?) ?? {};
+        final name = '${v['name'] ?? v['email'] ?? Data.L('A family member', 'ഒരു കുടുംബാംഗം')}';
+        if (k['seen'] != 1) {
+          onNotice?.call('share|join|${d.id}', '👀 ${Data.L('$name can now see your medicines', '$name ഇപ്പോൾ നിങ്ങളുടെ മരുന്നുകൾ കാണുന്നു')}',
+              Data.L('You can stop it for them any time in Family Sharing.', 'Family Sharing-ൽ എപ്പോൾ വേണമെങ്കിലും നിർത്താം.'));
+        }
+        final n = v['nudge'];
+        final at = n is Map && n['at'] is Timestamp ? (n['at'] as Timestamp).millisecondsSinceEpoch : 0;
+        if (at > ((k['nudge'] as num?) ?? 0)) {
+          onNotice?.call('share|nudge|${d.id}|$at', '💌 ${Data.L('$name sent you a reminder', '$name ഓർമ്മപ്പെടുത്തൽ അയച്ചു')}', '${(n as Map)['text'] ?? ''}');
+        }
+        known[d.id] = {'seen': 1, 'nudge': at > ((k['nudge'] as num?) ?? 0) ? at : ((k['nudge'] as num?) ?? 0)};
+      }
+      KV.i.setJson('nxShareKnown', known);
+    }, onError: (_) {});
+  }
+
+  /// Set by the app: shows a notification (id, title, text).
+  static void Function(String id, String title, String text)? onNotice;
 
   static String? _lastPushed;
   static Future<bool> update() async {
@@ -167,10 +294,11 @@ class Family {
     if (s == null || u == null) return false;
     final sum = summary();
     final key = jsonEncode(sum);
-    _pushMore('${s['code']}', u.uid);
+    _pushMore('${s['id']}', u.uid);
+    watchMine();
     if (key == _lastPushed) return true;
     try {
-      await _shares.doc(s['code']).set({...sum, 'owner': u.uid, 'v': 1, 'updatedAt': FieldValue.serverTimestamp()});
+      await _shares.doc('${s['id']}').set({...sum, 'owner': u.uid, 'v': 2, 'updatedAt': FieldValue.serverTimestamp()});
       _lastPushed = key;
       return true;
     } catch (_) {
@@ -180,23 +308,38 @@ class Family {
 
   /// Keeps the shared copy fresh when doses are ticked or readings, symptoms or refills change.
   static Timer? _t;
-  static void watchChanges() => KV.i.addListener(() {
+  static void watchChanges() {
+    Future.delayed(const Duration(seconds: 3), () async {
+      try {
+        await upgradeOld();
+      } catch (_) {}
+      if (share() != null) {
+        update();
+        watchMine();
+      }
+    });
+    KV.i.addListener(() {
         if (share() == null) return;
         _t?.cancel();
         _t = Timer(const Duration(seconds: 4), update);
       });
+  }
 
-  static Stream<Map<String, dynamic>?> watch(String code) => _shares.doc(clean(code)).snapshots().map((s) => s.exists ? s.data() : null);
-  static Future<Map<String, dynamic>?> read(String code) async {
-    final s = await _shares.doc(clean(code)).get();
+  static Stream<Map<String, dynamic>?> watch(String id) => _shares.doc(id).snapshots().map((s) => s.exists ? s.data() : null);
+  static Future<Map<String, dynamic>?> read(String id) async {
+    final s = await _shares.doc(id).get();
     return s.exists ? s.data() : null;
   }
 
-  // people I look after: their share codes (same list as the website)
-  static List<String> watching() {
+  // people I look after (same list as the website): [{id, name, issue, level}]; old plain codes are left out
+  static List<Map<String, dynamic>> watching() {
     final l = KV.i.json('neutrixWatching');
-    return l is List ? l.map((e) => '$e').where((c) => c.length == 10).toList() : [];
+    return l is List ? l.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).where((e) => '${e['id'] ?? ''}'.length == 20).toList() : [];
   }
 
-  static void setWatching(List<String> l) => KV.i.setJson('neutrixWatching', l.take(10).toList());
+  static void setWatching(List<Map<String, dynamic>> l) {
+    final old = KV.i.json('neutrixWatching');
+    final legacy = old is List ? old.whereType<String>().toList() : <String>[];
+    KV.i.setJson('neutrixWatching', [...l, ...legacy].take(10).toList());
+  }
 }

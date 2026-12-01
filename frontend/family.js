@@ -1,11 +1,15 @@
 // =====================================================
-// family.js: family / caregiver sharing.
-// The patient turns sharing on for one medical issue and gets a code. Their device keeps a small summary
-// in Firestore at shares/{code}: today's doses (taken / still to take), the last 7 days, medicines running
-// low, and serious symptoms or readings from the last 3 days. Nothing else (no reports, no documents).
-// A family member signed in to Neutrix opens caregiver.html, types the code, and sees that summary.
-// The patient can stop sharing at any time (the shared copy is deleted).
-// Data on this device: 'neutrixShare' (per issue) { code, since }; 'neutrixWatching' (who I look after).
+// family.js: family / caregiver sharing (private, per person).
+// The patient turns sharing on for one medical issue. Their device keeps a small summary in Firestore at
+// shares/{id} (a long secret id): today's doses, the last 7 days, refills, red flags; and, for people allowed
+// "everything", shareMore/{id}: reports, progress report, exercise history, the 3D view and doctor messages.
+// Never the patient profile.
+// Each family member gets their OWN one-time invite code (invites/{code}: works once, for 24 hours, a new code
+// every time). When they type it, they are added to shares/{id}/viewers/{uid} with their name, and only people on
+// that list can read anything. The patient sees who is watching and can stop it for one person at any time.
+// Family can send a gentle reminder (a "nudge") that shows up on the patient's phone.
+// Data on this device: 'neutrixShare' (per issue) { id, since, invites: [{ code, exp, level, label }] };
+// 'neutrixWatching' (who I look after): [{ id, name, issue, level }].
 // =====================================================
 (function () {
     const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';     // no 0/O, 1/I
@@ -95,64 +99,220 @@
         return snap.exists ? snap.data() : null;
     }
 
+    const ID_ALPHA = ALPHA;
+    const newId = () => { const a = new Uint32Array(20); crypto.getRandomValues(a); return [...a].map(n => ID_ALPHA[n % ID_ALPHA.length]).join(''); };
+    const ts = () => firebase.firestore.FieldValue.serverTimestamp();
+    const share = () => { const s = storeGet('neutrixShare'); return s && s.id ? s : null; };
+    const keep = s => storeSet('neutrixShare', s);
+
     let timer = null;
     function update() {
-        const share = storeGet('neutrixShare');
-        if (!share || !share.code) return Promise.resolve(false);
+        const sh = share();
+        if (!sh) return Promise.resolve(false);
         clearTimeout(timer);
         return new Promise(resolve => {
             timer = setTimeout(async () => {
                 try {
                     const { db: d, user } = await db();
-                    await d.collection('shares').doc(share.code).set({ ...summary(), owner: user.uid, v: 1, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
-                    pushMore(d, user, share.code);
+                    await d.collection('shares').doc(sh.id).set({ ...summary(), owner: user.uid, v: 2, updatedAt: ts() });
+                    pushMore(d, user, sh.id);
                     resolve(true);
                 } catch (e) { console.warn('[family] update', e); resolve(false); }
             }, 800);
         });
     }
+    // Turn sharing on (nobody can see anything until they use an invite code)
     async function start() {
+        const old = share();
+        if (old) return old.id;
         const { db: d, user } = await db();
-        const code = newCode();
-        await d.collection('shares').doc(code).set({ ...summary(), owner: user.uid, v: 1, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
-        storeSet('neutrixShare', { code, since: new Date().toISOString() });
-        pushMore(d, user, code);
-        return code;
+        const id = newId();
+        await d.collection('shares').doc(id).set({ ...summary(), owner: user.uid, v: 2, updatedAt: ts() });
+        keep({ id, since: new Date().toISOString(), invites: [] });
+        pushMore(d, user, id);
+        watchMine();
+        return id;
     }
+    // A new one-time code for one person: works once, for 24 hours. level: 'full' (everything) or 'basic' (doses and alerts)
+    async function invite(opts) {
+        opts = opts || {};
+        const id = await start();
+        const { db: d, user } = await db();
+        const code = newCode(), exp = Date.now() + 24 * 3600000;
+        const level = opts.level === 'basic' ? 'basic' : 'full';
+        await d.collection('invites').doc(code).set({
+            owner: user.uid, share: id, name: firstName().slice(0, 40), issue: String((window.neutrixActiveIssue || {}).title || '').slice(0, 80),
+            level, label: String(opts.label || '').slice(0, 40), used: false, usedBy: '', expires: firebase.firestore.Timestamp.fromMillis(exp), createdAt: ts()
+        });
+        const sh = share();
+        sh.invites = [{ code, exp, level, label: String(opts.label || '').slice(0, 40) }, ...(sh.invites || []).filter(x => x.exp > Date.now())].slice(0, 10);
+        keep(sh);
+        return { code, exp, level };
+    }
+    async function cancelInvite(code) {
+        try { const { db: d } = await db(); await d.collection('invites').doc(code).delete(); } catch (e) { console.warn('[family] cancel', e); }
+        const sh = share();
+        if (sh) { sh.invites = (sh.invites || []).filter(x => x.code !== code); keep(sh); }
+    }
+    async function inviteStatus(code) {
+        try { const { db: d } = await db(); const s = await d.collection('invites').doc(code).get(); return s.exists ? s.data() : null; } catch (e) { return null; }
+    }
+    // Who can see (live)
+    async function viewers(onList, onError) {
+        const sh = share();
+        if (!sh) { onList([]); return () => {}; }
+        const { db: d } = await db();
+        return d.collection('shares').doc(sh.id).collection('viewers').onSnapshot(
+            q => onList(q.docs.map(x => ({ uid: x.id, ...x.data() }))), e => { if (onError) onError(e); });
+    }
+    async function removeViewer(uid) {
+        const sh = share(); if (!sh) return;
+        const { db: d } = await db();
+        await d.collection('shares').doc(sh.id).collection('viewers').doc(uid).delete();
+    }
+    async function setLevel(uid, level) {
+        const sh = share(); if (!sh) return;
+        const { db: d } = await db();
+        await d.collection('shares').doc(sh.id).collection('viewers').doc(uid).update({ level: level === 'basic' ? 'basic' : 'full' });
+    }
+    // Stop sharing with everyone: everything shared is deleted, every code stops working
     async function stop() {
-        const share = storeGet('neutrixShare');
-        if (share && share.code) {
-            try { const { db: d } = await db(); await d.collection('shareMore').doc(share.code).delete().catch(() => {}); await d.collection('shares').doc(share.code).delete(); } catch (e) { console.warn('[family] stop', e); }
+        const sh = storeGet('neutrixShare');
+        if (sh) {
+            try {
+                const { db: d } = await db();
+                if (sh.id) {
+                    const v = await d.collection('shares').doc(sh.id).collection('viewers').get().catch(() => null);
+                    if (v) await Promise.all(v.docs.map(x => x.ref.delete().catch(() => {})));
+                    await Promise.all((sh.invites || []).map(x => d.collection('invites').doc(x.code).delete().catch(() => {})));
+                    await d.collection('shareMore').doc(sh.id).delete().catch(() => {});
+                    await d.collection('shares').doc(sh.id).delete();
+                } else if (sh.code) {
+                    await d.collection('shareMore').doc(sh.code).delete().catch(() => {});
+                    await d.collection('shares').doc(sh.code).delete().catch(() => {});
+                }
+            } catch (e) { console.warn('[family] stop', e); }
         }
         try { localStorage.removeItem('neutrixShare'); } catch (e) {}
+        if (mineUnsub) { mineUnsub(); mineUnsub = null; }
     }
-    async function read(code) {
+
+    // ---------- the family member's side ----------
+    // People I look after: [{ id, name, issue, level }] (old 10-letter codes from before are kept as { legacy })
+    const watching = () => {
+        let l = [];
+        try { l = JSON.parse(localStorage.getItem('neutrixWatching') || '[]'); } catch (e) {}
+        return (Array.isArray(l) ? l : []).map(x => typeof x === 'string' ? { legacy: x, id: x } : x).filter(x => x && x.id);
+    };
+    const setWatching = list => { try { localStorage.setItem('neutrixWatching', JSON.stringify(list.slice(0, 10))); } catch (e) {} };
+    function myName(user) {
+        let n = '';
+        try { n = (JSON.parse(localStorage.getItem('neutrix_hospital_profile') || '{}').patientName || '').trim(); } catch (e) {}
+        return (n || (user && user.displayName) || (user && user.email ? user.email.split('@')[0] : '') || 'Family member').slice(0, 60);
+    }
+    // Type a code: checks it, adds me to their list of viewers (the code is then used up)
+    async function redeem(rawCode) {
+        const code = cleanCode(rawCode);
+        if (code.length !== 10) throw new Error('code');
+        const { db: d, user } = await db();
+        const ref = d.collection('invites').doc(code);
+        const snap = await ref.get();
+        if (!snap.exists) throw new Error('nocode');
+        const inv = snap.data();
+        if (inv.owner === user.uid) throw new Error('own');
+        if (inv.used) {
+            if (inv.usedBy !== user.uid) throw new Error('used');
+        } else {
+            if (inv.expires && inv.expires.toMillis() < Date.now()) throw new Error('expired');
+            const batch = d.batch();
+            batch.update(ref, { used: true, usedBy: user.uid, usedAt: ts() });
+            batch.set(d.collection('shares').doc(inv.share).collection('viewers').doc(user.uid), {
+                name: myName(user), email: String(user.email || '').slice(0, 120), invite: code, level: inv.level === 'basic' ? 'basic' : 'full', addedAt: ts(), lastSeen: ts()
+            });
+            await batch.commit();
+        }
+        const entry = { id: inv.share, name: String(inv.name || '').slice(0, 40), issue: String(inv.issue || '').slice(0, 80), level: inv.level || 'full' };
+        setWatching([entry, ...watching().filter(x => x.id !== entry.id)]);
+        return entry;
+    }
+    async function read(id) {
         const { db: d } = await db();
-        const snap = await d.collection('shares').doc(cleanCode(code)).get();
+        const snap = await d.collection('shares').doc(id).get();
         return snap.exists ? snap.data() : null;
     }
     // Live: calls back with the shared summary every time the patient's phone updates it (and once at the start)
-    async function watch(code, onData, onError) {
+    async function watch(id, onData, onError) {
         const { db: d } = await db();
-        return d.collection('shares').doc(cleanCode(code)).onSnapshot(
-            snap => onData(snap.exists ? snap.data() : null),
-            e => { if (onError) onError(e); });
+        return d.collection('shares').doc(id).onSnapshot(snap => onData(snap.exists ? snap.data() : null), e => { if (onError) onError(e); });
     }
+    async function readMore(id) {
+        const { db: d } = await db();
+        const snap = await d.collection('shareMore').doc(id).get();
+        return snap.exists ? snap.data() : null;
+    }
+    // "I looked" (the patient sees when each person last looked) and gentle reminders
+    const lastSeenAt = {};
+    async function seen(id) {
+        if (Date.now() - (lastSeenAt[id] || 0) < 10 * 60000) return;
+        lastSeenAt[id] = Date.now();
+        try { const { db: d, user } = await db(); await d.collection('shares').doc(id).collection('viewers').doc(user.uid).update({ lastSeen: ts() }); } catch (e) {}
+    }
+    async function nudge(id, text) {
+        const { db: d, user } = await db();
+        await d.collection('shares').doc(id).collection('viewers').doc(user.uid).update({ nudge: { text: String(text || '').slice(0, 160), at: ts() } });
+    }
+    async function leave(id) {
+        try { const { db: d, user } = await db(); await d.collection('shares').doc(id).collection('viewers').doc(user.uid).delete(); } catch (e) {}
+        setWatching(watching().filter(x => x.id !== id));
+    }
+
+    // ---------- the patient's side, on every page: someone new can see, or sent a reminder ----------
+    let mineUnsub = null;
+    async function watchMine() {
+        if (mineUnsub || !share()) return;
+        try {
+            const known = (() => { try { return JSON.parse(localStorage.getItem('nxShareKnown') || '{}'); } catch (e) { return {}; } })();
+            mineUnsub = await viewers(list => {
+                const name = v => v.name || v.email || L('A family member', 'ഒരു കുടുംബാംഗം');
+                list.forEach(v => {
+                    const k = known[v.uid] || {};
+                    if (!k.seen && window.NxNotify) NxNotify.add({ id: `share|join|${v.uid}`, icon: '👀', level: 'amber', title: L(`${name(v)} can now see your medicines`, `${name(v)} ഇപ്പോൾ നിങ്ങളുടെ മരുന്നുകൾ കാണുന്നു`), text: L('You can stop it for them any time in Family Sharing.', 'Family Sharing-ൽ എപ്പോൾ വേണമെങ്കിലും നിർത്താം.'), href: 'family.html', issue: '' });
+                    const at = v.nudge && v.nudge.at && v.nudge.at.toMillis ? v.nudge.at.toMillis() : 0;
+                    if (at && at > (k.nudge || 0) && window.NxNotify) NxNotify.add({ id: `share|nudge|${v.uid}|${at}`, icon: '💌', level: 'amber', title: L(`${name(v)} sent you a reminder`, `${name(v)} ഓർമ്മപ്പെടുത്തൽ അയച്ചു`), text: v.nudge.text || '', href: 'schedule.html' });
+                    known[v.uid] = { seen: 1, nudge: Math.max(at, k.nudge || 0) };
+                });
+                try { localStorage.setItem('nxShareKnown', JSON.stringify(known)); } catch (e) {}
+            });
+        } catch (e) {}
+    }
+    const L = (en, m) => (window.neutrixLang === 'Malayalam' && m ? m : en);
+
+    // Sharing made before invites (one code for everyone): switched to the new private sharing
+    let upgrading = null;
+    function upgradeOld() {
+        const sh = storeGet('neutrixShare');
+        if (!sh || sh.id || !sh.code) return upgrading || Promise.resolve(false);
+        return upgrading || (upgrading = (async () => {
+            await stop().catch(() => {});
+            try { localStorage.setItem('nxShareUpgraded', '1'); } catch (e) {}
+            await start();
+            return true;
+        })());
+    }
+
     // Keep the shared copy fresh when the patient logs readings or symptoms, ticks doses or updates refills
     (function pushOnChange() {
         const KEYS = /^(neutrixSchedule|neutrixTracker|neutrixSymptoms|neutrixRefills|neutrixReport|neutrixProgressReport|neutrixExerciseLog|neutrixBodyMap|neutrixBriefLog)(::|$)/;
         const set = Storage.prototype.setItem;
         Storage.prototype.setItem = function (k, v) {
             const r = set.apply(this, arguments);
-            try { if (this === localStorage && KEYS.test(String(k)) && storeGet('neutrixShare')) update(); } catch (e) {}
+            try { if (this === localStorage && KEYS.test(String(k)) && share()) update(); } catch (e) {}
             return r;
         };
     })();
-    // People I look after (on this device, for this account)
-    const watching = () => { try { return JSON.parse(localStorage.getItem('neutrixWatching') || '[]'); } catch (e) { return []; } };
-    const setWatching = list => { try { localStorage.setItem('neutrixWatching', JSON.stringify(list.slice(0, 10))); } catch (e) {} };
 
-    window.NxFamily = { update, start, stop, read, readMore, more, watch, summary, watching, setWatching, fmtCode, cleanCode };
-    // keep the shared copy fresh whenever a page with it opens
-    if (storeGet('neutrixShare')) setTimeout(update, 1500);
+    window.NxFamily = { update, start, stop, invite, cancelInvite, inviteStatus, viewers, removeViewer, setLevel, share, redeem, read, readMore, watch, seen, nudge, leave,
+        more, summary, watching, setWatching, fmtCode, cleanCode, upgradeOld };
+    // keep the shared copy fresh whenever a page with it opens, and hear about new viewers / reminders
+    setTimeout(() => { upgradeOld().catch(() => {}).finally(() => { if (share()) { update(); watchMine(); } }); }, 1500);
 })();

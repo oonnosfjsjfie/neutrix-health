@@ -32,15 +32,22 @@ service cloud.firestore {
       allow delete: if isOwner(uid);
     }
 
-    // ---------- Family sharing ----------
-    // The patient's device keeps a small summary at shares/{code} (doses taken, last 7 days, refills, alerts).
-    // Anyone signed in who knows the exact 10-character code can read it (codes can't be listed).
-    // Only the patient who made it can write or delete it.
-    match /shares/{code} {
-      allow get: if request.auth != null;
+    // ---------- Family sharing (private, per person) ----------
+    // shares/{id}: the patient's small summary (doses, last 7 days, refills, red flags). {id} is a long secret.
+    // Only the patient and the people on shares/{id}/viewers can read it. A person gets on that list only with a
+    // one-time invite code the patient made for them (invites/{code}: works once, for 24 hours). The patient sees the
+    // list and can remove anyone at any time; removed people lose access at once.
+    function signedIn() { return request.auth != null; }
+    function shareDoc(id) { return get(/databases/$(database)/documents/shares/$(id)); }
+    function isShareOwner(id) { return exists(/databases/$(database)/documents/shares/$(id)) && shareDoc(id).data.owner == request.auth.uid; }
+    function isViewer(id) { return exists(/databases/$(database)/documents/shares/$(id)/viewers/$(request.auth.uid)); }
+    function isFullViewer(id) { return isViewer(id) && get(/databases/$(database)/documents/shares/$(id)/viewers/$(request.auth.uid)).data.level == 'full'; }
+
+    match /shares/{id} {
+      allow get: if signedIn() && (resource == null || resource.data.owner == request.auth.uid || isViewer(id));
       allow list: if false;
-      allow create, update: if request.auth != null
-        && code.matches('^[A-Z2-9]{10}$')
+      allow create, update: if signedIn()
+        && id.matches('^[A-Z2-9]{20}$')
         && request.resource.data.owner == request.auth.uid
         && (resource == null || resource.data.owner == request.auth.uid)
         && request.resource.data.keys().hasOnly(['owner', 'v', 'name', 'issue', 'day', 'due', 'taken', 'pending', 'week', 'pct', 'low', 'alerts', 'updatedAt'])
@@ -51,16 +58,42 @@ service cloud.firestore {
         && request.resource.data.low is list && request.resource.data.low.size() <= 10
         && request.resource.data.alerts is list && request.resource.data.alerts.size() <= 5
         && request.resource.data.updatedAt == request.time;
-      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+
+      // Who can see: name, email, what they may see (level), when they joined and last looked, a reminder they sent
+      match /viewers/{uid} {
+        allow get: if signedIn() && (request.auth.uid == uid || isShareOwner(id));
+        allow list: if signedIn() && isShareOwner(id);
+        allow create: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['name', 'email', 'invite', 'level', 'addedAt', 'lastSeen'])
+          && request.resource.data.name is string && request.resource.data.name.size() <= 60
+          && request.resource.data.email is string && request.resource.data.email.size() <= 120
+          && request.resource.data.invite is string
+          && get(/databases/$(database)/documents/invites/$(request.resource.data.invite)).data.share == id
+          && get(/databases/$(database)/documents/invites/$(request.resource.data.invite)).data.used == false
+          && get(/databases/$(database)/documents/invites/$(request.resource.data.invite)).data.expires > request.time
+          && get(/databases/$(database)/documents/invites/$(request.resource.data.invite)).data.level == request.resource.data.level
+          && getAfter(/databases/$(database)/documents/invites/$(request.resource.data.invite)).data.usedBy == request.auth.uid
+          && request.resource.data.addedAt == request.time && request.resource.data.lastSeen == request.time;
+        allow update: if signedIn() && (
+          (request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeen', 'nudge'])
+            && request.resource.data.lastSeen is timestamp
+            && (!('nudge' in request.resource.data) || (request.resource.data.nudge.text is string && request.resource.data.nudge.text.size() <= 160)))
+          || (isShareOwner(id)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['level'])
+            && request.resource.data.level in ['full', 'basic']));
+        allow delete: if signedIn() && (request.auth.uid == uid || isShareOwner(id));
+      }
     }
 
-    // More for family (never the patient profile): earlier reports and summaries, the progress report, exercise
-    // history, the 3D view's body areas and messages sent to the doctor. Same code, same owner as shares/{code}.
-    match /shareMore/{code} {
-      allow get: if request.auth != null;
+    // More for people allowed "everything" (never the patient profile): earlier reports and summaries, the progress
+    // report, exercise history, the 3D view's body areas and messages sent to the doctor.
+    match /shareMore/{id} {
+      allow get: if signedIn() && (resource == null || resource.data.owner == request.auth.uid || isFullViewer(id));
       allow list: if false;
-      allow create, update: if request.auth != null
-        && code.matches('^[A-Z2-9]{10}$')
+      allow create, update: if signedIn()
+        && id.matches('^[A-Z2-9]{20}$')
         && request.resource.data.owner == request.auth.uid
         && (resource == null || resource.data.owner == request.auth.uid)
         && request.resource.data.keys().hasOnly(['owner', 'v', 'reports', 'progress', 'exercise', 'body', 'sex', 'doctor', 'updatedAt'])
@@ -68,7 +101,34 @@ service cloud.firestore {
         && request.resource.data.exercise is list && request.resource.data.exercise.size() <= 30
         && request.resource.data.doctor is list && request.resource.data.doctor.size() <= 20
         && request.resource.data.updatedAt == request.time;
-      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+    }
+
+    // One-time invite codes: a new one for every person, works once, for 24 hours.
+    // Anyone signed in who has the exact code can read it (codes can't be listed); only the person it was
+    // given to can use it up, once; only the patient can make or delete it.
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && code.matches('^[A-Z2-9]{10}$')
+        && request.resource.data.owner == request.auth.uid
+        && isShareOwner(request.resource.data.share)
+        && request.resource.data.keys().hasOnly(['owner', 'share', 'name', 'issue', 'level', 'label', 'used', 'usedBy', 'expires', 'createdAt'])
+        && request.resource.data.level in ['full', 'basic']
+        && request.resource.data.used == false && request.resource.data.usedBy == ''
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.issue is string && request.resource.data.issue.size() <= 80
+        && request.resource.data.label is string && request.resource.data.label.size() <= 40
+        && request.resource.data.expires is timestamp && request.resource.data.expires < request.time + duration.value(2, 'd')
+        && request.resource.data.createdAt == request.time;
+      allow update: if signedIn()
+        && resource.data.used == false && resource.data.expires > request.time
+        && resource.data.owner != request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedBy', 'usedAt'])
+        && request.resource.data.used == true && request.resource.data.usedBy == request.auth.uid
+        && request.resource.data.usedAt == request.time;
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
     }
 
     // ---------- Ratings and problem reports ----------

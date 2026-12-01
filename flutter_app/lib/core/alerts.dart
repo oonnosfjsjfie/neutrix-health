@@ -83,14 +83,15 @@ class Alerts {
   // Family alerts for the people I look after (live while the app is running)
   static void _family() {
     if (Cloud.i.user == null) return;
-    final codes = Family.watching().toSet();
+    final codes = Family.watching().map((e) => '${e['id']}').toSet();
+    final names = {for (final e in Family.watching()) '${e['id']}': '${e['name'] ?? ''}'};
     for (final c in _subs.keys.where((c) => !codes.contains(c)).toList()) {
       _subs.remove(c)?.cancel();
     }
     for (final c in codes.where((c) => !_subs.containsKey(c))) {
       _subs[c] = Family.watch(c).listen((d) {
         if (d == null) return;
-        final name = '${d['name'] ?? ''}'.isEmpty ? Family.fmt(c) : '${d['name']}';
+        final name = '${d['name'] ?? ''}'.isNotEmpty ? '${d['name']}' : (names[c] ?? '').isNotEmpty ? names[c]! : Data.L('Family member', 'കുടുംബാംഗം');
         for (final a in (d['alerts'] as List? ?? [])) {
           Remind.now('fam|$c|$a', '👨‍👩‍👧 $name', '$a', where: 'family');
         }

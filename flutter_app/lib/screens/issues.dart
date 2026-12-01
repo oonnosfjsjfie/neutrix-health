@@ -410,7 +410,6 @@ void _personSheet(BuildContext context, Map<String, dynamic>? p) {
   final code = TextEditingController(text: mode == 'receive' && '${p?['code'] ?? ''}'.isNotEmpty ? Family.fmt('${p!['code']}') : '');
   String err = '', shown = '';
   var busy = false;
-  String? myCode() => Family.share()?['code'] as String?;
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -439,7 +438,7 @@ void _personSheet(BuildContext context, Map<String, dynamic>? p) {
             ),
           );
       final share = mode == 'share';
-      final current = shown.isNotEmpty ? shown : (myCode() ?? '');
+      final current = shown;
       return Padding(
         padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
         child: SingleChildScrollView(
@@ -473,7 +472,7 @@ void _personSheet(BuildContext context, Map<String, dynamic>? p) {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
                     decoration: BoxDecoration(color: m.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: m.line)),
-                    child: Text(current.isEmpty ? Data.L('Made when you press Add', 'ചേർക്കുമ്പോൾ ഉണ്ടാകും') : Family.fmt(current),
+                    child: Text(current.isEmpty ? Data.L('A new one-time code is made when you press Add', 'ചേർക്കുമ്പോൾ പുതിയ കോഡ് ഉണ്ടാകും') : Family.fmt(current),
                         style: current.isEmpty ? TextStyle(color: m.muted) : const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, letterSpacing: 2, fontFamily: 'monospace')),
                   ),
                 ),
@@ -497,8 +496,8 @@ void _personSheet(BuildContext context, Map<String, dynamic>? p) {
             Text(
               share
                   ? (shown.isNotEmpty
-                      ? Data.L('Sharing is on. Give them this code: in their Neutrix app they choose Receive and type it.', 'പങ്കിടൽ ഓണാണ്. ഈ കോഡ് അവർക്ക് നൽകുക.')
-                      : Data.L("Give this code to them. In their Neutrix app they choose Receive and type it. They only see today's doses, the last 7 days, refills and alerts, never your reports.", 'ഈ കോഡ് അവർക്ക് നൽകുക. റിപ്പോർട്ടുകൾ കാണില്ല.'))
+                      ? Data.L('Give them this code now: it works once, for 24 hours. In their Neutrix app they choose Receive and type it. You will see them in Family Sharing → Who can see.', 'ഈ കോഡ് ഇപ്പോൾ നൽകുക: ഒരിക്കൽ, 24 മണിക്കൂർ.')
+                      : Data.L('A new code just for this person: it works once, for 24 hours. You can see and stop who is watching in Family Sharing. Never your profile.', 'ഈ ആൾക്ക് മാത്രം പുതിയ കോഡ്: ഒരിക്കൽ, 24 മണിക്കൂർ.'))
                   : Data.L('Type the 10-character code from their Neutrix app (Share). You will see their doses and alerts live.', 'അവരുടെ Neutrix-ലെ 10 അക്ഷര കോഡ് ടൈപ്പ് ചെയ്യുക.'),
               style: TextStyle(color: m.muted, fontSize: 12.5, height: 1.4),
             ),
@@ -513,7 +512,7 @@ void _personSheet(BuildContext context, Map<String, dynamic>? p) {
                         set(() => err = Data.L('Delete their medical issues first.', 'ആദ്യം ഇവരുടെ മെഡിക്കൽ പ്രശ്നങ്ങൾ ഇല്ലാതാക്കുക.'));
                         return;
                       }
-                      if ('${p['link']}' == 'receive') Family.setWatching(Family.watching().where((c) => c != '${p['code']}').toList());
+                      if ('${p['link']}' == 'receive' && '${p['share'] ?? ''}'.isNotEmpty) Family.leave('${p['share']}');
                       Navigator.pop(ctx);
                     },
                     child: Text(Data.L('Remove', 'നീക്കം ചെയ്യുക')),
@@ -533,15 +532,15 @@ void _personSheet(BuildContext context, Map<String, dynamic>? p) {
                                 busy = true;
                                 err = '';
                               });
-                              String c = '';
-                              try {
+                              final unchanged = p != null && '${p['link'] ?? ''}' == mode; // only renaming: no new code
+                              String c = unchanged ? '${p['code'] ?? ''}' : '', shareId = unchanged ? '${p['share'] ?? ''}' : '';
+                              if (!unchanged) try {
                                 if (share) {
-                                  c = myCode() ?? await Family.start();
+                                  c = await Family.invite(label: name.text.trim());
                                 } else {
-                                  c = Family.clean(code.text);
-                                  if (c.length != 10) throw 'code';
-                                  if (await Family.read(c) == null) throw 'nocode';
-                                  Family.setWatching([c, ...Family.watching().where((x) => x != c)]);
+                                  final en = await Family.redeem(code.text);
+                                  shareId = '${en['id']}';
+                                  c = '';
                                 }
                               } catch (e) {
                                 set(() {
@@ -550,12 +549,18 @@ void _personSheet(BuildContext context, Map<String, dynamic>? p) {
                                       ? Data.L('Type the full 10-character code.', '10 അക്ഷര കോഡ് മുഴുവൻ ടൈപ്പ് ചെയ്യുക.')
                                       : e == 'nocode'
                                           ? Data.L('No one is sharing with this code. Check it with them.', 'ഈ കോഡിൽ ആരും പങ്കിടുന്നില്ല.')
-                                          : Data.L('Could not connect. Check the internet and try again.', 'കണക്റ്റ് ചെയ്യാനായില്ല.');
+                                          : e == 'used'
+                                              ? Data.L('That code was already used. Ask them for a new one.', 'ആ കോഡ് ഉപയോഗിച്ചു. പുതിയത് ചോദിക്കുക.')
+                                              : e == 'expired'
+                                                  ? Data.L('That code has expired (24 hours). Ask them for a new one.', 'കോഡ് കാലഹരണപ്പെട്ടു.')
+                                                  : e == 'own'
+                                                      ? Data.L('That is your own code: give it to them instead.', 'ഇത് നിങ്ങളുടെ സ്വന്തം കോഡാണ്.')
+                                                      : Data.L('Could not connect. Check the internet and try again.', 'കണക്റ്റ് ചെയ്യാനായില്ല.');
                                 });
                                 return;
                               }
                               final icon = _rel.firstWhere((r) => r[0] == rel, orElse: () => _rel.last)[2];
-                              final fields = {'name': name.text.trim(), 'relation': rel, 'icon': icon, 'link': mode, 'code': c};
+                              final fields = {'name': name.text.trim(), 'relation': rel, 'icon': icon, 'link': mode, 'code': c, 'share': shareId};
                               if (p == null) {
                                 final id = Data.addPerson(name.text, rel, icon);
                                 Data.updatePerson(id, fields);
@@ -563,7 +568,7 @@ void _personSheet(BuildContext context, Map<String, dynamic>? p) {
                               } else {
                                 Data.updatePerson('${p['id']}', fields);
                               }
-                              if (share) {
+                              if (share && !unchanged) {
                                 set(() {
                                   busy = false;
                                   shown = c; // show the code to give them

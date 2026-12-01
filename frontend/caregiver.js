@@ -19,7 +19,7 @@
     }
     function events(code, d) {
         if (!d || d.error) return [];
-        const who = d.name || L('Your family member', 'കുടുംബാംഗം');
+        const who = d.name || entryOf(code).name || L('Your family member', 'കുടുംബാംഗം');
         const out = [];
         overdueOf(d).forEach(p => out.push({ id: `o|${d.day}|${p.m}|${p.s}`, level: 'amber',
             text: L(`${who} hasn't ticked ${p.m} (${L(...(SLOT_NAME[p.s] || SLOT_NAME.unclear)).toLowerCase()}) and the time has passed.`, `${who} ${p.m} ടിക്ക് ചെയ്തിട്ടില്ല, സമയം കഴിഞ്ഞു.`) }));
@@ -75,11 +75,15 @@
             L('Popups only reach you while this page is open (a background tab is fine). Turn on browser alerts to be told even when you are on another tab.', 'ഈ പേജ് തുറന്നിരിക്കുമ്പോൾ മാത്രമേ പോപ്പപ്പ് വരൂ (പിന്നിലുള്ള ടാബ് മതി). മറ്റൊരു ടാബിലായിരിക്കുമ്പോഴും അറിയാൻ ബ്രൗസർ അലേർട്ടുകൾ ഓണാക്കുക.')
         ].map(x => `<li>${esc(x)}</li>`).join('');
     }
+    const entryOf = code => F.watching().find(x => x.id === code) || { id: code };
     function card(code, d) {
-        if (d === undefined) return `<div class="fam-card"><p class="loading-line">${esc(L('Loading…', 'ലോഡ് ചെയ്യുന്നു…'))}</p></div>`;
-        const rm = `<button type="button" class="btn-text fam-rm" data-code="${esc(code)}">${esc(L('Remove', 'നീക്കുക'))}</button>`;
-        if (d === null) return `<div class="fam-card"><b>${esc(F.fmtCode(code))}</b><p class="nxh-muted">${esc(L('Not shared any more, or the code is wrong.', 'ഇനി പങ്കിടുന്നില്ല, അല്ലെങ്കിൽ കോഡ് തെറ്റാണ്.'))}</p>${rm}</div>`;
-        if (d.error) return `<div class="fam-card"><b>${esc(F.fmtCode(code))}</b><p class="nxh-muted">${esc(d.error)}</p>${rm}</div>`;
+        const e = entryOf(code);
+        const who0 = e.name || L('Family member', 'കുടുംബാംഗം');
+        if (e.legacy) return `<div class="fam-card"><b>${esc(F.fmtCode(code))}</b><p class="nxh-muted">${esc(L('Sharing became safer: each person now gets their own one-time code. Ask them for a new code (Family Sharing → Make a new code) and type it above.', 'പങ്കിടൽ കൂടുതൽ സുരക്ഷിതമായി. അവരോട് പുതിയ കോഡ് ചോദിച്ച് മുകളിൽ ടൈപ്പ് ചെയ്യുക.'))}</p><div class="fs-row"><button type="button" class="cg-more-btn fam-rm" data-code="${esc(code)}">🗑 ${esc(L('Remove', 'നീക്കുക'))}</button></div></div>`;
+        if (d === undefined) return `<div class="fam-card"><b>${esc(who0)}</b><p class="loading-line">${esc(L('Loading…', 'ലോഡ് ചെയ്യുന്നു…'))}</p></div>`;
+        const rm = `<button type="button" class="cg-more-btn fam-rm" data-code="${esc(code)}">🚪 ${esc(L('Stop looking after', 'നോക്കുന്നത് നിർത്തുക'))}</button>`;
+        if (d === null || (d.error && d.denied)) return `<div class="fam-card"><b>${esc(who0)}</b><p class="nxh-muted">${esc(L(`${who0} stopped sharing with you, or turned sharing off. If they want you to see again, they can send you a new code.`, `${who0} നിങ്ങളുമായുള്ള പങ്കിടൽ നിർത്തി. വീണ്ടും കാണാൻ അവർ പുതിയ കോഡ് അയയ്ക്കണം.`))}</p><div class="fs-row">${rm}</div></div>`;
+        if (d.error) return `<div class="fam-card"><b>${esc(who0)}</b><p class="nxh-muted">${esc(d.error)}</p><div class="fs-row">${rm}</div></div>`;
         const updated = d.updatedAt && d.updatedAt.toDate ? d.updatedAt.toDate() : null;
         const today = dayKey(new Date()), isToday = d.day === today, h = new Date().getHours();
         const overdue = isToday ? (d.pending || []).filter(p => h >= SLOT_END[p.s]) : [];
@@ -99,8 +103,9 @@
             ${(d.week || []).length ? `<div class="nxc-week">${d.week.map(x => `<div class="nxc-day"><div class="nxc-bar"><span style="height:${Math.round(x.due / max * 100)}%"><i style="height:${x.due ? Math.round(x.taken / x.due * 100) : 0}%"></i></span></div><div class="nxc-dl">${esc(new Date(x.d + 'T00:00:00').toLocaleDateString(localeFor(), { weekday: 'short' }))}</div><div class="nxc-dn">${x.taken}/${x.due}</div></div>`).join('')}</div>` : ''}
             ${d.pct >= 0 ? `<p>${esc(L(`Last days: ${d.pct}% of doses taken.`, `കഴിഞ്ഞ ദിവസങ്ങൾ: ${d.pct}% ഡോസ്.`))}</p>` : ''}
             ${(d.low || []).length ? `<p class="nxc-issue">🔁 ${esc(L('Running low', 'തീരാറായി'))}: ${esc(d.low.join(', '))}</p>` : ''}
-            ${moreButtons(code)}
-            ${rm}</div>`;
+            ${e.level === 'basic' ? `<p class="nxh-muted">💊 ${esc(L('They share doses and alerts with you.', 'ഡോസുകളും അലേർട്ടുകളും പങ്കിടുന്നു.'))}</p>` : moreButtons(code)}
+            <div class="fs-row"><button type="button" class="cg-more-btn cg-nudge" data-code="${esc(code)}">💌 ${esc(L('Send a reminder', 'ഓർമ്മപ്പെടുത്തൽ അയയ്ക്കുക'))}</button>${rm}</div>
+            ${nudged[code] ? `<p class="nxh-muted">✅ ${esc(nudged[code])}</p>` : ''}</div>`;
     }
     // ---------- More they shared: reports, progress report, exercise history, 3D view, messages to the doctor ----------
     const moreData = {}, lastMore = {};
@@ -171,6 +176,7 @@
             .cg-modal-body{overflow-y:auto;padding-right:4px}
             .cg-item{border:1px solid var(--border-color);border-radius:14px;padding:10px 14px;margin:0 0 10px}.cg-item summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
             .cg-item summary small{flex-basis:100%;color:var(--text-muted)}.cg-md{margin-top:10px;line-height:1.55;font-size:14.5px}
+            .fs-row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}.cg-more-btn{text-decoration:none}
             .cg-table{width:100%;border-collapse:collapse;font-size:14px}.cg-table th,.cg-table td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border-color);vertical-align:top}`;
         document.head.appendChild(st);
     }
@@ -179,34 +185,86 @@
         const old = $('cgView').querySelector('.fam-add input');
         const typed = old && old.value ? { v: old.value, focus: document.activeElement === old } : null;
         how();
-        const codes = F.watching();
+        const codes = F.watching().map(x => x.id);
         $('cgView').innerHTML = `<div class="card-header"><div><h2>🤝 ${esc(L('People I look after', 'ഞാൻ നോക്കുന്നവർ'))}</h2>
             <p class="subtitle">${esc(L('Type the code a family member shared with you.', 'കുടുംബാംഗം പങ്കിട്ട കോഡ് ടൈപ്പ് ചെയ്യുക.'))}</p></div>
             <div class="cg-tools"><span class="cg-live${live ? ' on' : ''}" title="${esc(L('Updates by itself', 'സ്വയം പുതുക്കുന്നു'))}">${esc(live ? L('Live', 'ലൈവ്') : L('Connecting…', 'ബന്ധിപ്പിക്കുന്നു…'))}</span>
             ${'Notification' in window && Notification.permission !== 'granted' && Notification.permission !== 'denied' ? `<button type="button" class="btn-secondary cg-notify" style="width:auto;margin:0">🔔 ${esc(L('Turn on browser alerts', 'ബ്രൗസർ അലേർട്ടുകൾ ഓണാക്കുക'))}</button>` : ''}
             <button type="button" class="btn-secondary fam-refresh" style="width:auto;margin:0">${esc(L('Refresh', 'പുതുക്കുക'))}</button></div></div>
-            <form class="fam-add"><input class="modern-input" name="code" maxlength="12" autocomplete="off" placeholder="ABCDE-23456" aria-label="${esc(L('Share code', 'പങ്കിടൽ കോഡ്'))}"><button class="btn-primary" type="submit" style="width:auto;margin:0">${esc(L('Add', 'ചേർക്കുക'))}</button></form>
+            <form class="fam-add"><input class="modern-input" name="code" maxlength="12" autocomplete="off" placeholder="ABCDE-23456" aria-label="${esc(L('Code', 'കോഡ്'))}"><button class="btn-primary" type="submit" style="width:auto;margin:0"${adding ? ' disabled' : ''}>${esc(adding ? L('Checking…', 'പരിശോധിക്കുന്നു…') : L('Add', 'ചേർക്കുക'))}</button></form>
+            <p class="hint">${esc(L('Each code works once, for 24 hours. Ask them to make a new one if it has expired.', 'ഓരോ കോഡും ഒരിക്കൽ, 24 മണിക്കൂർ മാത്രം.'))}</p>
             ${msg ? `<p class="nxc-issue">${esc(msg)}</p>` : ''}
             <div class="fam-cards">${codes.length ? codes.map(c => card(c, data[c])).join('') : `<p class="hint">${esc(L('Nobody yet.', 'ഇതുവരെ ആരുമില്ല.'))}</p>`}</div>`;
         $('cgView').querySelector('.fam-add').addEventListener('submit', e => {
             e.preventDefault();
-            const code = F.cleanCode(e.target.code.value);
-            if (code.length !== 10) { msg = L('A code has 10 letters and numbers.', 'കോഡിൽ 10 അക്ഷരങ്ങളും അക്കങ്ങളുമുണ്ട്.'); render(); return; }
-            msg = '';
-            F.setWatching([code, ...F.watching().filter(c => c !== code)]);
-            load();
+            addCode(e.target.code.value);
         });
         $('cgView').querySelector('.fam-refresh').addEventListener('click', () => { Object.keys(subs).forEach(c => { subs[c](); delete subs[c]; }); Object.keys(moreData).forEach(c => delete moreData[c]); load(); });
         if (typed) { const inp = $('cgView').querySelector('.fam-add input'); inp.value = typed.v; if (typed.focus) { inp.focus(); inp.setSelectionRange(typed.v.length, typed.v.length); } }
         const nb = $('cgView').querySelector('.cg-notify');
         if (nb) nb.addEventListener('click', async () => { try { await Notification.requestPermission(); } catch (e) {} unlockSound(); render(); });
-        $('cgView').querySelectorAll('.fam-rm').forEach(b => b.addEventListener('click', () => { F.setWatching(F.watching().filter(c => c !== b.dataset.code)); delete data[b.dataset.code]; if (subs[b.dataset.code]) { subs[b.dataset.code](); delete subs[b.dataset.code]; } render(); }));
+        $('cgView').querySelectorAll('.fam-rm').forEach(b => b.addEventListener('click', async () => {
+            const c = b.dataset.code, en = entryOf(c);
+            if (!en.legacy && !confirm(L(`Stop looking after ${en.name || 'them'}? You will need a new code from them to see again.`, 'നോക്കുന്നത് നിർത്തണോ?'))) return;
+            if (subs[c]) { subs[c](); delete subs[c]; }
+            delete data[c];
+            if (en.legacy) F.setWatching(F.watching().filter(x => x.id !== c)); else await F.leave(c);
+            render();
+        }));
+        $('cgView').querySelectorAll('.cg-nudge').forEach(b => b.addEventListener('click', () => nudgeBox(b.dataset.code)));
         $('cgView').querySelectorAll('.fam-card[data-code]').forEach(c => { c.id = 'cg-' + c.dataset.code; });
         $('cgView').querySelectorAll('.cg-more-btn').forEach(b => b.addEventListener('click', () => openView(b.dataset.code, b.dataset.view)));
     }
-    const errText = e => /permission|insufficient/i.test(String(e && (e.code || e.message))) ? L('Not shared any more, or sharing is not switched on yet.', 'ഇനി പങ്കിടുന്നില്ല.') : L('Could not load. Check the internet.', 'ലോഡ് ചെയ്യാനായില്ല. ഇന്റർനെറ്റ് നോക്കുക.');
+    const errText = e => /permission|insufficient/i.test(String(e && (e.code || e.message))) ? L('Not shared with you any more.', 'ഇനി പങ്കിടുന്നില്ല.') : L('Could not load. Check the internet.', 'ലോഡ് ചെയ്യാനായില്ല. ഇന്റർനെറ്റ് നോക്കുക.');
+    const errOf = e => ({ error: errText(e), denied: /permission|insufficient/i.test(String(e && (e.code || e.message))) });
+    let adding = false;
+    const nudged = {};
+    async function addCode(raw) {
+        const code = F.cleanCode(raw);
+        if (code.length !== 10) { msg = L('A code has 10 letters and numbers.', 'കോഡിൽ 10 അക്ഷരങ്ങളും അക്കങ്ങളുമുണ്ട്.'); render(); return; }
+        adding = true; msg = ''; render();
+        try {
+            const en = await F.redeem(code);
+            msg = L(`Added. You can now see how ${en.name || 'they'} ${en.name ? 'is' : 'are'} doing.`, 'ചേർത്തു.');
+            const inp = $('cgView').querySelector('.fam-add input'); if (inp) inp.value = '';
+        } catch (e) {
+            const m = String(e && (e.message || e.code) || e);
+            msg = m === 'nocode' ? L('That code does not exist. Check it with them.', 'ആ കോഡ് നിലവിലില്ല.')
+                : m === 'used' ? L('That code was already used by someone else. Ask them to make a new code for you.', 'ആ കോഡ് മറ്റൊരാൾ ഉപയോഗിച്ചു. പുതിയ കോഡ് ചോദിക്കുക.')
+                : m === 'expired' ? L('That code has expired (codes work for 24 hours). Ask them for a new one.', 'കോഡ് കാലഹരണപ്പെട്ടു. പുതിയത് ചോദിക്കുക.')
+                : m === 'own' ? L('That is your own code: give it to the family member who should look after you.', 'ഇത് നിങ്ങളുടെ സ്വന്തം കോഡാണ്.')
+                : /not-signed-in/.test(m) ? L('Please sign in first.', 'ആദ്യം സൈൻ ഇൻ ചെയ്യുക.')
+                : /permission|insufficient/i.test(m) ? L('That code cannot be used (expired, used or cancelled). Ask them for a new one.', 'ആ കോഡ് ഉപയോഗിക്കാനാകില്ല. പുതിയത് ചോദിക്കുക.')
+                : L('Could not add. Check the internet and try again.', 'ചേർക്കാനായില്ല.');
+        }
+        adding = false;
+        load();
+    }
+    function nudgeBox(code) {
+        const en = entryOf(code), who = en.name || L('them', 'അവർ');
+        const opts = [L('Please take your medicines 💊', 'മരുന്ന് കഴിക്കാൻ മറക്കരുത് 💊'), L('How are you feeling? Call me 📞', 'എങ്ങനെയുണ്ട്? എന്നെ വിളിക്കൂ 📞'), L('Please log your BP / sugar today 🩺', 'ഇന്ന് BP / ഷുഗർ രേഖപ്പെടുത്തൂ 🩺'), L("Don't forget your check-up 📅", 'ചെക്കപ്പ് മറക്കരുത് 📅'), L('Thinking of you ❤️', 'നിങ്ങളെ ഓർക്കുന്നു ❤️')];
+        document.getElementById('cgModal')?.remove();
+        const w = document.createElement('div');
+        w.id = 'cgModal';
+        w.innerHTML = `<div class="cg-modal" role="dialog" aria-modal="true" style="max-width:460px"><div class="cg-modal-head"><div><h2>💌 ${esc(L(`Send ${who} a reminder`, `${who}-ക്ക് ഓർമ്മപ്പെടുത്തൽ`))}</h2><p class="nxh-muted">${esc(L('It shows up in their notifications.', 'അത് അവരുടെ നോട്ടിഫിക്കേഷനിൽ വരും.'))}</p></div></div>
+            <div class="cg-modal-body"><div class="fs-row" style="flex-direction:column;align-items:stretch">${opts.map(o => `<button type="button" class="cg-more-btn cg-pick" style="justify-content:flex-start">${esc(o)}</button>`).join('')}</div>
+            <input class="modern-input cg-own" maxlength="140" placeholder="${esc(L('Or write your own…', 'അല്ലെങ്കിൽ സ്വന്തമായി എഴുതുക…'))}" style="margin-top:10px">
+            <div class="fs-row" style="margin-top:12px;justify-content:flex-end"><button type="button" class="cg-more-btn cg-x">${esc(L('Cancel', 'റദ്ദാക്കുക'))}</button><button type="button" class="cg-more-btn cg-send" style="background:var(--mx-saffron,#f59e0b);color:#2a1800;border-color:transparent">${esc(L('Send', 'അയയ്ക്കുക'))}</button></div></div></div>`;
+        document.body.appendChild(w);
+        const close = () => w.remove();
+        w.addEventListener('click', e => { if (e.target === w) close(); });
+        w.querySelector('.cg-x').onclick = close;
+        const send = async text => {
+            if (!text.trim()) return;
+            try { await F.nudge(code, text.trim()); nudged[code] = L(`Reminder sent to ${who}.`, 'ഓർമ്മപ്പെടുത്തൽ അയച്ചു.'); }
+            catch (e) { nudged[code] = errText(e); }
+            close(); render();
+        };
+        w.querySelectorAll('.cg-pick').forEach(b => b.onclick = () => send(b.textContent));
+        w.querySelector('.cg-send').onclick = () => send(w.querySelector('.cg-own').value);
+    }
     async function load() {
-        const codes = F.watching();
+        const codes = F.watching().filter(x => !x.legacy).map(x => x.id);
         Object.keys(subs).forEach(c => { if (!codes.includes(c)) { subs[c](); delete subs[c]; } });
         codes.forEach(c => { if (!(c in data)) data[c] = undefined; });
         render();
@@ -216,13 +274,14 @@
                 let first = true;
                 subs[c] = await F.watch(c, d => {
                     data[c] = d; live = true;
+                    F.seen(c);
                     if (Date.now() - (lastMore[c] || 0) > 120000) { lastMore[c] = Date.now(); getMore(c, true); }
                     check(c, first && !seen[c]); first = false;
                     render();
-                }, e => { console.warn('[caregiver] live', e); data[c] = { error: errText(e) }; delete subs[c]; render(); });
+                }, e => { console.warn('[caregiver] live', e); data[c] = errOf(e); delete subs[c]; render(); });
             } catch (e) {
                 console.warn('[caregiver]', e);
-                try { data[c] = await F.read(c); check(c, !seen[c]); } catch (e2) { data[c] = { error: errText(e2) }; }
+                try { data[c] = await F.read(c); check(c, !seen[c]); } catch (e2) { data[c] = errOf(e2); }
                 render();
             }
         }));
@@ -231,8 +290,7 @@
     setInterval(() => { Object.keys(data).forEach(c => check(c, false)); render(); }, 60000);
     addEventListener('online', load);
     const fromUrl = F.cleanCode(new URLSearchParams(location.search).get('code') || '');
-    if (fromUrl.length === 10) F.setWatching([fromUrl, ...F.watching().filter(c => c !== fromUrl)]);
     render();
-    load();
+    if (fromUrl.length === 10) setTimeout(() => addCode(fromUrl), 1200); else load();
     document.addEventListener('neutrix:langchange', render);
 })();

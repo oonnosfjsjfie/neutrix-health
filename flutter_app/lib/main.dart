@@ -43,6 +43,7 @@ Future<void> main() async {
     Shell.open.value = where;
   };
   safe('reminders', Remind.init);
+  Family.onNotice = (id, title, text) => Remind.now(id, title, text, where: 'family');
   safe('family', () => Family.watchChanges());
   safe('widget', () => DoseWidget.start());
   safe('alerts', () => Alerts.start());
