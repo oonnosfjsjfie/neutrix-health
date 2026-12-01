@@ -602,6 +602,7 @@ body:has(.chat-fab) .nx-top-btn { left: 96px; bottom: 34px; }
 .lt-card .nxc { margin: 8px 0 0; padding: 6px; border: 0; }
 .lt-card .nxc figcaption { display: none; }
 .lt-single { margin-top: 14px; } .lt-single-t { font-weight: 700; margin-bottom: 4px; } .lt-single ul { margin: 0; padding-left: 18px; line-height: 1.6; }
+.lt-dup { margin: 10px 0 14px; padding: 14px 16px; border-radius: 14px; border: 1px solid #f59e0b; background: rgba(245, 158, 11, .08); } .lt-dup ul { margin: 6px 0; padding-left: 18px; line-height: 1.55; } .lt-dup small { opacity: .75; }
 
 /* ---------- My Care and safety helpers (nx-care.js) ---------- */
 .nxc-section { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--border-color); }

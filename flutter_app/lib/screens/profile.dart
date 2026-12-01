@@ -9,6 +9,7 @@ import '../core/data.dart';
 import '../core/kv.dart';
 import '../ui/chrome.dart';
 import '../ui/ml.dart';
+import 'more_features.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -71,8 +72,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if ('${out['allergies']}'.isEmpty) out['allergies'] = 'None reported';
     if ('${out['caregiverPhone']}'.isEmpty) out['caregiverPhone'] = 'Not provided';
     out['medications'] ??= [];
-    KV.i.setJson('neutrix_hospital_profile', out);
-    KV.i.set('neutrix_patient_name', out['patientName']);
+    KV.i.setJson(Data.personKey('neutrix_hospital_profile'), out);
+    KV.i.set(Data.personKey('neutrix_patient_name'), out['patientName']);
+    if (Data.activePerson() != 'me') Data.updatePerson(Data.activePerson(), {'name': out['patientName']});
     HapticFeedback.mediumImpact();
     setState(() => dirty = false);
     toast(context, T('Saved ✓'));
@@ -136,6 +138,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: Scaffold(
         appBar: NxAppBar(title: T('My profile'), actions: [TextButton(onPressed: _save, child: Text('Save', style: TextStyle(color: m.mint, fontWeight: FontWeight.w800)))]),
         body: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 48), children: [
+          const ProfileRing(),
           Center(
             child: CircleAvatar(
               radius: 44,

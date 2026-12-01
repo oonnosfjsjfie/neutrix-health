@@ -246,6 +246,12 @@ renderAll();
         });
         if (!tests.length) { box.innerHTML = html + `<p class="hint">${esc(l.none)}</p>`; return; }
         const multi = tests.filter(t => t.pts.length >= 2), single = tests.filter(t => t.pts.length < 2);
+        const dups = window.NxExtras ? NxExtras.duplicateTests(data) : [];
+        if (dups.length) {
+            html += `<div class="lt-dup" role="note"><b>🔁 ${esc(neutrixLang === 'Malayalam' ? 'ഒരേ പരിശോധന വീണ്ടും' : 'Same test repeated')}</b><ul>${dups.map(x => `<li>${esc(NxExtras.duplicateText(x))}</li>`).join('')}</ul>
+                <small>${esc(neutrixLang === 'Malayalam' ? 'ചില പരിശോധനകൾ വീണ്ടും ചെയ്യേണ്ടി വരും; ഡോക്ടറാണ് തീരുമാനിക്കേണ്ടത്. ഇത് പണം ലാഭിക്കാൻ സഹായിക്കുന്ന ഓർമ്മപ്പെടുത്തൽ മാത്രം.' : 'Some tests do need repeating, and your doctor decides. This is only a reminder that can save money.')}</small></div>`;
+            NxExtras.notifyDuplicates(dups);
+        }
         html += '<div class="lt-grid">';
         multi.forEach(t => {
             const labels = t.pts.map(p => p.date ? day(p.date) : l.report.replace('{n}', p.doc || '?'));
@@ -259,7 +265,7 @@ renderAll();
                 if (t.better) { const good = t.better === 'lower' ? last < first : last > first; trend = good ? l.better : l.worse; cls = good ? 'good' : 'bad'; }
                 else { trend = l.changed; cls = 'chg'; }
             }
-            const chart = window.NxCharts ? NxCharts.render({ type: 'line', title: t.name, unit: t.unit, labels, series }) : '';
+            const chart = window.NxCharts ? NxCharts.render({ type: 'line', title: t.name, unit: t.unit, labels, series, better: t.better }) : '';
             html += `<div class="lt-card"><div class="lt-head"><b>${esc(t.name)}</b><span class="lt-trend ${cls}">${esc(trend)}</span></div>
                 <div class="lt-vals">${t.pts.map((p, i) => `<span>${esc(labels[i])}: <b>${esc(p.value)}</b> ${esc(t.unit)}</span>`).join('<span class="lt-arrow">→</span>')}</div>
                 ${t.normal ? `<div class="hint">${esc(l.normal.replace('{r}', t.normal))}</div>` : ''}${chart || ''}</div>`;
@@ -309,17 +315,17 @@ renderAll();
         const day = iso => { try { return new Date(iso).toLocaleDateString(localeFor(), { day: 'numeric', month: 'short' }); } catch (e) { return iso; } };
         const series = [];
         const bp = list.map(r => ({ at: r.at, m: String(r.bp || '').match(/(\d{2,3})\s*\/\s*(\d{2,3})/) })).filter(x => x.m);
-        if (bp.length >= 2) series.push({ title: ml ? 'രക്തസമ്മർദ്ദം' : 'Blood pressure', unit: 'mmHg', labels: bp.map(x => day(x.at)),
+        if (bp.length >= 2) series.push({ title: ml ? 'രക്തസമ്മർദ്ദം' : 'Blood pressure', unit: 'mmHg', labels: bp.map(x => day(x.at)), dates: bp.map(x => x.at), better: 'lower',
             series: [{ name: ml ? 'സിസ്റ്റോളിക്' : 'Systolic', values: bp.map(x => +x.m[1]) }, { name: ml ? 'ഡയസ്റ്റോളിക്' : 'Diastolic', values: bp.map(x => +x.m[2]) }] });
         [['sugar', ml ? 'ഷുഗർ' : 'Blood sugar', 'mg/dL'], ['weight', ml ? 'ഭാരം' : 'Weight', 'kg'], ['temp', ml ? 'താപനില' : 'Temperature', '']].forEach(([k, n, u]) => {
             const pts = list.map(r => ({ at: r.at, v: parseFloat(r[k]) })).filter(x => isFinite(x.v));
-            if (pts.length >= 2) series.push({ title: n, unit: u, labels: pts.map(x => day(x.at)), series: [{ name: n, values: pts.map(x => x.v) }] });
+            if (pts.length >= 2) series.push({ title: n, unit: u, labels: pts.map(x => day(x.at)), dates: pts.map(x => x.at), series: [{ name: n, values: pts.map(x => x.v) }] });
         });
         if (!series.length) { box.classList.add('hidden'); return; }
         box.classList.remove('hidden');
         box.innerHTML = `<div class="section-title">${esc(ml ? 'വീട്ടിലെ റീഡിംഗുകൾ' : 'Your home readings')}</div>
             <p class="hint">${esc(ml ? 'റിക്കവറി ട്രാക്കറിൽ നിങ്ങൾ എഴുതിയ അളവുകൾ (അവസാന 30).' : 'The readings you wrote in the Recovery Tracker (last 30).')}</p>
-            <div class="lt-grid">${series.map(s => `<div class="lt-card"><div class="lt-head"><b>${esc(s.title)}</b><span class="nxh-muted">${esc(s.series.map(x => x.values[x.values.length - 1]).join('/'))} ${esc(s.unit)}</span></div>${window.NxCharts ? NxCharts.render({ type: 'line', title: s.title, unit: s.unit, labels: s.labels, series: s.series }) : ''}</div>`).join('')}</div>
+            <div class="lt-grid">${series.map(s => `<div class="lt-card"><div class="lt-head"><b>${esc(s.title)}</b><span class="nxh-muted">${esc(s.series.map(x => x.values[x.values.length - 1]).join('/'))} ${esc(s.unit)}</span></div>${window.NxCharts ? NxCharts.render({ type: 'line', title: s.title, unit: s.unit, labels: s.labels, series: s.series, dates: s.dates, better: s.better }) : ''}</div>`).join('')}</div>
             <p class="hint"><a href="tracking.html">${esc(ml ? 'പുതിയ റീഡിംഗ് ചേർക്കുക' : 'Add a reading')}</a></p>`;
     }
     render();

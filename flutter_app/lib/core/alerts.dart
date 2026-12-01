@@ -8,6 +8,9 @@ import 'cloud.dart';
 import 'data.dart';
 import 'env.dart';
 import 'family.dart';
+import 'insights.dart';
+import 'api.dart';
+import 'reports.dart';
 import 'kv.dart';
 import 'remind.dart';
 import 'updater.dart';
@@ -52,8 +55,29 @@ class Alerts {
           }
         }
       }
+      await _repeatTests();
       _family();
     } catch (_) {}
+  }
+
+  // Same test done again within 30 days (#12). With 2+ reports, the test results are read once per report
+  // change in the background, so the warning comes even if My Improvements is never opened.
+  static String? _labTried;
+  static Future<void> _repeatTests() async {
+    final r = Data.report();
+    if (r == null) return;
+    final saved = Data.get('neutrixLabTrends');
+    final version = Reports.version(r);
+    if ((saved is! Map || saved['version'] != version) && Reports.followups().isNotEmpty && _labTried != version) {
+      _labTried = version;
+      try {
+        final d = await Api.post('/api/lab-trends', {'report': Reports.fullText(r)});
+        if (d['tests'] is List) Data.put('neutrixLabTrends', {'version': version, 'data': d, 'at': DateTime.now().toUtc().toIso8601String()});
+      } catch (_) {}
+    }
+    for (final x in Insights.duplicateTests()) {
+      await Remind.now('duptest|${x.name}|${x.second}', '🔁 ${Data.L('Same test done twice', 'ഒരേ പരിശോധന രണ്ടുതവണ')}', Insights.duplicateText(x));
+    }
   }
 
   // Family alerts for the people I look after (live while the app is running)

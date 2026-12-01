@@ -12,7 +12,7 @@ import 'reports.dart';
 class Emergency {
   static List<({String title, List<String> found, List<({String name, String strength, String dose, List<String> slots})> meds, String text})> allIssues() {
     final today = Data.dayKey(DateTime.now());
-    return Data.issues().map((iss) {
+    return Data.issuesOf(Data.activePerson()).map((iss) {
       final rec = Data.get('neutrixReport', iss.id);
       final sch = Data.schedule(iss.id);
       var meds = <({String name, String strength, String dose, List<String> slots})>[];

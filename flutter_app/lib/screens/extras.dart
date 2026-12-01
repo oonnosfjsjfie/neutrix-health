@@ -19,6 +19,8 @@ import '../core/data.dart';
 import '../core/kv.dart';
 import '../core/reports.dart';
 import '../ui/chrome.dart';
+import '../core/insights.dart';
+import 'more_features.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -402,6 +404,15 @@ class _ImprovementsScreenState extends State<ImprovementsScreen> {
           if (loading) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
           if (failed && data == null) AlertCard(level: 'amber', title: _L('Could not read the test results. Check the internet.', 'ഫലങ്ങൾ വായിക്കാനായില്ല. ഇന്റർനെറ്റ് പരിശോധിക്കുക.'), action: _L('Try again', 'വീണ്ടും ശ്രമിക്കുക'), onTap: () => _load(force: true)),
           if (data != null && tests.isEmpty) Text(_L('No test results with numbers were found in your reports.', 'റിപ്പോർട്ടുകളിൽ സംഖ്യാ ഫലങ്ങൾ കണ്ടില്ല.'), style: TextStyle(color: m.muted)),
+          if (data != null && Insights.duplicateTests(data).isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: AlertCard(
+                level: 'amber',
+                title: '🔁 ${_L('Same test repeated', 'ഒരേ പരിശോധന വീണ്ടും')}',
+                text: [...Insights.duplicateTests(data).map(Insights.duplicateText), _L('Some tests do need repeating, and your doctor decides. This is only a reminder that can save money.', 'ചില പരിശോധനകൾ വീണ്ടും ചെയ്യേണ്ടി വരും; ഡോക്ടറാണ് തീരുമാനിക്കേണ്ടത്.')].join('\n\n'),
+              ),
+            ),
           for (final t in tests) Padding(padding: const EdgeInsets.only(bottom: 12), child: _TestCard(t: Map<String, dynamic>.from(t))),
           const SizedBox(height: 10),
           Text(_L('Report history', 'റിപ്പോർട്ട് ചരിത്രം'), style: display(22, m.text)),
@@ -462,6 +473,13 @@ class _TestCard extends StatelessWidget {
           ],
         ]),
         if ('${t['normal'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${_L('Normal', 'സാധാരണ')}: ${t['normal']}', style: TextStyle(color: m.muted, fontSize: 12.5))),
+        if (pts.length >= 2 && pts.every((p) => DateTime.tryParse('${p['date']}') != null))
+          ExplainChart(Insights.explain('${t['name']}', '${t['unit'] ?? ''}', [
+            ('${t['name']}', [
+              for (final p in pts)
+                if (double.tryParse('${p['value']}'.split('/').first) != null) (DateTime.parse('${p['date']}'), double.parse('${p['value']}'.split('/').first))
+            ])
+          ], better: '${t['better'] ?? ''}', dates: false)),
       ]),
     );
   }

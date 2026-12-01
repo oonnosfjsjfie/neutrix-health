@@ -74,6 +74,8 @@ class NxAppBar extends StatelessWidget implements PreferredSizeWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
                     Text(home ? (issue?.title ?? 'Neutrix') : (title ?? ''), maxLines: 1, overflow: TextOverflow.ellipsis, style: display(home ? 22 : 20, m.text)),
+                    if (home && Data.activePerson() != 'me')
+                      Text(Data.L('For ${Data.currentPerson()['name']}', '${Data.currentPerson()['name']}-ന്'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: m.mint, fontSize: 12.5, fontWeight: FontWeight.w700)),
                     if (!home && (subtitle ?? issue?.title ?? '').isNotEmpty)
                       Text(subtitle ?? issue!.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: m.muted, fontSize: 12.5)),
                   ]),

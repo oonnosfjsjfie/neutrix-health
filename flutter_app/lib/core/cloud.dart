@@ -17,7 +17,7 @@ const String kServer = 'https://neutrix-health.onrender.com';
 const int kChunk = 250000; // characters per Firestore document, same as the website
 
 const Set<String> kDeviceOnly = {
-  'neutrix_authenticated', 'neutrixTheme', 'neutrixLang', 'neutrixChatOpen', 'neutrixActiveIssue',
+  'neutrix_authenticated', 'neutrixTheme', 'neutrixLang', 'neutrixChatOpen', 'neutrixActiveIssue', 'neutrixActivePerson',
   'neutrixCloudDirty', 'neutrixCloudPull', 'neutrixCloudUid', 'neutrixCloudProfile', 'neutrixCloudContact',
 };
 
@@ -192,7 +192,7 @@ class Cloud extends ChangeNotifier {
     for (final k in KV.i.keys.toList()) {
       if (isSynced(k)) KV.i.remove(k, fromSync: true);
     }
-    for (final k in ['neutrixCloudDirty', 'neutrixCloudPull', 'neutrixCloudUid', 'neutrix_authenticated', 'neutrixActiveIssue']) {
+    for (final k in ['neutrixCloudDirty', 'neutrixCloudPull', 'neutrixCloudUid', 'neutrix_authenticated', 'neutrixActiveIssue', 'neutrixActivePerson']) {
       KV.i.remove(k, fromSync: true);
     }
   }

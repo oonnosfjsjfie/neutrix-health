@@ -2,6 +2,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../core/kv.dart';
+
+/// Easy reading mode (#15): dyslexia-friendly font, wider spacing, bigger text (set in More).
+bool get readableMode => KV.i.get('nxReadable') == '1';
+
 class MX extends ThemeExtension<MX> {
   final Color bg, surface, surface2, line, text, muted, mint, saffron, saffronInk, onSaffron, coral, sky;
   const MX({
@@ -40,7 +45,9 @@ ThemeData buildTheme(bool dark) {
     ),
     extensions: [m],
   );
-  final inter = GoogleFonts.interTextTheme(base.textTheme).apply(bodyColor: m.text, displayColor: m.text, fontSizeFactor: 1.04);
+  final inter = readableMode
+      ? base.textTheme.apply(fontFamily: 'OpenDyslexic', bodyColor: m.text, displayColor: m.text, fontSizeFactor: 1.0)
+      : GoogleFonts.interTextTheme(base.textTheme).apply(bodyColor: m.text, displayColor: m.text, fontSizeFactor: 1.04);
   return base.copyWith(
     textTheme: inter,
     appBarTheme: AppBarTheme(backgroundColor: m.bg, foregroundColor: m.text, elevation: 0, scrolledUnderElevation: 0,
@@ -79,6 +86,7 @@ ThemeData buildTheme(bool dark) {
 }
 
 TextStyle display(double size, Color color, {FontWeight weight = FontWeight.w800}) {
+  if (readableMode) return TextStyle(fontFamily: 'OpenDyslexic', fontSize: size * .92, fontWeight: weight == FontWeight.w800 ? FontWeight.w700 : weight, color: color, height: 1.2, letterSpacing: .4);
   try {
     return GoogleFonts.getFont('Bricolage Grotesque', fontSize: size, fontWeight: weight, color: color, height: 1.08, letterSpacing: -0.3);
   } catch (_) {

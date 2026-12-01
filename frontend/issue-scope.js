@@ -36,7 +36,8 @@
         'neutrixSymptoms',
         'neutrixRefills',
         'neutrixShare',
-        'neutrixTeachBack'
+        'neutrixTeachBack',
+        'neutrixCareFlow'
     ];
     const ACTIVE_KEY = 'neutrixActiveIssue';
 
@@ -135,7 +136,8 @@
                 </div>
             </div>`;
         bar.querySelector('.nx-ib-icon').textContent = issue.icon || '🩺';
-        bar.querySelector('.nx-ib-title').textContent = issue.title;
+        const who = issue.person && window.NxPeople ? NxPeople.all().find(p => p.id === issue.person) : null;
+        bar.querySelector('.nx-ib-title').textContent = who ? `${who.name} · ${issue.title}` : issue.title;
 
         const navbar = document.querySelector('.ehr-navbar, .site-header');
         if (navbar) navbar.insertAdjacentElement('afterend', bar);

@@ -17,7 +17,7 @@
     const CHUNK = 250000;   // characters per Firestore document (Malayalam uses 3 bytes per character)
 
     const DEVICE_ONLY = new Set([
-        'neutrix_authenticated', 'neutrixTheme', 'neutrixLang', 'neutrixChatOpen', 'neutrixActiveIssue',
+        'neutrix_authenticated', 'neutrixTheme', 'neutrixLang', 'neutrixChatOpen', 'neutrixActiveIssue', 'neutrixActivePerson',
         'neutrixCloudDirty', 'neutrixCloudPull', 'neutrixCloudUid', 'neutrixCloudProfile', 'neutrixCloudContact'
     ]);
     const isSynced = key => typeof key === 'string' && /^neutrix/i.test(key) && !DEVICE_ONLY.has(key);
@@ -70,7 +70,7 @@
         applying = true;
         try {
             localSyncedKeys().forEach(k => rawRemove.call(localStorage, k));
-            ['neutrixCloudDirty', 'neutrixCloudPull', 'neutrixCloudUid', 'neutrixCloudProfile', 'neutrixCloudContact', 'neutrix_authenticated', 'neutrixActiveIssue']
+            ['neutrixCloudDirty', 'neutrixCloudPull', 'neutrixCloudUid', 'neutrixCloudProfile', 'neutrixCloudContact', 'neutrix_authenticated', 'neutrixActiveIssue', 'neutrixActivePerson']
                 .forEach(k => rawRemove.call(localStorage, k));
         } finally {
             applying = false;

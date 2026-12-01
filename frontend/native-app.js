@@ -98,6 +98,14 @@
             alertBar('Could not save the file. Please try again.');
         }
     }
+    NxNative.shareFile = async (blob, name, text) => {
+        try {
+            const saved = await P.Filesystem.writeFile({ path: name, data: await toBase64(blob), directory: 'CACHE' });
+            await P.Share.share({ title: name, text: text || '', url: saved.uri, dialogTitle: name });
+        } catch (e) {
+            if (!/cancel/i.test(String(e && e.message))) { console.warn('[app] share', e); alertBar('Could not share the file. Please try again.'); }
+        }
+    };
     const isFileLink = a => a && a.download && /^(blob:|data:)/.test(a.href || '');
     const origClick = HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click = function () {

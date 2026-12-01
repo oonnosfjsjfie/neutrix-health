@@ -5,7 +5,7 @@ const List<String> kPerIssueKeys = [
   'neutrixReport', 'neutrixPlan', 'neutrixCheckups', 'neutrixSchedule', 'neutrixChat', 'neutrixFollowups',
   'neutrix_meds', 'neutrixExercises', 'neutrixExerciseLog', 'neutrixTracker', 'neutrixBriefLog',
   'neutrixProgressReport', 'neutrixVisuals', 'neutrixHistory', 'neutrixBodyMap', 'neutrixCheckupStatus',
-  'neutrixLabTrends', 'neutrixSymptoms', 'neutrixRefills', 'neutrixShare', 'neutrixTeachBack',
+  'neutrixLabTrends', 'neutrixSymptoms', 'neutrixRefills', 'neutrixShare', 'neutrixTeachBack', 'neutrixCareFlow',
 ];
 
 const Map<String, List<Object>> kSlots = {
@@ -23,6 +23,8 @@ class Issue {
   String get title => '${raw['title'] ?? ''}';
   String get icon => '${raw['icon'] ?? '🩺'}';
   String get hospital => '${raw['hospital'] ?? ''}';
+  /// Whose issue it is (Family Hub). Missing = the account owner ("me").
+  String get person => '${raw['person'] ?? 'me'}'.isEmpty ? 'me' : '${raw['person'] ?? 'me'}';
   String get startDate => '${raw['startDate'] ?? ''}';
 }
 
@@ -59,6 +61,7 @@ class Data {
       'id': newId(),
       'createdAt': DateTime.now().toUtc().toIso8601String(),
       'title': title, 'category': category, 'icon': icon, 'startDate': startDate, 'hospital': hospital, 'notes': notes,
+      'person': activePerson(),
     };
     list.add(issue);
     KV.i.setJson('neutrixIssues', list);
@@ -75,8 +78,74 @@ class Data {
   static void put(String key, Object? value, [String? issueId]) => KV.i.setJson(scoped(key, issueId), value);
 
   // ---------- profile ----------
+  // ---------- Family Hub: one login, several people (same data as the website's person-scope.js) ----------
+  static const kPerPersonKeys = ['neutrix_hospital_profile', 'neutrix_patient_name', 'neutrixDoctorEmail'];
+  static String personKey(String key) {
+    if (!kPerPersonKeys.contains(key)) return key;
+    final id = activePerson();
+    return id == 'me' ? key : '$key::p:$id';
+  }
+
+  /// The person whose data is showing: follows the open issue.
+  static String activePerson() {
+    final a = active();
+    if (a != null) return a.person;
+    final p = KV.i.get('neutrixActivePerson') ?? 'me';
+    return p == 'me' || people().any((x) => x['id'] == p) ? p : 'me';
+  }
+
+  static List<Map<String, dynamic>> people() {
+    final l = KV.i.json('neutrixPeople');
+    return l is List ? l.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).where((m) => '${m['id'] ?? ''}'.isNotEmpty && '${m['name'] ?? ''}'.isNotEmpty).toList() : [];
+  }
+
+  static List<Map<String, dynamic>> allPeople() {
+    final me = KV.i.json('neutrix_hospital_profile');
+    final name = me is Map ? '${me['patientName'] ?? ''}'.trim() : '';
+    return [
+      {'id': 'me', 'name': name.isEmpty ? L('Me', 'ഞാൻ') : name, 'relation': L('You', 'നിങ്ങൾ'), 'icon': '🙂', 'me': true},
+      ...people(),
+    ];
+  }
+
+  static List<Issue> issuesOf(String person) => issues().where((i) => i.person == person).toList();
+
+  static void setActivePerson(String id) {
+    KV.i.set('neutrixActivePerson', id);
+    final a = active();
+    if (a != null && a.person != id) {
+      final mine = issuesOf(id)..sort((x, y) => '${y.raw['createdAt'] ?? ''}'.compareTo('${x.raw['createdAt'] ?? ''}'));
+      if (mine.isNotEmpty) {
+        setActive(mine.first.id);
+      } else {
+        KV.i.remove('neutrixActiveIssue');
+      }
+    }
+  }
+
+  static String addPerson(String name, String relation, String icon) {
+    final id = 'p${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}${(DateTime.now().microsecond % 46656).toRadixString(36)}';
+    KV.i.setJson('neutrixPeople', [...people(), {'id': id, 'name': name.trim(), 'relation': relation, 'icon': icon}]);
+    KV.i.setJson('neutrix_hospital_profile::p:$id', {'patientName': name.trim(), 'allergies': 'None reported', 'caregiverPhone': 'Not provided', 'medications': []});
+    KV.i.set('neutrix_patient_name::p:$id', name.trim());
+    return id;
+  }
+
+  static void updatePerson(String id, Map<String, dynamic> fields) =>
+      KV.i.setJson('neutrixPeople', people().map((p) => p['id'] == id ? {...p, ...fields} : p).toList());
+
+  /// Only someone with no medical issues can be removed.
+  static bool removePerson(String id) {
+    if (id == 'me' || issuesOf(id).isNotEmpty) return false;
+    KV.i.setJson('neutrixPeople', people().where((p) => p['id'] != id).toList());
+    if (KV.i.get('neutrixActivePerson') == id) KV.i.set('neutrixActivePerson', 'me');
+    return true;
+  }
+
+  static Map<String, dynamic> currentPerson() => allPeople().firstWhere((p) => p['id'] == activePerson(), orElse: () => allPeople().first);
+
   static Map<String, dynamic> profile() {
-    final p = KV.i.json('neutrix_hospital_profile');
+    final p = KV.i.json(personKey('neutrix_hospital_profile'));
     return p is Map ? Map<String, dynamic>.from(p) : {};
   }
 

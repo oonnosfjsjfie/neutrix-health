@@ -6,6 +6,7 @@ import '../core/data.dart';
 import '../core/kv.dart';
 import '../ui/chrome.dart';
 import '../ui/ml.dart';
+import 'more_features.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'extras.dart';
@@ -76,6 +77,7 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 22),
+            const ProfileRing(compact: true),
             if (s == null)
               Rise(index: i++, child: _NoSchedule(m: m))
             else if (doses.isNotEmpty)
@@ -184,6 +186,8 @@ class HomeScreen extends StatelessWidget {
                   ToolTile('📈', Data.L('Recovery Tracker', 'റിക്കവറി ട്രാക്കർ'), () => Shell.goTab(context, 2)),
                   ToolTile('🧑‍⚕️', T('Ask Doctor'), () => openAskDoctor(context)),
                   ToolTile('🛡️', Data.L('My Care', 'എന്റെ പരിചരണം'), () => openCare(context)),
+                  ToolTile('🧭', Data.L('My Recovery Path', 'രോഗമുക്തി വഴി'), () => openCareFlow(context)),
+                  ToolTile('🟢', Data.L('WhatsApp card', 'WhatsApp കാർഡ്'), () => openSummaryCard(context)),
                   ToolTile('🪪', Data.L('Doctor Card', 'ഡോക്ടർ കാർഡ്'), () => shareDoctorCard(context)),
                   ToolTile('👨‍👩‍👧', Data.L('Family Sharing', 'കുടുംബവുമായി പങ്കിടൽ'), () => openFamily(context)),
                   ToolTile('📊', Data.L('Download Overall Progress', 'മൊത്തം പുരോഗതി'), () => openCharts(context)),

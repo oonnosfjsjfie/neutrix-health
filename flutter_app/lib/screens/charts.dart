@@ -10,6 +10,8 @@ import '../core/kv.dart';
 import '../core/pdfs.dart';
 import '../ui/chrome.dart';
 import '../ui/ml.dart';
+import '../core/insights.dart';
+import 'more_features.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -64,7 +66,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
             const SizedBox(height: 16),
             if (a != null && a.days.isNotEmpty) Rise(index: i++, child: _Adherence(a: a)),
             if (sys.isNotEmpty)
-              Rise(index: i++, child: _ChartCard(title: T('Blood pressure'), unit: 'mmHg', lines: [(sys, m.coral, 'Top'), (dia, m.sky, T('Bottom'))], bands: const [(140, 'High 140'), (90, '90')])),
+              Rise(index: i++, child: _ChartCard(title: T('Blood pressure'), unit: 'mmHg', lines: [(sys, m.coral, Data.L('Top', 'മുകളിൽ')), (dia, m.sky, T('Bottom'))], bands: const [(140, 'High 140'), (90, '90')], better: 'lower')),
             if (sugar.isNotEmpty) Rise(index: i++, child: _ChartCard(title: T('Sugar'), unit: 'mg/dL', lines: [(sugar, m.saffronInk, T('Sugar'))], bands: const [(180, '180'), (70, 'Low 70')])),
             if (weight.isNotEmpty) Rise(index: i++, child: _ChartCard(title: T('Weight'), unit: 'kg', lines: [(weight, m.mint, T('Weight'))])),
             if (temp.isNotEmpty) Rise(index: i++, child: _ChartCard(title: T('Temperature'), unit: '°', lines: [(temp, m.coral, T('Temp'))])),
@@ -144,7 +146,8 @@ class _ChartCard extends StatelessWidget {
   final String title, unit;
   final List<(List<(DateTime, double)>, Color, String)> lines;
   final List<(double, String)> bands;
-  const _ChartCard({required this.title, required this.unit, required this.lines, this.bands = const []});
+  final String better;
+  const _ChartCard({required this.title, required this.unit, required this.lines, this.bands = const [], this.better = ''});
   @override
   Widget build(BuildContext context) {
     final m = MX.of(context);
@@ -162,6 +165,7 @@ class _ChartCard extends StatelessWidget {
           Text('Latest · ${last.$1.day}/${last.$1.month}', style: TextStyle(color: m.muted, fontSize: 12.5)),
           const SizedBox(height: 14),
           SizedBox(height: 170, child: CustomPaint(painter: _LinePainter(lines, bands, m.line, m.muted))),
+          ExplainChart(Insights.explain(title, unit, [for (final l in lines) (l.$3, l.$1)], better: better)),
           if (lines.length > 1) ...[
             const SizedBox(height: 8),
             Wrap(spacing: 14, children: [

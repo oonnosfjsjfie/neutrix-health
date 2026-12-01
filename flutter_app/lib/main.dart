@@ -48,7 +48,10 @@ class NeutrixApp extends StatelessWidget {
           // Follow the phone's text size, but at most 15% bigger, so screens don't get cramped
           builder: (context, child) {
             final mq = MediaQuery.of(context);
-            return MediaQuery(data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: .85, maxScaleFactor: 1.15)), child: child!);
+            final scale = readableMode ? mq.textScaler.clamp(minScaleFactor: 1.15, maxScaleFactor: 1.3) : mq.textScaler.clamp(minScaleFactor: .85, maxScaleFactor: 1.15);
+            final app = MediaQuery(data: mq.copyWith(textScaler: scale), child: child!);
+            // easy reading: wider letter and word spacing everywhere
+            return readableMode ? DefaultTextStyle.merge(style: const TextStyle(letterSpacing: .5, wordSpacing: 2, height: 1.5), child: app) : app;
           },
           home: const LockGate(child: IntroGate(child: Root())),
         );

@@ -6,13 +6,15 @@
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#000000">
     <script src="pwa.js?v=20261128s" defer></script>
-    <script src="native-app.js?v=20261129n1"></script>
-    <script src="app-shell.js?v=20261129p5"></script>
+    <script src="native-app.js?v=20261201b"></script>
+    <script src="app-shell.js?v=20261201b"></script>
     <script src="assistant.js?v=20261128q" defer></script>
     <link rel="apple-touch-icon" href="assets/neutrix-icon.png">
     <!-- Accounts + online saving (must load before issue-scope.js) -->
     <script src="firebase-config.js?v=20261128t"></script>
-    <script src="neutrix-cloud.js?v=20261129p5"></script>
+    <script src="neutrix-cloud.js?v=20261201b"></script>
+    <script src="person-scope.js?v=20261201a"></script>
+    <script src="nx-extras.js?v=20261201a"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Neutrix Health | Patient Portal</title>
     <script>
@@ -26,7 +28,7 @@
         try { document.documentElement.setAttribute('data-theme', localStorage.getItem('neutrixTheme') === 'dark' ? 'dark' : 'light'); } catch (e) {}
     </script>
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="skin.css?v=20261128p">
+    <link rel="stylesheet" href="skin.css?v=20261201b">
     <style>
         /* Website look for the patient profile */
         .pf-toolbar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-bottom: 22px; }
@@ -98,6 +100,8 @@
     <main class="ehr-workspace">
         <!-- Intake Form Section -->
         <section class="ehr-card intake-card">
+            <!-- #14 profile completeness ring -->
+            <div data-nx-ring-slot="full"></div>
             <div class="pf-toolbar">
                 <button type="button" class="btn-meta highlight" id="printCardBtn">🪪 <span id="txt-print-card">Print Recovery ID</span></button>
                 <button type="button" class="btn-meta" id="printBtn">📄 <span id="txt-print">Print Chart</span></button>
@@ -495,7 +499,7 @@
     </footer>
 
     <script src="camera-capture.js?v=20261030c"></script>
-    <script src="profile.js?v=20261030c"></script>
+    <script src="profile.js?v=20261201b"></script>
     <script src="account-menu.js?v=20261030e"></script>
     <script src="feedback.js?v=20261030c"></script>
     <script>

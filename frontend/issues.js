@@ -157,9 +157,85 @@ function applyPageTexts() {
     if (current) select.value = current;
 }
 
+// ---------- Family Hub: whose issues are shown ----------
+const REL = [
+    ['Mother', 'അമ്മ', '👩'], ['Father', 'അച്ഛൻ', '👨'], ['Grandmother', 'മുത്തശ്ശി', '👵'], ['Grandfather', 'മുത്തച്ഛൻ', '👴'],
+    ['Wife', 'ഭാര്യ', '👩'], ['Husband', 'ഭർത്താവ്', '👨'], ['Daughter', 'മകൾ', '👧'], ['Son', 'മകൻ', '👦'], ['Other', 'മറ്റൊരാൾ', '🧑']
+];
+const ml = () => neutrixLang === 'Malayalam';
+const relName = r => { const x = REL.find(z => z[0] === r); return x ? (ml() ? x[1] : x[0]) : (r || ''); };
+function personId() { return window.NxPeople ? NxPeople.activeId() : 'me'; }
+
+function renderPeople() {
+    const bar = document.getElementById('peopleBar');
+    if (!bar || !window.NxPeople) return;
+    const active = personId();
+    const all = NxPeople.all();
+    bar.innerHTML = `<div class="pb-label">${esc(ml() ? 'ആരുടെ ആരോഗ്യം' : 'Whose health')}</div><div class="pb-row">${all.map(p => `
+        <button type="button" class="pb-chip${p.id === active ? ' on' : ''}" data-person="${esc(p.id)}" aria-pressed="${p.id === active}">
+            <span class="pb-ic">${esc(p.icon || '🧑')}</span><span><b>${esc(p.name)}</b>${p.me ? '' : `<small>${esc(relName(p.relation))} · ${NxPeople.issuesOf(p.id).length}</small>`}${p.me ? `<small>${esc(ml() ? 'നിങ്ങൾ' : 'You')} · ${NxPeople.issuesOf('me').length}</small>` : ''}</span>
+        </button>`).join('')}
+        <button type="button" class="pb-chip pb-add" id="pbAdd">＋ ${esc(ml() ? 'കുടുംബാംഗം' : 'Add family member')}</button></div>
+        ${active !== 'me' ? `<div class="pb-tools"><button type="button" class="link-btn" id="pbEdit">${esc(ml() ? 'പേര് മാറ്റുക / നീക്കം ചെയ്യുക' : 'Rename or remove')}</button> · <a href="profile.html">${esc(ml() ? 'ഇവരുടെ പ്രൊഫൈൽ' : 'Their profile, allergies, emergency contact')}</a></div>` : ''}`;
+    bar.querySelectorAll('[data-person]').forEach(b => b.addEventListener('click', () => {
+        NxPeople.setActive(b.dataset.person);
+        applyPageTexts();
+        renderIssues();
+    }));
+    document.getElementById('pbAdd').addEventListener('click', () => personModal());
+    const edit = document.getElementById('pbEdit');
+    if (edit) edit.addEventListener('click', () => personModal(NxPeople.current()));
+}
+
+function personModal(p = null) {
+    document.getElementById('nxPersonModal')?.remove();
+    const wrap = document.createElement('div');
+    wrap.id = 'nxPersonModal';
+    wrap.className = 'modal-backdrop';
+    wrap.innerHTML = `<form class="modal-card" novalidate>
+        <h2>${esc(p ? (ml() ? 'കുടുംബാംഗം' : 'Family member') : (ml() ? 'കുടുംബാംഗത്തെ ചേർക്കുക' : 'Add a family member'))}</h2>
+        <p class="hint">${esc(ml() ? 'ഓരോരുത്തർക്കും സ്വന്തം പ്രൊഫൈലും മെഡിക്കൽ പ്രശ്നങ്ങളും റിപ്പോർട്ടുകളും മരുന്നുകളും.' : 'Each person gets their own profile, medical issues, reports and medicines. You manage them all from this one login.')}</p>
+        <label class="field-label" for="pmName">${esc(ml() ? 'പേര്' : 'Name')}</label>
+        <input id="pmName" class="modern-input" maxlength="40" required value="${esc(p ? p.name : '')}">
+        <label class="field-label" for="pmRel" style="margin-top:12px">${esc(ml() ? 'ബന്ധം' : 'Relation')}</label>
+        <select id="pmRel" class="modern-select">${REL.map(r => `<option value="${r[0]}"${p && p.relation === r[0] ? ' selected' : ''}>${r[2]} ${esc(ml() ? r[1] : r[0])}</option>`).join('')}</select>
+        <div class="form-error hidden" id="pmErr"></div>
+        <div class="modal-actions" style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
+            ${p ? `<button type="button" class="btn-secondary" id="pmRemove">${esc(ml() ? 'നീക്കം ചെയ്യുക' : 'Remove')}</button>` : ''}
+            <button type="button" class="btn-secondary" id="pmCancel">${esc(ml() ? 'റദ്ദാക്കുക' : 'Cancel')}</button>
+            <button type="submit" class="btn-success">${esc(p ? (ml() ? 'സേവ്' : 'Save') : (ml() ? 'ചേർക്കുക' : 'Add'))}</button>
+        </div></form>`;
+    document.body.appendChild(wrap);
+    const close = () => wrap.remove();
+    wrap.addEventListener('click', e => { if (e.target === wrap) close(); });
+    wrap.querySelector('#pmCancel').addEventListener('click', close);
+    wrap.querySelector('#pmName').focus();
+    const rm = wrap.querySelector('#pmRemove');
+    if (rm) rm.addEventListener('click', () => {
+        if (!NxPeople.remove(p.id)) {
+            const err = wrap.querySelector('#pmErr');
+            err.textContent = ml() ? 'ആദ്യം ഇവരുടെ മെഡിക്കൽ പ്രശ്നങ്ങൾ ഇല്ലാതാക്കുക.' : 'Delete their medical issues first.';
+            err.classList.remove('hidden');
+            return;
+        }
+        close(); applyPageTexts(); renderIssues();
+    });
+    wrap.querySelector('form').addEventListener('submit', e => {
+        e.preventDefault();
+        const name = wrap.querySelector('#pmName').value.trim();
+        const rel = wrap.querySelector('#pmRel').value;
+        const icon = (REL.find(r => r[0] === rel) || REL[REL.length - 1])[2];
+        if (!name) { wrap.querySelector('#pmName').focus(); return; }
+        if (p) NxPeople.update(p.id, { name, relation: rel, icon });
+        else NxPeople.setActive(NxPeople.add({ name, relation: rel, icon }));
+        close(); applyPageTexts(); renderIssues();
+    });
+}
+
 function renderIssues() {
+    renderPeople();
     const grid = document.getElementById('issueGrid');
-    const issues = loadIssues().sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    const issues = loadIssues().filter(i => (i.person || 'me') === personId()).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
     const activeId = localStorage.getItem(ACTIVE_KEY);
     const today = dayKey(new Date());
 
@@ -340,7 +416,7 @@ form.addEventListener('submit', (e) => {
         closeModal();
         renderIssues();
     } else {
-        const issue = { id: newId(), createdAt: new Date().toISOString(), ...fields };
+        const issue = { id: newId(), createdAt: new Date().toISOString(), person: personId(), ...fields };
         issues.push(issue);
         saveIssues(issues);
         closeModal();

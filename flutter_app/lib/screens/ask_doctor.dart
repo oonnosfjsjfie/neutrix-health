@@ -25,13 +25,13 @@ class AskDoctorScreen extends StatefulWidget {
 class _AskDoctorScreenState extends State<AskDoctorScreen> {
   final concern = TextEditingController(), symptoms = TextEditingController(), questions = TextEditingController();
   final message = TextEditingController();
-  late final email = TextEditingController(text: KV.i.get('neutrixDoctorEmail') ?? '');
+  late final email = TextEditingController(text: KV.i.get(Data.personKey('neutrixDoctorEmail')) ?? '');
   String meds = 'Yes';
   bool include = true, sending = false;
   String status = '';
   bool ok = false;
 
-  String get patient => '${Data.profile()['patientName'] ?? KV.i.get('neutrix_patient_name') ?? ''}'.trim();
+  String get patient => '${Data.profile()['patientName'] ?? KV.i.get(Data.personKey('neutrix_patient_name')) ?? ''}'.trim();
   String get subject {
     final i = Data.active();
     return 'Patient update${patient.isEmpty ? '' : ' – $patient'}${i == null ? '' : ' (${i.title})'}';
@@ -111,7 +111,7 @@ class _AskDoctorScreenState extends State<AskDoctorScreen> {
       ok = r['ok'] == true;
       status = '${ok ? '✅' : '⚠️'} ${r['message'] ?? ''}';
       if (ok) {
-        KV.i.set('neutrixDoctorEmail', to);
+        KV.i.set(Data.personKey('neutrixDoctorEmail'), to);
         final log = Data.get('neutrixBriefLog');
         final l = log is List ? log.toList() : [];
         l.add({'at': DateTime.now().toUtc().toIso8601String(), 'to': to, 'subject': subject, 'text': message.text.length > 12000 ? message.text.substring(0, 12000) : message.text});

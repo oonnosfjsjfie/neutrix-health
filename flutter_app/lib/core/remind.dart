@@ -126,7 +126,8 @@ class Remind {
             final at = DateTime(day.year, day.month, day.day, kSlots[slot]![0] as int);
             if (!at.isAfter(now)) return;
             final names = ds.map(Data.doseName).toList();
-            final body = '${names.take(3).join(', ')}${names.length > 3 ? ' +${names.length - 3}' : ''} · ${issue.title}';
+            final who = issue.person == 'me' ? '' : '${Data.allPeople().firstWhere((p) => p['id'] == issue.person, orElse: () => {'name': ''})['name']} · ';
+            final body = '$who${names.take(3).join(', ')}${names.length > 3 ? ' +${names.length - 3}' : ''} · ${issue.title}';
             list.add((id++, '💊 ${Data.L('${kSlots[slot]![3]} medicines', '${kSlots[slot]![3]} മരുന്നുകൾ')}', body, at, 'medicines'));
           });
         }

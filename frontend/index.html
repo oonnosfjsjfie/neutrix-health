@@ -6,20 +6,22 @@
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#000000">
     <script src="pwa.js?v=20261128s" defer></script>
-    <script src="native-app.js?v=20261129n1"></script>
-    <script src="app-shell.js?v=20261129p5"></script>
+    <script src="native-app.js?v=20261201b"></script>
+    <script src="app-shell.js?v=20261201b"></script>
     <script src="assistant.js?v=20261128q" defer></script>
     <link rel="apple-touch-icon" href="assets/neutrix-icon.png">
     <!-- Accounts + online saving (must load before issue-scope.js) -->
     <script src="firebase-config.js?v=20261128t"></script>
-    <script src="neutrix-cloud.js?v=20261129p5"></script>
+    <script src="neutrix-cloud.js?v=20261201b"></script>
+    <script src="person-scope.js?v=20261201a"></script>
+    <script src="nx-extras.js?v=20261201a"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Neutrix | Dashboard</title>
     <!-- Login check, per-issue data and the issue bar -->
-    <script src="issue-scope.js?v=20261129p5"></script>
+    <script src="issue-scope.js?v=20261201b"></script>
     <link rel="stylesheet" href="theme.css">
     <link rel="stylesheet" href="pages.css">
-    <link rel="stylesheet" href="skin.css?v=20261128p">
+    <link rel="stylesheet" href="skin.css?v=20261201b">
     <style>
         /* Hero header, like the website */
         .dash-hero { text-align: left; padding: 6px 0 26px; border-bottom: 1px solid var(--border-color); margin-bottom: 26px; }
@@ -124,6 +126,8 @@
     </nav>
 
     <main class="ehr-workspace">
+        <!-- #14 profile completeness (hidden at 100%) -->
+        <div data-nx-ring-slot="compact"></div>
 
         <section class="ehr-card">
             <div class="dash-hero">
@@ -277,6 +281,9 @@
               ml: ['ഡോക്ടറോട് ചോദിക്കുക', 'വ്യക്തമായ ഒരു സന്ദേശം തയ്യാറാക്കി ഡോക്ടർക്ക് ഇമെയിൽ ചെയ്യുക'] },            { href: 'care.html', icon: '🛡️', who: 'Ajay', needs: 'report',
               en: ['My Care', 'When to get help now, a medicine safety check, your week, refills and food tips'],
               ml: ['എന്റെ പരിചരണം', 'എപ്പോൾ സഹായം തേടണം, മരുന്ന് സുരക്ഷ, ഈ ആഴ്ച, മരുന്ന് തീരുന്നത്, ഭക്ഷണം'] },
+            { href: 'careflow.html', icon: '🧭', who: 'Ajay', ai: true, needs: 'report',
+              en: ['My Recovery Path', 'Your doctor’s advice as steps in order, with what to do if something goes wrong'],
+              ml: ['രോഗമുക്തി വഴി', 'ഡോക്ടറുടെ നിർദ്ദേശങ്ങൾ ക്രമത്തിലുള്ള ഘട്ടങ്ങളായി, പ്രശ്നമുണ്ടായാൽ ചെയ്യേണ്ടതും'] },
             { href: 'doctor-card.html', icon: '🪪', who: 'Ajay', needs: 'report',
               en: ['Doctor Card', 'One page for any doctor: medicines, changes, results, symptoms. PDF and QR code'],
               ml: ['ഡോക്ടർ കാർഡ്', 'ഏത് ഡോക്ടർക്കും ഒരു പേജ്: മരുന്നുകൾ, മാറ്റങ്ങൾ, ഫലങ്ങൾ, ലക്ഷണങ്ങൾ. PDF, QR കോഡ്'] },
@@ -371,7 +378,7 @@
         }
     </script>
     <script src="visuals.js?v=20261128a"></script>
-    <script src="nx-charts.js?v=20261029b"></script>
+    <script src="nx-charts.js?v=20261201b"></script>
     <script src="chat.js?v=20261030c"></script>
     <script src="nx-notify.js?v=20261129n1"></script>
 </body>

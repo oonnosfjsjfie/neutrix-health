@@ -280,6 +280,21 @@ def lab_trends_route(req: LabTrendsRequest):
         return JSONResponse({"error": str(e)[:300]}, status_code=503)
 
 
+class CareFlowRequest(BaseModel):
+    report: str
+    language: str = "English"
+
+
+@app.post("/api/care-flow")
+def care_flow_route(req: CareFlowRequest):
+    # Care plan as a flowchart: the report's own discharge advice as ordered steps + "when to get help" branches
+    from services.care_flow import care_flow
+    try:
+        return care_flow(req.report, req.language)
+    except Exception as e:
+        return JSONResponse({"error": str(e)[:300]}, status_code=503)
+
+
 @app.post("/api/assistant/live")
 def assistant_live(origin: str = Header(default=""), referer: str = Header(default="")):
     # A short-lived pass for Gemini Live (real-time voice). The API key itself never leaves the server.

@@ -11,6 +11,7 @@ import '../core/voice.dart';
 import '../core/updater.dart';
 import '../ui/chrome.dart';
 import '../ui/ml.dart';
+import 'more_features.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'extras.dart';
@@ -110,6 +111,8 @@ class _MoreScreenState extends State<MoreScreen> {
           ('✉️', T('Ask Doctor'), (c) => openAskDoctor(c)),
           ('📊', Data.L('Progress report', 'പുരോഗതി റിപ്പോർട്ട്'), (c) => shareDoctorCard(c)),
           ('🛡️', Data.L('My Care', 'എന്റെ പരിചരണം'), (c) => openCare(c)),
+          ('🧭', Data.L('Recovery path', 'രോഗമുക്തി വഴി'), (c) => openCareFlow(c)),
+          ('🟢', Data.L('WhatsApp card', 'WhatsApp കാർഡ്'), (c) => openSummaryCard(c)),
           ('🆘', Data.L('Emergency card', 'എമർജൻസി കാർഡ്'), (c) => openEmergencyCard(c)),
           ('🪪', Data.L('Doctor card', 'ഡോക്ടർ കാർഡ്'), (c) => shareDoctorCard(c)),
           ('👨‍👩‍👧', Data.L('Family sharing', 'കുടുംബവുമായി പങ്കിടൽ'), (c) => openFamily(c)),
@@ -131,11 +134,13 @@ class _MoreScreenState extends State<MoreScreen> {
               decoration: BoxDecoration(color: m.surface2, borderRadius: BorderRadius.circular(24)),
               clipBehavior: Clip.antiAlias,
               child: Column(children: [
+                row('👨‍👩‍👧‍👦', Data.L('Family hub: whose health', 'കുടുംബം: ആരുടെ ആരോഗ്യം'), () => go((c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const IssuesScreen()))), trailing: '${Data.currentPerson()['name']}'),
                 row('🗂', T('My issues'), () => go((c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const IssuesScreen())))),
                 row('👤', Data.L('My profile', 'എന്റെ പ്രൊഫൈൽ'), () => go(openProfile)),
                 row('🔒', Data.L('Privacy & data', 'സ്വകാര്യതയും ഡാറ്റയും'), () => go(openPrivacy)),
                 row('🌐', Data.malayalam ? 'English' : 'മലയാളം', () => KV.i.set('neutrixLang', Data.malayalam ? 'English' : 'Malayalam')),
                 row(dark ? '☀️' : '🌙', dark ? Data.L('Light mode', 'ലൈറ്റ് മോഡ്') : Data.L('Dark mode', 'ഡാർക്ക് മോഡ്'), () => KV.i.set('neutrixTheme', dark ? 'light' : 'dark')),
+                row('🔤', Data.L('Easy reading', 'എളുപ്പത്തിൽ വായിക്കാൻ'), () => KV.i.set('nxReadable', readableMode ? '0' : '1'), trailing: readableMode ? T('On') : T('Off')),
                 row('⏰', T('Medicine reminders'), () => Remind.setOn(!Remind.on), trailing: Remind.on ? T('On') : T('Off')),
                 row('🔊', T('Emma’s voice'), () => setState(() => Voice.setEmmaVoice(!Voice.emmaVoiceOn)), trailing: Voice.emmaVoiceOn ? T('On') : T('Off')),
                 FutureBuilder<bool>(

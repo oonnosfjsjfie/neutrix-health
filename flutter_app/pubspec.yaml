@@ -49,6 +49,13 @@ flutter:
   assets:
     - assets/icon.png
     - assets/care_data.json
+  # Easy reading mode (#15): OpenDyslexic, free under the SIL Open Font License (assets/fonts/OpenDyslexic-OFL.txt)
+  fonts:
+    - family: OpenDyslexic
+      fonts:
+        - asset: assets/fonts/OpenDyslexic-Regular.otf
+        - asset: assets/fonts/OpenDyslexic-Bold.otf
+          weight: 700
 
 flutter_launcher_icons:
   android: true

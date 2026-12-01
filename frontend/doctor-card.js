@@ -95,7 +95,8 @@
     // because in an emergency the doctor needs the whole picture.
     function allIssues() {
         const raw = k => { try { return JSON.parse(Storage.prototype.getItem.call(localStorage, k) || 'null'); } catch (e) { return null; } };
-        const list = raw('neutrixIssues') || [];
+        const who = window.NxPeople ? NxPeople.activeId() : 'me';
+        const list = (raw('neutrixIssues') || []).filter(i => (i.person || 'me') === who);   // this person's issues only
         const today = dayKey(new Date());
         return list.map(iss => {
             const rec = raw('neutrixReport::' + iss.id), sch = raw('neutrixSchedule::' + iss.id), bm = raw('neutrixBodyMap::' + iss.id);

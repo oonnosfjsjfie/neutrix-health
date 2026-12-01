@@ -367,6 +367,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const data = collectFormData();
         localStorage.setItem('neutrix_hospital_profile', JSON.stringify(data));
+        if (window.NxExtras) NxExtras.paintRings();
         window.neutrixProfileSaved = true;
         localStorage.setItem('neutrix_patient_name', data.patientName);
         messageArea.innerHTML = `<div class="alert-success">✓ Profile saved! Taking you back to the website…</div>`;
@@ -662,6 +663,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function saveDraft() {
         const data = collectFormData();
         localStorage.setItem('neutrix_hospital_profile', JSON.stringify(data));
+        if (window.NxExtras) NxExtras.paintRings();
         if (data.patientName) localStorage.setItem('neutrix_patient_name', data.patientName);
         updateChartPreview(data);
     }
