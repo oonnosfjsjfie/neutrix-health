@@ -17,7 +17,7 @@
             yes: '✅ Yes, you can have it', good: '✅ Good choice for you', some: '⚠️ Yes, but only a small amount', no: '⛔ Better not',
             badge: { '-1': 'Good for you', 0: 'Okay', 1: 'Small amount', 2: 'Avoid' },
             details: 'Details', add: '+ Add to today', added: 'Added to today’s plate', save: '❤️ Save', saved: '❤️ Saved',
-            cats: { all: 'All', breakfast: 'Breakfast', rice: 'Rice & curries', meat: 'Fish, meat & egg', fruit: 'Fruits', snack: 'Snacks & sweets', drink: 'Drinks & milk', extra: 'Salt & oil' },
+            cats: { all: 'All', breakfast: 'Breakfast', rice: 'Meals & noodles', curry: 'Curries & vegetables', meat: 'Fish, meat & egg', fruit: 'Fruits', snack: 'Snacks & sweets', drink: 'Drinks & milk', extra: 'Salt & oil' },
             goodOnly: '✅ Good for me', favs: '❤️ Saved', shown: '{n} foods', more: 'Show more', noMatch: 'No food found. Try another name, in English or Malayalam.',
             serving: 'One serving', portion: 'How much?', why: 'Why', tips: 'How to make it better', nutrition: 'In this amount', swaps: 'Better for you',
             noReason: 'Nothing in your reports is against this food.', source: 'Values: {s}. Approximate; home recipes vary.',
@@ -30,6 +30,10 @@
             howTitle: 'HOW IT DECIDES', how: ['Reads your conditions, the doctor’s diet advice and blood tests from your reports, plus your medicines and allergies.', 'Checks salt, sugar, potassium, phosphorus, fat and fluid in one serving of each food.', 'The strictest reason wins, and every reason says where it comes from.', 'Your doctor’s written advice always comes first.'],
             srcTitle: 'Where the food values come from', reviewed: 'Reviewed by a dietitian: not yet.',
             notice: 'General guidance matched to your reports, not a diet plan. If anything here is different from what your doctor or dietitian told you, follow them.',
+            aiAsk: 'Not the food you meant? Check “{q}” with AI', aiNone: 'No food called “{q}” in the list yet.', aiBtn: '🤖 Check with AI',
+            aiWait: 'Finding the nutrition of “{q}”…', aiFail: 'Could not check this food right now. Check the internet and try again.', aiNotFood: '“{q}” doesn’t look like a food. Try another name.',
+            aiOffline: 'Checking a new food needs the internet. The foods in the list work offline.', aiTag: 'AI estimate',
+            aiSource: 'Values: AI estimate from standard food tables, less exact than the listed foods. The safety rules are the same.',
             labUpdated: 'Updated with your blood test results.', loadFail: 'Could not load the food list. Check the internet and reload once; after that it works offline.'
         },
         Malayalam: {
@@ -43,7 +47,7 @@
             yes: '✅ കഴിക്കാം', good: '✅ നിങ്ങൾക്ക് നല്ലതാണ്', some: '⚠️ കഴിക്കാം, പക്ഷേ കുറച്ച് മാത്രം', no: '⛔ ഒഴിവാക്കുന്നതാണ് നല്ലത്',
             badge: { '-1': 'നല്ലത്', 0: 'കഴിക്കാം', 1: 'കുറച്ച് മാത്രം', 2: 'ഒഴിവാക്കുക' },
             details: 'വിശദമായി', add: '+ ഇന്നത്തേതിൽ ചേർക്കുക', added: 'ഇന്നത്തെ പ്ലേറ്റിൽ ചേർത്തു', save: '❤️ സേവ്', saved: '❤️ സേവ് ചെയ്തു',
-            cats: { all: 'എല്ലാം', breakfast: 'പ്രഭാതഭക്ഷണം', rice: 'ചോറും കറികളും', meat: 'മീൻ, ഇറച്ചി, മുട്ട', fruit: 'പഴങ്ങൾ', snack: 'പലഹാരം, മധുരം', drink: 'പാനീയം, പാൽ', extra: 'ഉപ്പ്, എണ്ണ' },
+            cats: { all: 'എല്ലാം', breakfast: 'പ്രഭാതഭക്ഷണം', rice: 'ഭക്ഷണം, നൂഡിൽസ്', curry: 'കറികൾ, പച്ചക്കറി', meat: 'മീൻ, ഇറച്ചി, മുട്ട', fruit: 'പഴങ്ങൾ', snack: 'പലഹാരം, മധുരം', drink: 'പാനീയം, പാൽ', extra: 'ഉപ്പ്, എണ്ണ' },
             goodOnly: '✅ എനിക്ക് നല്ലത്', favs: '❤️ സേവ് ചെയ്തവ', shown: '{n} ഭക്ഷണങ്ങൾ', more: 'കൂടുതൽ കാണിക്കുക', noMatch: 'ഭക്ഷണം കണ്ടെത്തിയില്ല. ഇംഗ്ലീഷിലോ മലയാളത്തിലോ മറ്റൊരു പേര് നോക്കുക.',
             serving: 'ഒരു തവണ', portion: 'എത്ര?', why: 'എന്തുകൊണ്ട്', tips: 'നല്ലതാക്കാൻ', nutrition: 'ഈ അളവിൽ', swaps: 'നിങ്ങൾക്ക് കൂടുതൽ നല്ലത്',
             noReason: 'നിങ്ങളുടെ റിപ്പോർട്ടിൽ ഈ ഭക്ഷണത്തിന് എതിരായി ഒന്നുമില്ല.', source: 'അളവുകൾ: {s}. ഏകദേശ കണക്ക്; വീട്ടിലെ പാചകം അനുസരിച്ച് മാറും.',
@@ -56,10 +60,24 @@
             howTitle: 'എങ്ങനെ തീരുമാനിക്കുന്നു', how: ['റിപ്പോർട്ടിലെ രോഗങ്ങൾ, ഡോക്ടറുടെ ഭക്ഷണ നിർദ്ദേശം, രക്തപരിശോധന, കൂടാതെ മരുന്നുകളും അലർജിയും നോക്കുന്നു.', 'ഓരോ ഭക്ഷണത്തിന്റെയും ഒരു തവണയിലെ ഉപ്പ്, പഞ്ചസാര, പൊട്ടാസ്യം, ഫോസ്ഫറസ്, കൊഴുപ്പ്, വെള്ളം നോക്കുന്നു.', 'ഏറ്റവും കർശനമായ കാരണം ജയിക്കും; ഓരോ കാരണവും എവിടെ നിന്നാണെന്ന് പറയും.', 'ഡോക്ടർ എഴുതിയ നിർദ്ദേശമാണ് എപ്പോഴും ആദ്യം.'],
             srcTitle: 'ഭക്ഷണ അളവുകൾ എവിടെ നിന്ന്', reviewed: 'ഡയറ്റീഷ്യൻ പരിശോധിച്ചത്: ഇതുവരെ ഇല്ല.',
             notice: 'നിങ്ങളുടെ റിപ്പോർട്ടുമായി ഒത്തുനോക്കിയ പൊതു നിർദ്ദേശമാണ്, ഡയറ്റ് പ്ലാൻ അല്ല. ഡോക്ടറോ ഡയറ്റീഷ്യനോ പറഞ്ഞതിൽ നിന്ന് വ്യത്യാസമുണ്ടെങ്കിൽ അവരെ അനുസരിക്കുക.',
+            aiAsk: 'ഉദ്ദേശിച്ച ഭക്ഷണം അല്ലേ? “{q}” AI ഉപയോഗിച്ച് പരിശോധിക്കുക', aiNone: '“{q}” എന്ന ഭക്ഷണം ലിസ്റ്റിൽ ഇതുവരെ ഇല്ല.', aiBtn: '🤖 AI ഉപയോഗിച്ച് പരിശോധിക്കുക',
+            aiWait: '“{q}” ന്റെ പോഷകങ്ങൾ കണ്ടെത്തുന്നു…', aiFail: 'ഇപ്പോൾ പരിശോധിക്കാനായില്ല. ഇന്റർനെറ്റ് നോക്കി വീണ്ടും ശ്രമിക്കുക.', aiNotFood: '“{q}” ഒരു ഭക്ഷണമായി തോന്നുന്നില്ല. മറ്റൊരു പേര് നോക്കുക.',
+            aiOffline: 'പുതിയ ഭക്ഷണം പരിശോധിക്കാൻ ഇന്റർനെറ്റ് വേണം. ലിസ്റ്റിലുള്ളവ ഓഫ്‌ലൈനിലും പ്രവർത്തിക്കും.', aiTag: 'AI കണക്ക്',
+            aiSource: 'അളവുകൾ: സാധാരണ ഭക്ഷണ പട്ടികകളിൽ നിന്നുള്ള AI കണക്ക്, ലിസ്റ്റിലുള്ളവയെക്കാൾ കൃത്യത കുറവ്. സുരക്ഷാ നിയമങ്ങൾ ഒന്നുതന്നെ.',
             labUpdated: 'രക്തപരിശോധന ഫലങ്ങൾ ചേർത്ത് പുതുക്കി.', loadFail: 'ഭക്ഷണ ലിസ്റ്റ് ലോഡ് ചെയ്യാനായില്ല. ഇന്റർനെറ്റ് പരിശോധിച്ച് ഒരിക്കൽ റീലോഡ് ചെയ്യുക; പിന്നെ ഓഫ്‌ലൈനിലും പ്രവർത്തിക്കും.'
         }
     };
-    const CATS = { all: null, breakfast: ['breakfast'], rice: ['rice', 'curry'], meat: ['meat', 'fish'], fruit: ['fruit'], snack: ['snack', 'sweet'], drink: ['drink', 'dairy'], extra: ['extra'] };
+    const CATS = { all: null, breakfast: ['breakfast'], rice: ['rice'], curry: ['curry'], meat: ['meat', 'fish'], fruit: ['fruit'], snack: ['snack', 'sweet'], drink: ['drink', 'dairy'], extra: ['extra'] };
+    // Cuisine filter: [codes, English, Malayalam]
+    const CUISINES = {
+        all: [null, 'All cuisines', 'എല്ലാ നാടുകളും'], kl: [['kl'], 'Kerala', 'കേരളം'], in: [['in', 'lk', 'np'], 'Rest of India & South Asia', 'മറ്റ് ഇന്ത്യൻ, ദക്ഷിണേഷ്യ'],
+        cn: [['cn'], 'Chinese', 'ചൈനീസ്'], jp: [['jp'], 'Japanese', 'ജാപ്പനീസ്'], kr: [['kr'], 'Korean', 'കൊറിയൻ'], th: [['th'], 'Thai', 'തായ്'],
+        sea: [['vn', 'id', 'ph'], 'Vietnam, Malaysia, Indonesia, Philippines', 'വിയറ്റ്നാം, മലേഷ്യ, ഇന്തോനേഷ്യ'], it: [['it'], 'Italian', 'ഇറ്റാലിയൻ'],
+        eu: [['fr', 'es', 'uk', 'de', 'eu'], 'European', 'യൂറോപ്യൻ'], us: [['us', 'ca', 'au'], 'American & fast food', 'അമേരിക്കൻ, ഫാസ്റ്റ് ഫുഡ്'],
+        la: [['mx', 'la'], 'Mexican & Latin American', 'മെക്സിക്കൻ, ലാറ്റിൻ'], me: [['me'], 'Arabic & Mediterranean', 'അറബിക്, മെഡിറ്ററേനിയൻ'],
+        af: [['af'], 'African', 'ആഫ്രിക്കൻ'], gen: [['gen'], 'Single ingredients', 'ഒറ്റ ചേരുവകൾ']
+    };
+    let cu = 'all';
     const lang = () => (window.neutrixLang === 'Malayalam' ? 'Malayalam' : 'English');
     const l = () => T[lang()];
     const mi = () => (lang() === 'Malayalam' ? 1 : 0);
@@ -158,6 +176,7 @@
     function filtered() {
         let list = NxFood.search(DB.foods, q);
         if (CATS[cat]) list = list.filter(f => CATS[cat].includes(f.cat));
+        if (CUISINES[cu][0]) list = list.filter(f => CUISINES[cu][0].includes(f.cu || 'kl'));
         if (onlyFav) { const fv = favs(); list = list.filter(f => fv.includes(f.id)); }
         if (onlyGood) list = list.filter(f => verdict(f).level <= 0);
         if (!q) list = list.slice().sort((a, b) => (verdict(a).level <= 0 ? 0 : verdict(a).level) - (verdict(b).level <= 0 ? 0 : verdict(b).level) || 0);
@@ -168,8 +187,8 @@
         const top = v.reasons.find(r => r.lvl === v.level) || v.reasons[0];
         return `<div class="fc-card fc-l${v.level}" role="button" tabindex="0" data-open="${f.id}">
             <div class="fc-card-main"><h4>${esc(m ? f.ml : f.en)}</h4><div class="fc-alt">${esc(m ? f.en : f.ml)}</div>
-            <div class="fc-meas">${esc(f.m[m])} · ${f.g} ${/drink/.test(f.cat) || f.tex === 'clear' ? 'ml' : 'g'}</div>
-            ${badge(v.level)}${top && v.level !== 0 ? `<div class="fc-why">${esc(top.text)}</div>` : ''}</div>
+            <div class="fc-meas">${esc(f.m[m])} · ${f.g} ${(/drink/.test(f.cat) || f.tex === 'clear' || f.tex === 'liquid') ? 'ml' : 'g'}</div>
+            ${badge(v.level)}${f.ai ? ` <span class="fc-aitag">🤖 ${esc(l().aiTag)}</span>` : ''}${top && v.level !== 0 ? `<div class="fc-why">${esc(top.text)}</div>` : ''}</div>
             <div class="fc-card-side"><button type="button" class="fc-ibtn ${fv ? 'on' : ''}" data-fav="${f.id}" aria-label="${esc(L.save)}">${fv ? '❤️' : '🤍'}</button>
             <button type="button" class="fc-ibtn" data-add="${f.id}" aria-label="${esc(L.add)}">＋</button></div></div>`;
     }
@@ -199,15 +218,53 @@
     function results(list) {
         const L = l();
         let h = '';
-        if (q && list.length) h += quick(list[0]);
+        const qq = q.trim().toLowerCase();
+        const strong = list.length && (`${list[0].en} ${list[0].ml} ${list[0].al}`.toLowerCase().includes(qq));
+        if (q && list.length && strong) h += quick(list[0]);
+        if (qq.length >= 3 && !strong) h += aiBox(q, !list.length);
+        else if (qq.length >= 3 && list.length) h += `<p class="fc-ai-more"><button type="button" class="fc-link" data-ai="1">${esc(fill(L.aiAsk, { q: q.trim() }))}</button></p>`;
         h += `<div class="fc-cats">${Object.keys(CATS).map(k => `<button type="button" class="fc-cat ${cat === k ? 'on' : ''}" data-cat="${k}">${esc(L.cats[k])}</button>`).join('')}
             <button type="button" class="fc-cat ${onlyGood ? 'on' : ''}" data-good="1">${esc(L.goodOnly)}</button><button type="button" class="fc-cat ${onlyFav ? 'on' : ''}" data-favs="1">${esc(L.favs)}</button></div>`;
-        h += `<p class="fc-count">${esc(fill(L.shown, { n: list.length }))}</p>`;
-        if (!list.length) return h + `<p class="hint">${esc(L.noMatch)}</p>`;
-        h += `<div class="fc-list">${list.slice(q ? 1 : 0, shown).map(card).join('')}</div>`;
+        h += `<div class="fc-cu"><select id="fcCu" aria-label="Cuisine">${Object.entries(CUISINES).map(([k, v]) => `<option value="${k}" ${cu === k ? 'selected' : ''}>${esc(v[mi() + 1])}</option>`).join('')}</select>
+            <span class="fc-count">${esc(fill(L.shown, { n: list.length }))}</span></div>`;
+        if (!list.length) return h;
+        h += `<div class="fc-list">${list.slice(q && strong ? 1 : 0, shown).map(card).join('')}</div>`;
         if (list.length > shown) h += `<button type="button" class="btn-secondary fc-more" id="fcMore">${esc(L.more)}</button>`;
         return h;
     }
+    // ---------- Foods not in the list: AI estimate, checked with the same rules ----------
+    let aiState = {};      // query -> 'wait' | 'fail' | 'notfood' | 'offline'
+    function aiBox(query, none) {
+        const L = l(), k = query.trim().toLowerCase(), st = aiState[k];
+        const msg = st === 'wait' ? L.aiWait : st === 'fail' ? L.aiFail : st === 'notfood' ? L.aiNotFood : st === 'offline' ? L.aiOffline : (none ? L.aiNone : '');
+        return `<div class="fc-ai">${msg ? `<p>${esc(fill(msg, { q: query.trim() }))}</p>` : ''}${st === 'wait' ? '<div class="fc-ai-spin" aria-hidden="true"></div>' : `<button type="button" class="btn-primary" data-ai="1">${esc(L.aiBtn)}</button>`}</div>`;
+    }
+    function aiSaved() { try { const v = JSON.parse(localStorage.getItem('nxFoodAI') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+    function aiAdd(item) {
+        if (!item || !item.id) return;
+        if (!byId[item.id]) { DB.foods.push(item); }
+        byId[item.id] = item;
+        try { const list = aiSaved().filter(x => x.id !== item.id); list.unshift(item); localStorage.setItem('nxFoodAI', JSON.stringify(list.slice(0, 60))); } catch (e) {}
+    }
+    async function askAI() {
+        const query = q.trim(), k = query.toLowerCase();
+        if (!query || aiState[k] === 'wait') return;
+        if (!navigator.onLine) { aiState[k] = 'offline'; refreshResults(); return; }
+        aiState[k] = 'wait'; refreshResults();
+        try {
+            const res = await fetch(`${API_BASE}/api/food-estimate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: query }) });
+            if (!res.ok) throw new Error('food estimate ' + res.status);
+            const d = await res.json();
+            if (!d || d.food === false || !d.item) { aiState[k] = 'notfood'; refreshResults(); return; }
+            aiAdd(d.item);
+            delete aiState[k];
+            if (q.trim().toLowerCase() === k) { refreshResults(); openFood(d.item.id); }
+        } catch (e) {
+            console.warn('[foodcheck] AI', e);
+            aiState[k] = 'fail'; refreshResults();
+        }
+    }
+
     function refreshResults() {
         const box = document.getElementById('fcResults');
         if (!box) return render();
@@ -240,8 +297,9 @@
     }
     // One click handler for the whole page (cards are redrawn often)
     document.addEventListener('click', e => {
-        const t = e.target.closest('[data-fav],[data-add],[data-open],[data-cat],[data-good],[data-favs],#fcMore,[data-swap],[data-mult],[data-rm],[data-act]');
+        const t = e.target.closest('[data-fav],[data-add],[data-open],[data-cat],[data-good],[data-favs],#fcMore,[data-swap],[data-mult],[data-rm],[data-act],[data-ai]');
         if (!t || !DB) return;
+        if (t.dataset.ai) { askAI(); return; }
         if (t.dataset.fav) { e.stopPropagation(); toggleFav(t.dataset.fav); return; }
         if (t.dataset.add) { e.stopPropagation(); addToPlate(t.dataset.add, +(t.dataset.mult || 1)); return; }
         if (t.dataset.swap) { openFood(t.dataset.swap); return; }
@@ -254,6 +312,7 @@
         if (t.dataset.favs) { onlyFav = !onlyFav; shown = 30; refreshResults(); return; }
         if (t.id === 'fcMore') { shown += 30; refreshResults(); }
     });
+    document.addEventListener('change', e => { if (e.target && e.target.id === 'fcCu') { cu = e.target.value; shown = 30; refreshResults(); } });
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape') closeSheet();
         if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.fc-card,.fc-quick')) { e.preventDefault(); openFood(e.target.dataset.open); }
@@ -300,7 +359,7 @@
         sheetFood = id;
         const L = l(), m = mi(), v = verdict(f, sheetMult), p = v.per;
         const ans = v.level === 2 ? L.no : v.level === 1 ? L.some : v.level === -1 ? L.good : L.yes;
-        const unit = /drink/.test(f.cat) || f.tex === 'clear' ? 'ml' : 'g';
+        const unit = (/drink/.test(f.cat) || f.tex === 'clear' || f.tex === 'liquid') ? 'ml' : 'g';
         const hl = new Set();
         if (ctx.conds.bp || ctx.conds.heart || ctx.conds.hf || ctx.conds.ckd || ctx.orders.lowSalt) hl.add('salt');
         if (ctx.conds.ckd || ctx.conds.dialysis || ctx.kHigh) { hl.add('k'); hl.add('ph'); }
@@ -322,7 +381,7 @@
         if (swaps.length) h += `<div class="fc-h">${esc(L.swaps)}</div><div class="fc-swaps">${swaps.map(s => `<button type="button" class="fc-swap" data-swap="${s.f.id}">🔄 ${esc(m ? s.f.ml : s.f.en)} · ${esc(L.badge[s.r.level])}</button>`).join('')}</div>`;
         if (v.tips.length && v.level >= 1) h += `<div class="fc-h">${esc(L.tips)}</div><ul class="fc-tips">${v.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
         h += `<div class="fc-h">${esc(L.nutrition)}</div><table class="fc-nut">${rows.map(([k, val]) => `<tr class="${hl.has(k) ? 'hl' : ''}"><td>${esc(L.nut[k])}</td><td>${esc(val)}</td></tr>`).join('')}</table>`;
-        h += `<p class="fc-srcline">${esc(fill(L.source, { s: DB.sources[f.src] || f.src }))}${f.gi ? ' · GI ' + f.gi + ' (Atkinson 2021)' : ''}</p>`;
+        h += `<p class="fc-srcline">${f.ai ? esc(L.aiSource) : esc(fill(L.source, { s: DB.sources[f.src] || f.src })) + (f.gi ? ' · GI ' + f.gi + ' (Atkinson 2021)' : '')}</p>`;
         h += `<div class="fc-sh-acts"><button type="button" class="btn-secondary" data-fav="${f.id}">${esc(fv ? L.saved : L.save)}</button><button type="button" class="btn-primary" data-add="${f.id}" data-mult="${sheetMult}">${esc(L.add)}</button></div>`;
         showSheet(h);
     }
@@ -420,7 +479,7 @@
     async function start() {
         side();
         try {
-            const res = await fetch('assets/food/foods.json?v=20261201a');
+            const res = await fetch('assets/food/foods.json?v=20261201b');
             DB = await res.json();
         } catch (e) {
             console.warn('[foodcheck]', e);
@@ -428,6 +487,7 @@
             return;
         }
         byId = Object.fromEntries(DB.foods.map(f => [f.id, f]));
+        aiSaved().forEach(f => { if (f && f.id && f.n && !byId[f.id]) { DB.foods.push(f); byId[f.id] = f; } });
         buildCtx();
         side();
         const pre = new URLSearchParams(location.search).get('q');

@@ -55,6 +55,9 @@
             ironGood: 'Rich in iron: good for anaemia.', teaIron: 'Tea and coffee block iron. Have them 1 hour away from meals.',
             mercuryHigh: 'Shark has a lot of mercury, which can harm the baby.', mercuryMid: 'Seer fish (neymeen) has some mercury. Have it at most once a week.',
             rawPapaya: 'Raw papaya is usually avoided in pregnancy. Ask your doctor.', vitA: 'Liver has a lot of vitamin A, too much is not good in pregnancy.',
+            rawPreg: 'Raw fish, meat or eggs can carry germs that harm the baby. Have it fully cooked.',
+            softCheese: 'Soft cheeses can carry Listeria. Only have them if made from pasteurised milk and cooked until hot.',
+            rawLiver: 'Raw shellfish can cause a serious infection with liver disease.',
             coffeePreg: 'Keep to 2 cups of coffee or 3 cups of tea a day in pregnancy.',
             vitK: 'Green leaves have vitamin K. With {m}, keep the amount the same every day; do not suddenly eat a lot more or less.',
             grapefruit: 'Do not have this with {m}: it can raise the medicine level in the blood.',
@@ -110,6 +113,9 @@
             ironGood: 'ഇരുമ്പ് (അയൺ) ധാരാളം: വിളർച്ചയ്ക്ക് നല്ലത്.', teaIron: 'ചായയും കാപ്പിയും അയൺ ആഗിരണം തടയും. ഭക്ഷണത്തിന് 1 മണിക്കൂർ മുമ്പോ ശേഷമോ കുടിക്കുക.',
             mercuryHigh: 'സ്രാവിൽ മെർക്കുറി കൂടുതലാണ്, കുഞ്ഞിന് ദോഷമാകാം.', mercuryMid: 'നെയ്മീനിൽ കുറച്ച് മെർക്കുറി ഉണ്ട്. ആഴ്ചയിൽ ഒരിക്കൽ മാത്രം.',
             rawPapaya: 'ഗർഭകാലത്ത് പച്ച പപ്പായ സാധാരണ ഒഴിവാക്കാറുണ്ട്. ഡോക്ടറോട് ചോദിക്കുക.', vitA: 'കരളിൽ വിറ്റാമിൻ A വളരെ കൂടുതലാണ്, ഗർഭകാലത്ത് അധികം നല്ലതല്ല.',
+            rawPreg: 'പച്ച മീൻ, ഇറച്ചി, മുട്ട എന്നിവയിലെ അണുക്കൾ കുഞ്ഞിന് ദോഷം ചെയ്യാം. നന്നായി വേവിച്ച് മാത്രം കഴിക്കുക.',
+            softCheese: 'സോഫ്റ്റ് ചീസിൽ ലിസ്റ്റീരിയ അണുക്കൾ ഉണ്ടാകാം. പാസ്ചറൈസ് ചെയ്ത പാലിൽ ഉണ്ടാക്കിയതും ചൂടാക്കിയതും മാത്രം.',
+            rawLiver: 'കരൾ രോഗമുള്ളവർക്ക് പച്ച കക്കയിറച്ചി ഗുരുതരമായ അണുബാധ ഉണ്ടാക്കാം.',
             coffeePreg: 'ഗർഭകാലത്ത് ദിവസം 2 കപ്പ് കാപ്പി അല്ലെങ്കിൽ 3 കപ്പ് ചായ വരെ മാത്രം.',
             vitK: 'ഇലക്കറികളിൽ വിറ്റാമിൻ K ഉണ്ട്. {m} കഴിക്കുമ്പോൾ എല്ലാ ദിവസവും ഒരേ അളവിൽ കഴിക്കുക; പെട്ടെന്ന് കൂട്ടുകയോ കുറയ്ക്കുകയോ ചെയ്യരുത്.',
             grapefruit: '{m} കഴിക്കുമ്പോൾ ഇത് വേണ്ട: രക്തത്തിലെ മരുന്നിന്റെ അളവ് കൂട്ടും.',
@@ -453,6 +459,7 @@
         if (C.liver) {
             if (tags.has('alcohol')) add(2, 'liver', 'alcohol', { why: L.alcoholLiver });
             if (tags.has('fried')) { add(1, 'liver', 'fried'); tips.add('tipFry'); }
+            if (tags.has('raw_animal') && food.alg.includes('shellfish')) add(2, 'liver', 'rawLiver');
             if (p.s >= 10 && !C.diabetes) add(1, 'liver', 'sugarHigh', { s: Math.round(p.s) });
         }
 
@@ -499,6 +506,8 @@
             if (tags.has('raw_papaya')) add(1, 'pregnancy', 'rawPapaya');
             if (tags.has('vitA_high')) add(1, 'pregnancy', 'vitA');
             if (food.caff >= 60) add(1, 'pregnancy', 'coffeePreg');
+            if (tags.has('raw_animal')) add(2, 'pregnancy', 'rawPreg');
+            if (tags.has('soft_cheese')) add(1, 'pregnancy', 'softCheese');
         }
 
         // 14. Medicines

@@ -295,6 +295,20 @@ def care_flow_route(req: CareFlowRequest):
         return JSONResponse({"error": str(e)[:300]}, status_code=503)
 
 
+class FoodEstimateRequest(BaseModel):
+    name: str
+
+
+@app.post("/api/food-estimate")
+def food_estimate_route(req: FoodEstimateRequest):
+    # Food Checker: estimated nutrients for a food that is not in the food list (the page's rules decide if it is safe)
+    from services.food_estimate import food_estimate
+    try:
+        return food_estimate(req.name)
+    except Exception as e:
+        return JSONResponse({"error": str(e)[:300]}, status_code=503)
+
+
 @app.post("/api/assistant/live")
 def assistant_live(origin: str = Header(default=""), referer: str = Header(default="")):
     # A short-lived pass for Gemini Live (real-time voice). The API key itself never leaves the server.

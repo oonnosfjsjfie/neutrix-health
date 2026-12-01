@@ -22,12 +22,12 @@ import json, os
 FOODS = []
 # nutrients per 100 g: kcal, protein, carbs, added/free sugar, fat, saturated fat, fibre,
 #                      sodium mg, potassium mg, phosphorus mg, fluid ml
-def F(id, en, ml, al, cat, sv, m_en, m_ml, n, tags='', alg='', tex='normal', gi=None, src='R', caff=0):
+def F(id, en, ml, al, cat, sv, m_en, m_ml, n, tags='', alg='', tex='normal', gi=None, src='R', caff=0, cu='kl'):
     kcal, p, c, s, f, sf, fib, na, k, ph, fl = n
     FOODS.append({
         'id': id, 'en': en, 'ml': ml, 'al': al, 'cat': cat, 'g': sv, 'm': [m_en, m_ml],
         'n': {'kcal': kcal, 'p': p, 'c': c, 's': s, 'f': f, 'sf': sf, 'fib': fib, 'na': na, 'k': k, 'ph': ph, 'fl': fl},
-        'tags': [t for t in tags.split() if t], 'alg': [a for a in alg.split() if a], 'tex': tex, 'gi': gi, 'src': src, 'caff': caff,
+        'tags': [t for t in tags.split() if t], 'alg': [a for a in alg.split() if a], 'tex': tex, 'gi': gi, 'src': src, 'caff': caff, 'cu': cu,
     })
 
 # ---------------- Breakfast ----------------
@@ -220,6 +220,28 @@ F('ghee', 'Ghee', 'നെയ്യ്', 'neyyu ghee', 'extra', 5, '1 teaspoon', 
 F('coconut_oil', 'Coconut oil', 'വെളിച്ചെണ്ണ', 'velichenna coconut oil', 'extra', 5, '1 teaspoon', '1 ടീസ്പൂൺ', (900, 0, 0, 0, 100, 87, 0, 0, 0, 0, 0), 'coconut', src='U')
 F('grated_coconut', 'Grated coconut', 'ചിരകിയ തേങ്ങ', 'thenga coconut grated', 'extra', 20, '2 tablespoons', '2 ടേബിൾസ്പൂൺ', (354, 3.3, 6.2, 0, 33, 30, 9, 20, 356, 113, 0), 'coconut', src='U')
 
+# Foods from the rest of India and the world (tool/foods_world*.py)
+import importlib.util, glob
+MEAS = {
+    'plate': ('1 plate', '1 പ്ലേറ്റ്'), 'bowl': ('1 bowl', '1 പാത്രം'), 'sb': ('1 small bowl', '1 ചെറിയ പാത്രം'), 'cup': ('1 cup', '1 കപ്പ്'),
+    'hcup': ('1/2 cup', '1/2 കപ്പ്'), 'glass': ('1 glass', '1 ഗ്ലാസ്'), 'piece': ('1 piece', '1 എണ്ണം'), 'p2': ('2 pieces', '2 എണ്ണം'),
+    'p3': ('3 pieces', '3 എണ്ണം'), 'p4': ('4 pieces', '4 എണ്ണം'), 'p6': ('6 pieces', '6 എണ്ണം'), 'slice': ('1 slice', '1 കഷണം'),
+    's2': ('2 slices', '2 കഷണം'), 'tbsp': ('1 tablespoon', '1 ടേബിൾസ്പൂൺ'), 'tsp': ('1 teaspoon', '1 ടീസ്പൂൺ'), 'handful': ('1 small handful', '1 പിടി'),
+    'serving': ('1 serving', 'ഒരു തവണ'), 'can': ('1 can', '1 കാൻ'), 'bottle': ('1 bottle', '1 കുപ്പി'), 'scoop': ('1 scoop', '1 സ്കൂപ്പ്'),
+    'medium': ('1 medium', '1 ഇടത്തരം'), 'small': ('1 small', '1 ചെറുത്'), 'large': ('1 large', '1 വലുത്'), 'skewer': ('1 skewer', '1 കോൽ'),
+    'roll': ('1 roll', '1 റോൾ'), 'egg': ('1 egg', '1 മുട്ട'), 'shot': ('1 shot (30 ml)', '1 ഷോട്ട് (30 ml)'), 'peg': ('1 peg (60 ml)', '1 പെഗ് (60 ml)'),
+    'mug': ('1 mug', '1 മഗ്'), 'pack': ('1 packet', '1 പാക്കറ്റ്'), 'wedge': ('1 wedge', '1 കഷണം'), 'fillet': ('1 fillet', '1 കഷണം'),
+}
+def W(id, en, ml, cat, cu, sv, mk, n, tags='', alg='', tex='normal', al='', gi=None, src='U', caff=0):
+    m = MEAS[mk]
+    F(id, en, ml, (al + ' ' + en.lower().replace('(', ' ').replace(')', ' ').replace(',', ' ')).strip(), cat, sv, m[0], m[1], n, tags, alg, tex, gi, src, caff, cu)
+WORLD_SW = {}
+for _p in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'foods_world*.py'))):
+    _spec = importlib.util.spec_from_file_location(os.path.basename(_p)[:-3], _p)
+    _m = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_m)
+    _m.add(W)
+    WORLD_SW.update(getattr(_m, 'SW', {}))
+
 # Healthier swaps (the page only offers a swap when it is better for this patient)
 SWAPS = {
     'parotta': ['chapati', 'puttu_wheat', 'idiyappam'], 'poori': ['chapati', 'idiyappam'], 'bread_white': ['bread_brown', 'chapati'],
@@ -253,6 +275,7 @@ SWAPS = {
     'dosa': ['idli'], 'kanji': ['oats'], 'milk': [], 'paneer': ['curd'], 'omelette': ['egg_boiled'], 'puttu_wheat': ['puttu_ragi'],
 }
 
+SWAPS.update(WORLD_SW)
 # A few foods named in Malayalam/Manglish ways people type in search
 for f in FOODS:
     f['sw'] = SWAPS.get(f['id'], [])

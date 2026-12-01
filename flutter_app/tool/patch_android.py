@@ -48,6 +48,8 @@ widget = '''<receiver android:name=".NextDoseWidget" android:exported="true" and
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/next_dose_widget_info" />
         </receiver>
     </application>'''
+if 'CrashActivity' not in s:
+    s = s.replace('</application>', '<activity android:name=".CrashActivity" android:exported="false" android:theme="@android:style/Theme.Material.Light" />\n    </application>', 1)
 if 'NextDoseWidget' not in s:
     s = s.replace('</application>', widget, 1)
 man.write_text(s)
@@ -113,6 +115,52 @@ class MainActivity : FlutterFragmentActivity() {{
             previous?.uncaughtException(thread, error)
         }}
         super.onCreate(savedInstanceState)
+        // The app closed by itself last time: show what Android saved, before Flutter starts again
+        val saved = java.io.File(filesDir, "nx_crash.txt")
+        if (saved.exists() && !intent.getBooleanExtra("nx_skip_crash", false)) {{
+            startActivity(android.content.Intent(this, CrashActivity::class.java))
+            finish()
+        }}
+    }}
+}}
+''')
+(kt.parent / 'CrashActivity.kt').write_text(f'''package {pkg}
+
+import android.app.Activity
+import android.content.Intent
+import android.os.Bundle
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+
+// Shown when Neutrix closed by itself last time: the error can be shared so it can be fixed (no health data in it)
+class CrashActivity : Activity() {{
+    override fun onCreate(savedInstanceState: Bundle?) {{
+        super.onCreate(savedInstanceState)
+        val file = java.io.File(filesDir, "nx_crash.txt")
+        val report = try {{ file.readText() }} catch (_: Throwable) {{ "" }}
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        val col = LinearLayout(this).apply {{ orientation = LinearLayout.VERTICAL; setPadding(pad, pad * 2, pad, pad) }}
+        col.addView(TextView(this).apply {{ text = "Neutrix closed last time"; textSize = 22f }})
+        col.addView(TextView(this).apply {{ text = "Please share this report so it can be fixed. It has no health data, only the app error."; textSize = 15f; setPadding(0, pad / 2, 0, pad) }})
+        col.addView(Button(this).apply {{
+            text = "Share report"
+            setOnClickListener {{
+                val send = Intent(Intent.ACTION_SEND).apply {{ type = "text/plain"; putExtra(Intent.EXTRA_SUBJECT, "Neutrix crash report"); putExtra(Intent.EXTRA_TEXT, "Neutrix Flutter crash report\\n\\n" + report) }}
+                startActivity(Intent.createChooser(send, "Share report"))
+            }}
+        }})
+        col.addView(Button(this).apply {{
+            text = "Open Neutrix"
+            setOnClickListener {{
+                try {{ file.delete() }} catch (_: Throwable) {{}}
+                startActivity(Intent(this@CrashActivity, MainActivity::class.java).putExtra("nx_skip_crash", true))
+                finish()
+            }}
+        }})
+        col.addView(TextView(this).apply {{ text = report; textSize = 11f; setTextIsSelectable(true); setPadding(0, pad, 0, 0) }})
+        setContentView(ScrollView(this).apply {{ addView(col) }})
     }}
 }}
 ''')
@@ -120,6 +168,13 @@ class MainActivity : FlutterFragmentActivity() {{
 # Release builds shrink the code (R8). The notification plugin saves scheduled reminders with Gson, which needs
 # these rules, otherwise Android throws "Missing type parameter" and the app closes when reminders are scheduled.
 (root / 'proguard-rules.pro').write_text('''-keep class com.dexterous.** { *; }
+# path_provider (and other plugins) now call Flutter and Android classes through JNI from Dart. R8 can't see those
+# calls and removed io.flutter.util.PathUtils, so the app closed at once when it opened. Keep them.
+-keep class io.flutter.** { *; }
+-keep class com.github.dart_lang.jni.** { *; }
+-keep class io.flutter.plugins.** { *; }
+-keep class dev.flutter.** { *; }
+-dontwarn io.flutter.embedding.**
 -keepattributes Signature
 -keepattributes *Annotation*
 -keepattributes InnerClasses,EnclosingMethod
