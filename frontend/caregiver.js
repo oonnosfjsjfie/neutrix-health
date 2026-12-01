@@ -213,7 +213,7 @@
         }));
         $('cgView').querySelectorAll('.cg-nudge').forEach(b => b.addEventListener('click', () => nudgeBox(b.dataset.code)));
         $('cgView').querySelectorAll('.fam-card[data-code]').forEach(c => { c.id = 'cg-' + c.dataset.code; });
-        $('cgView').querySelectorAll('.cg-more-btn').forEach(b => b.addEventListener('click', () => openView(b.dataset.code, b.dataset.view)));
+        $('cgView').querySelectorAll('.cg-more-btn[data-view]').forEach(b => b.addEventListener('click', () => openView(b.dataset.code, b.dataset.view)));
     }
     const errText = e => /permission|insufficient/i.test(String(e && (e.code || e.message))) ? L('Not shared with you any more.', 'ഇനി പങ്കിടുന്നില്ല.') : L('Could not load. Check the internet.', 'ലോഡ് ചെയ്യാനായില്ല. ഇന്റർനെറ്റ് നോക്കുക.');
     const errOf = e => ({ error: errText(e), denied: /permission|insufficient/i.test(String(e && (e.code || e.message))) });
