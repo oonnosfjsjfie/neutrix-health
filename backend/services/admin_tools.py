@@ -36,10 +36,47 @@ def _init():
             info = json.loads(base64.b64decode(raw).decode("utf-8"))
         except Exception:
             raise AdminNotConfigured("FIREBASE_SERVICE_ACCOUNT is not valid JSON. Paste the whole key file.")
+    info = fix_key(info)
     import firebase_admin
     from firebase_admin import credentials
     _app = firebase_admin.initialize_app(credentials.Certificate(info), name="neutrix-admin")
     return _app
+
+
+def fix_key(info):
+    """Common copy-paste damage: the JSON pasted twice-quoted, or the key's line breaks turned into \\n text."""
+    if isinstance(info, str):
+        try:
+            info = json.loads(info)
+        except ValueError:
+            pass
+    if isinstance(info, dict) and isinstance(info.get("private_key"), str):
+        k = info["private_key"].replace("\\n", "\n").replace("\r", "").strip()
+        info = {**info, "private_key": k + "\n"}
+    return info
+
+
+def key_problem(raw: str) -> str:
+    """What is wrong with the pasted key, in plain words (never shows any part of it)."""
+    try:
+        info = json.loads(raw)
+    except ValueError:
+        try:
+            info = json.loads(base64.b64decode(raw).decode("utf-8"))
+        except Exception:
+            return "It is not valid JSON: paste the whole downloaded .json file, from the first { to the last }."
+    info = fix_key(info)
+    if not isinstance(info, dict):
+        return "It is not a JSON object."
+    if info.get("type") != "service_account":
+        return "It has no \"type\": \"service_account\" line: this is not the downloaded service account file."
+    missing = [k for k in ("project_id", "private_key", "client_email", "token_uri") if not info.get(k)]
+    if missing:
+        return "It is missing: " + ", ".join(missing) + ". Paste the whole file."
+    pk = info["private_key"]
+    if "BEGIN PRIVATE KEY" not in pk or "END PRIVATE KEY" not in pk:
+        return "The private_key is cut off: paste the whole file again."
+    return ""
 
 
 def firebase_project_id() -> str:

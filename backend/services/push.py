@@ -43,7 +43,8 @@ def status() -> dict:
         return {"configured": True}
     except Exception as e:
         # never echo the value (or any part of it) back
-        return {"configured": False, "reason": "The key could not be read (" + type(e).__name__ + "). Paste the whole downloaded .json file again."}
+        why = admin_tools.key_problem(raw) or ("The key could not be read (" + type(e).__name__ + ").")
+        return {"configured": False, "reason": why}
 
 
 def _db():
