@@ -1,0 +1,78 @@
+// What the main app's pages ask the phone for (inside the Flutter app): open links in other apps, open / share the
+// PDFs they make, the microphone, speech recognition and the voice. Used by every WebView in the app.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import 'voice.dart';
+
+class WebBridge {
+  WebBridge._();
+
+  static Future<File> _temp(String name, String b64) async {
+    final dir = await getTemporaryDirectory();
+    final safe = name.replaceAll(RegExp(r'[^\w.\- ]'), '_');
+    final f = File('${dir.path}/${safe.isEmpty ? 'neutrix-file' : safe}');
+    await f.writeAsBytes(base64Decode(b64));
+    return f;
+  }
+
+  /// Returns the answer, or throws (the page gets an error).
+  static Future<Object?> call(String call, Map<String, dynamic> a) async {
+    switch (call) {
+      case 'open':
+        await launchUrl(Uri.parse('${a['url']}'), mode: LaunchMode.externalApplication);
+        return true;
+      case 'openFile':
+        {
+          final f = await _temp('${a['name'] ?? 'neutrix-file'}', '${a['b64'] ?? ''}');
+          final r = await OpenFilex.open(f.path);
+          if (r.type != ResultType.done) await Share.shareXFiles([XFile(f.path)]);
+          return true;
+        }
+      case 'shareFile':
+        {
+          final f = await _temp('${a['name'] ?? 'neutrix-file'}', '${a['b64'] ?? ''}');
+          await Share.shareXFiles([XFile(f.path)], text: '${a['text'] ?? ''}');
+          return true;
+        }
+      case 'micPermission':
+        return (await Permission.microphone.request()).isGranted;
+      case 'listen':
+        {
+          final done = Completer<String>();
+          var last = '';
+          final ok = await Voice.listen(
+            locale: '${a['language'] ?? 'en-IN'}'.replaceAll('-', '_'),
+            onText: (w, fin) {
+              last = w;
+              if (fin && !done.isCompleted) done.complete(w);
+            },
+          );
+          if (!ok) throw Exception('no speech recognition');
+          return await done.future.timeout(const Duration(seconds: 35), onTimeout: () => last);
+        }
+      case 'stopListen':
+        await Voice.stopListening();
+        return true;
+      case 'speak':
+        await Voice.sayAndWait('${a['text'] ?? ''}', lang: '${a['lang'] ?? 'en-IN'}');
+        return true;
+      case 'stopSpeak':
+        await Voice.stop();
+        return true;
+      case 'notify':
+      case 'reminders':
+        return true; // the app makes its own reminders and alerts
+      case 'version':
+        return 'Flutter';
+    }
+    throw Exception('not in this app: $call');
+  }
+}

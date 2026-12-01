@@ -1,6 +1,7 @@
 // Profile: the same details as the website's profile page (neutrix_hospital_profile), used by the emergency card,
 // the doctor card and family sharing. Fields the app doesn't edit (photo, medicines list) are kept as they are.
 import 'dart:convert';
+import 'web_feature.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,7 +14,7 @@ import 'more_features.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
-void openProfile(BuildContext context) => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()));
+void openProfile(BuildContext context) => openPage(context, 'profile.html', Data.L('My profile', 'എന്റെ പ്രൊഫൈൽ'));
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});

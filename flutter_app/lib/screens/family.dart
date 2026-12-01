@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'web_feature.dart';
 
 import '../core/cloud.dart';
 import '../core/data.dart';
@@ -15,7 +16,7 @@ import '../ui/ml.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
-void openFamily(BuildContext context) => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyScreen()));
+void openFamily(BuildContext context) => openPage(context, 'family.html', Data.L('Family sharing', 'കുടുംബ പങ്കിടൽ'));
 
 class FamilyScreen extends StatefulWidget {
   const FamilyScreen({super.key});

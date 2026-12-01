@@ -3,6 +3,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
+import 'web_feature.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -119,7 +120,7 @@ class _ExplainChartState extends State<ExplainChart> {
 // =====================================================================================================
 // #16 My Recovery Path: the report's own advice as ordered steps + "if this happens" branches
 // =====================================================================================================
-void openCareFlow(BuildContext c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const CareFlowScreen()));
+void openCareFlow(BuildContext c) => openPage(c, 'careflow.html', Data.L('My Recovery Path', 'രോഗമുക്തി വഴി'));
 
 class CareFlowScreen extends StatefulWidget {
   const CareFlowScreen({super.key});

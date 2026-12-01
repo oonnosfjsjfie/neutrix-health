@@ -2,6 +2,7 @@
 // remade when new reports come in, and translated when you switch language.
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
+import 'web_feature.dart';
 
 import '../core/data.dart';
 import '../core/reports.dart';
@@ -14,11 +15,14 @@ import 'reports.dart';
 enum DocKind { summary, plan, checkups }
 
 void openDoc(BuildContext context, DocKind k) {
+  // the main app's own pages
   if (k == DocKind.summary) {
-    openReports(context);
-    return;
+    openPage(context, 'summary.html', Data.L('AI Summary', 'AI സംഗ്രഹം'));
+  } else if (k == DocKind.plan) {
+    openPage(context, 'medplan.html', Data.L('Medicine plan', 'മരുന്ന് പ്ലാൻ'));
+  } else {
+    openPage(context, 'checkups.html', Data.L('Check-ups', 'ചെക്കപ്പുകൾ'));
   }
-  Navigator.push(context, MaterialPageRoute(builder: (_) => DocView(kind: k)));
 }
 
 class DocView extends StatefulWidget {

@@ -1,6 +1,7 @@
 // Progress charts: blood pressure, sugar, weight and temperature from the tracker, and doses taken per day.
 // Drawn on the phone from the saved data (works offline). The Doctor Card PDF is made from the same data.
 import 'dart:math' as math;
+import 'web_feature.dart';
 
 import 'package:flutter/material.dart';
 
@@ -15,7 +16,7 @@ import 'more_features.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
-void openCharts(BuildContext context) => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChartsScreen()));
+void openCharts(BuildContext context) => openPage(context, 'progress.html', Data.L('Progress report', 'പുരോഗതി റിപ്പോർട്ട്'));
 
 class ChartsScreen extends StatefulWidget {
   const ChartsScreen({super.key});
@@ -90,14 +91,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
   }
 }
 
-Future<void> shareDoctorCard(BuildContext context) async {
-  try {
-    final f = await Pdfs.doctorCard();
-    await Pdfs.share(f, text: 'Doctor Card from Neutrix Health');
-  } catch (_) {
-    if (context.mounted) toast(context, T('Could not make the PDF.'));
-  }
-}
+Future<void> shareDoctorCard(BuildContext context) async => openPage(context, 'doctor-card.html', Data.L('Doctor card', 'ഡോക്ടർ കാർഡ്'));
 
 class _Adherence extends StatelessWidget {
   final ({List<({String day, int due, int taken})> days, int due, int taken, int? pct}) a;

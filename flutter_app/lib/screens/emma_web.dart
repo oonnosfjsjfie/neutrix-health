@@ -13,10 +13,13 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../core/cloud.dart';
 import '../core/emma_actions.dart';
+import '../core/emma_screen.dart';
+import '../core/web_bridge.dart';
 import '../core/kv.dart';
 import '../core/local_web.dart';
 import '../core/voice.dart';
 import 'shell.dart';
+import 'web_feature.dart';
 
 /// How many screens are open on top of each other (1 = the app frame with its tabs).
 class NavDepth extends NavigatorObserver {
@@ -44,14 +47,17 @@ class EmmaLayer extends StatelessWidget {
         // just above the tabs on the main screens; at the bottom on other screens
         final tabs = NavDepth.i.depth.value <= 1 && Shell.host != null;
         final bottom = exp ? kb : (kb > 0 ? kb : (tabs ? 96 + 12 : 8) + mq.padding.bottom);
-        return Positioned(
+        return Stack(children: [
+          const EmmaPointer(),
+          Positioned(
           left: 0,
           right: 0,
           top: exp ? mq.padding.top : null,
           bottom: open ? bottom : 0,
           height: exp ? null : (open ? EmmaWeb.height.value.clamp(60.0, mq.size.height * .6) : 1),
           child: IgnorePointer(ignoring: !open, child: Opacity(opacity: open ? 1 : 0.01, child: const EmmaWeb())),
-        );
+        ),
+        ]);
       },
     );
   }
@@ -81,7 +87,6 @@ class _EmmaWebState extends State<EmmaWeb> {
   bool seeded = false, ready = false;
   String origin = kServer;
   StreamSubscription<(String, bool)>? _sub;
-  Timer? _pageTimer;
 
   bool get _dark {
     final t = KV.i.get('neutrixTheme') ?? 'system';
@@ -110,7 +115,6 @@ class _EmmaWebState extends State<EmmaWeb> {
         _js('window.NxFlutterSet&&NxFlutterSet(${jsonEncode(k)},${jsonEncode(KV.i.get(k))})');
       }
       if (k == 'neutrixTheme') _js('window.NxEmmaTheme&&NxEmmaTheme(${jsonEncode(_dark ? 'dark' : 'light')})');
-      _pageSoon();
     });
     _begin();
   }
@@ -119,7 +123,6 @@ class _EmmaWebState extends State<EmmaWeb> {
   void dispose() {
     if (EmmaWeb._s == this) EmmaWeb._s = null;
     _sub?.cancel();
-    _pageTimer?.cancel();
     super.dispose();
   }
 
@@ -150,7 +153,6 @@ class _EmmaWebState extends State<EmmaWeb> {
       return;
     }
     ready = true;
-    await _pushPage();
   }
 
   Future<NavigationDecision> _navigate(NavigationRequest r) async {
@@ -161,17 +163,54 @@ class _EmmaWebState extends State<EmmaWeb> {
     return NavigationDecision.prevent;
   }
 
-  void _pageSoon() {
-    _pageTimer?.cancel();
-    _pageTimer = Timer(const Duration(milliseconds: 300), _pushPage);
+  /// What Emma sees now: the main-app page on screen (its own list, like the main app), or this native screen.
+  Future<Map<String, dynamic>> _page() async {
+    final web = WebFeature.current;
+    Map<String, dynamic>? p;
+    if (web != null) p = await web.snapshot();
+    p ??= await EmmaScreen.snapshot(NavDepth.i.depth.value <= 1 ? Shell.screenName() : 'app-screen');
+    p['text'] = '${p['text'] ?? ''}\n\n[About the person, from the app]\n${EmmaApp.contextText()}';
+    return p;
   }
 
-  /// What Emma sees: the app's screens, today's doses, the tracker form and settings.
-  Future<void> _pushPage() async {
-    if (!ready) return;
-    final p = EmmaApp.page(EmmaApp.contextText());
-    p['url'] = Shell.screenName();
-    await _js('window.NxEmmaSetPage&&NxEmmaSetPage(${jsonEncode(p)})');
+  void _go(String page) {
+    page = page.split('/').last.split('?').first;
+    final host = Shell.host;
+    if (host == null) return;
+    if (page == '__back') {
+      Navigator.of(host).maybePop();
+      return;
+    }
+    final s = EmmaApp.screens[page] ?? EmmaApp.screens[page.split('#').first];
+    if (s == null) return;
+    Navigator.of(host).popUntil((r) => r.isFirst);
+    s.$2(host);
+  }
+
+  /// Her steps: on the page or screen on show; "go" / "back" open screens here.
+  Future<String> _run(List actions) async {
+    final out = <String>[];
+    var batch = [];
+    Future<void> flush() async {
+      if (batch.isEmpty) return;
+      final web = WebFeature.current;
+      out.add(web != null ? await web.run(batch) : await EmmaScreen.run(batch));
+      batch = [];
+    }
+
+    for (final a in actions) {
+      if (a is Map && (a['do'] == 'go' || a['do'] == 'back')) {
+        await flush();
+        final page = a['do'] == 'back' ? '__back' : '${a['page'] ?? ''}';
+        _go(page);
+        out.add(a['do'] == 'back' ? 'went back' : 'opened ${EmmaApp.screens[page.split('/').last.split('?').first]?.$1 ?? page}');
+        await Future.delayed(const Duration(milliseconds: 1400)); // the screen opens
+      } else {
+        batch.add(a);
+      }
+    }
+    await flush();
+    return out.where((x) => x.isNotEmpty).join('; ');
   }
 
   void _message(String raw) {
@@ -185,6 +224,7 @@ class _EmmaWebState extends State<EmmaWeb> {
       EmmaWeb.open.value = m['open'] == true;
       EmmaWeb.expanded.value = m['expanded'] == true;
       EmmaWeb.height.value = ((m['h'] as num?) ?? 0).toDouble();
+      EmmaScreen.on(EmmaWeb.open.value);
       if (EmmaWeb.open.value) Permission.microphone.request();
     } else if (m['say'] != null) {
       Voice.say('${m['say']}', lang: '${m['lang'] ?? 'en-IN'}');
@@ -197,78 +237,24 @@ class _EmmaWebState extends State<EmmaWeb> {
 
   Future<void> _reply(dynamic id, bool ok, Object? value) => _js('window.NxFlutterReply&&NxFlutterReply(${jsonEncode(id)},$ok,${jsonEncode(value)})');
 
-  void _openPending() {
-    final open = EmmaApp.pendingOpen;
-    EmmaApp.pendingOpen = null;
-    final host = Shell.host;
-    if (open == null || host == null) return;
-    Navigator.of(host).popUntil((r) => r.isFirst);
-    open(host);
-  }
-
   Future<void> _call(String call, dynamic id, Map<String, dynamic> a) async {
     try {
       Object? out;
       switch (call) {
+        case 'emmaPage':
+          out = await _page();
         case 'emmaRun':
-          EmmaApp.page(EmmaApp.contextText()); // the numbers she used
-          out = EmmaApp.run((a['actions'] as List?) ?? const []);
-          _openPending();
-          await Future.delayed(const Duration(milliseconds: 350));
-          await _pushPage();
+          out = await _run((a['actions'] as List?) ?? const []);
         case 'emmaGo':
-          {
-            final page = '${a['page'] ?? ''}'.split('/').last.split('?').first.split('#').first;
-            final host = Shell.host;
-            if (page == '__back') {
-              if (host != null) Navigator.of(host).maybePop();
-            } else {
-              final s = EmmaApp.screens[page];
-              if (s != null && host != null) {
-                Navigator.of(host).popUntil((r) => r.isFirst);
-                s.$2(host);
-              }
-            }
-            out = true;
-            Future.delayed(const Duration(milliseconds: 400), _pushPage);
-          }
+          _go('${a['page'] ?? ''}');
+          out = true;
         case 'emmaSetting':
           if (a['theme'] != null) KV.i.set('neutrixTheme', a['theme'] == 'light' ? 'light' : 'dark');
           if (a['language'] != null) KV.i.set('neutrixLang', a['language'] == 'Malayalam' ? 'Malayalam' : 'English');
           if (a['readable'] != null) KV.i.set('nxReadable', a['readable'] == true ? '1' : '0');
           out = true;
-        case 'open':
-          await launchUrl(Uri.parse('${a['url']}'), mode: LaunchMode.externalApplication);
-          out = true;
-        case 'micPermission':
-          out = (await Permission.microphone.request()).isGranted;
-        case 'listen':
-          {
-            final done = Completer<String>();
-            var last = '';
-            final ok = await Voice.listen(
-              locale: '${a['language'] ?? 'en-IN'}'.replaceAll('-', '_'),
-              onText: (w, fin) {
-                last = w;
-                if (fin && !done.isCompleted) done.complete(w);
-              },
-            );
-            if (!ok) throw Exception('no speech recognition');
-            out = await done.future.timeout(const Duration(seconds: 35), onTimeout: () => last);
-          }
-        case 'stopListen':
-          await Voice.stopListening();
-          out = true;
-        case 'speak':
-          await Voice.sayAndWait('${a['text'] ?? ''}', lang: '${a['lang'] ?? 'en-IN'}');
-          out = true;
-        case 'stopSpeak':
-          await Voice.stop();
-          out = true;
-        case 'version':
-          out = 'Flutter';
         default:
-          throw Exception('not in this app: $call');
+          out = await WebBridge.call(call, a);
       }
       await _reply(id, true, out);
     } catch (e) {

@@ -1,6 +1,7 @@
 // Reports: upload (camera / photos / PDF), the AI summary, add more files, add a later report and compare,
 // and the pictures found inside the reports.
 import 'dart:convert';
+import 'web_feature.dart';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -16,7 +17,7 @@ import '../ui/ml.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
-void openReports(BuildContext context) => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportsScreen()));
+void openReports(BuildContext context) => openPage(context, 'report.html', Data.L('Reports', 'റിപ്പോർട്ടുകൾ'));
 
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({super.key});

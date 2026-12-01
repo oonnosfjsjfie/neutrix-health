@@ -3,6 +3,8 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
+import 'web_feature.dart';
+import '../core/data.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -20,7 +22,7 @@ import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'profile.dart';
 
-void openEmergencyCard(BuildContext context) => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyCardScreen()));
+void openEmergencyCard(BuildContext context) => openPage(context, 'emergency-card.html', Data.L('Emergency card', 'എമർജൻസി കാർഡ്'));
 
 class EmergencyCardScreen extends StatefulWidget {
   const EmergencyCardScreen({super.key});

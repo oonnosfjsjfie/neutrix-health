@@ -4,6 +4,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'web_feature.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -152,7 +153,7 @@ class _Q {
   _Q(this.q, this.opts, this.simple, this.good);
 }
 
-void openTeachBack(BuildContext c) => _push(c, const TeachBackScreen());
+void openTeachBack(BuildContext c) => openPage(c, 'report.html#teachBack', Data.L('Check you understood', 'മനസ്സിലായോ എന്ന് നോക്കാം'));
 
 class TeachBackScreen extends StatefulWidget {
   const TeachBackScreen({super.key});
@@ -341,7 +342,7 @@ class _TeachBackScreenState extends State<TeachBackScreen> {
 // =====================================================================================================
 // My Improvements: test results across reports (from the AI, copied never calculated) + report history
 // =====================================================================================================
-void openImprovements(BuildContext c) => _push(c, const ImprovementsScreen());
+void openImprovements(BuildContext c) => openPage(c, 'improvements.html', Data.L('My Improvements', 'എന്റെ മെച്ചപ്പെടലുകൾ'));
 
 class ImprovementsScreen extends StatefulWidget {
   const ImprovementsScreen({super.key});
@@ -686,7 +687,7 @@ Future<void> shareCalendar(BuildContext context) async {
 // =====================================================================================================
 // Privacy & data
 // =====================================================================================================
-void openPrivacy(BuildContext c) => _push(c, const PrivacyScreen());
+void openPrivacy(BuildContext c) => openPage(c, 'privacy.html', Data.L('Privacy & data', 'സ്വകാര്യതയും ഡാറ്റയും'));
 
 class PrivacyScreen extends StatefulWidget {
   const PrivacyScreen({super.key});

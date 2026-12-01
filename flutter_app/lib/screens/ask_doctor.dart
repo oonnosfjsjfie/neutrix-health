@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
+import 'web_feature.dart';
 
 import '../core/api.dart';
 import '../core/care.dart';
@@ -14,7 +15,7 @@ import '../ui/ml.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
-void openAskDoctor(BuildContext context) => Navigator.push(context, MaterialPageRoute(builder: (_) => const AskDoctorScreen()));
+void openAskDoctor(BuildContext context) => openPage(context, 'briefing.html', T('Ask Doctor'));
 
 class AskDoctorScreen extends StatefulWidget {
   const AskDoctorScreen({super.key});

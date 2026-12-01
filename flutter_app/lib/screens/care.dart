@@ -2,6 +2,7 @@
 // Same rules and words as the website's My Care page (lib/core/care.dart, lib/core/env.dart).
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'web_feature.dart';
 
 import '../core/care.dart';
 import '../core/data.dart';
@@ -11,7 +12,7 @@ import '../ui/chrome.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
-void openCare(BuildContext context) => Navigator.push(context, MaterialPageRoute(builder: (_) => const CareScreen()));
+void openCare(BuildContext context) => openPage(context, 'care.html', Data.L('My Care', 'എന്റെ പരിചരണം'));
 
 class CareScreen extends StatefulWidget {
   const CareScreen({super.key});

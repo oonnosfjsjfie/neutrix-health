@@ -38,7 +38,10 @@ Future<void> main() async {
   await safe('pages', WebPages.init);
   runApp(const NeutrixApp());
   safe('cloud', () => Cloud.i.start());
-  Remind.onOpen = (where) => Shell.open.value = where;
+  Remind.onOpen = (where) {
+    IssuesScreen.picked.value = true; // a reminder opens its screen straight away
+    Shell.open.value = where;
+  };
   safe('reminders', Remind.init);
   safe('family', () => Family.watchChanges());
   safe('widget', () => DoseWidget.start());
@@ -84,12 +87,13 @@ class Root extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([Cloud.i, KV.i]),
+      listenable: Listenable.merge([Cloud.i, KV.i, IssuesScreen.picked]),
       builder: (context, _) {
         final c = Cloud.i;
         if (!c.ready && c.error == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
         if (c.user == null) return const SignInScreen();
-        if (Data.active() == null) return const IssuesScreen(root: true);
+        // Like the main app: every time the app is opened, My issues comes first
+        if (Data.active() == null || !IssuesScreen.picked.value) return const IssuesScreen(root: true);
         return Shell(key: ValueKey(Data.malayalam));
       },
     );

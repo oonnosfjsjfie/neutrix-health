@@ -18,6 +18,9 @@ class IssuesScreen extends StatelessWidget {
   final bool root;
   const IssuesScreen({super.key, this.root = false});
 
+  /// An issue was opened since the app started (until then the app shows My issues first).
+  static final picked = ValueNotifier<bool>(false);
+
   static const _grad = LinearGradient(colors: [Color(0xFFFF007A), Color(0xFFA855F7), Color(0xFF3B82F6), Color(0xFF00F2FE)]);
 
   @override
@@ -112,6 +115,7 @@ class IssuesScreen extends StatelessWidget {
     final purple = const Color(0xFFA855F7);
     void open() {
       Data.setActive(issue.id);
+      IssuesScreen.picked.value = true;
       if (!root) Navigator.of(context).popUntil((r) => r.isFirst);
     }
 
@@ -226,6 +230,7 @@ class IssuesScreen extends StatelessWidget {
                   if (issue == null) {
                     final i = Data.addIssue(title: title.text.trim(), category: cat, icon: c[1], hospital: hospital.text.trim(), notes: notes.text.trim(), startDate: Data.dayKey(DateTime.now()));
                     Data.setActive(i.id);
+                    IssuesScreen.picked.value = true;
                     Navigator.pop(ctx);
                     if (!root) Navigator.of(context).popUntil((r) => r.isFirst);
                   } else {
