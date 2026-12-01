@@ -176,7 +176,7 @@ function renderPeople() {
             <span class="pb-ic">${esc(p.icon || '🧑')}</span><span><b>${esc(p.name)}</b>${p.me ? '' : `<small>${esc(relName(p.relation))} · ${NxPeople.issuesOf(p.id).length}</small>`}${p.me ? `<small>${esc(ml() ? 'നിങ്ങൾ' : 'You')} · ${NxPeople.issuesOf('me').length}</small>` : ''}</span>
         </button>`).join('')}
         <button type="button" class="pb-chip pb-add" id="pbAdd">＋ ${esc(ml() ? 'കുടുംബാംഗം' : 'Add family member')}</button></div>
-        ${active !== 'me' ? `<div class="pb-tools"><button type="button" class="link-btn" id="pbEdit">${esc(ml() ? 'പേര് മാറ്റുക / നീക്കം ചെയ്യുക' : 'Rename or remove')}</button> · <a href="profile.html">${esc(ml() ? 'ഇവരുടെ പ്രൊഫൈൽ' : 'Their profile, allergies, emergency contact')}</a></div>` : ''}`;
+        ${active !== 'me' ? `<div class="pb-tools"><button type="button" class="link-btn" id="pbEdit">${esc(ml() ? 'പേര് മാറ്റുക / നീക്കം ചെയ്യുക' : 'Rename or remove')}</button> · <a href="profile.html">${esc(ml() ? 'ഇവരുടെ പ്രൊഫൈൽ' : 'Their profile, allergies, emergency contact')}</a>${(NxPeople.current() || {}).link === 'receive' ? ` · <a href="caregiver.html">${esc(ml() ? 'അവരുടെ ഡോസുകൾ (തത്സമയം)' : 'Their doses and alerts (live)')}</a>` : ''}</div>` : ''}`;
     bar.querySelectorAll('[data-person]').forEach(b => b.addEventListener('click', () => {
         NxPeople.setActive(b.dataset.person);
         applyPageTexts();
@@ -189,45 +189,126 @@ function renderPeople() {
 
 function personModal(p = null) {
     document.getElementById('nxPersonModal')?.remove();
+    const F = window.NxFamily;
+    const L = (en, m) => (ml() ? m : en);
+    let mode = (p && p.link) || 'share';
+    const myShare = () => { try { return window.storeGet && storeGet('neutrixShare'); } catch (e) { return null; } };
     const wrap = document.createElement('div');
     wrap.id = 'nxPersonModal';
     wrap.className = 'modal-backdrop';
     wrap.innerHTML = `<form class="modal-card" novalidate>
-        <h2>${esc(p ? (ml() ? 'കുടുംബാംഗം' : 'Family member') : (ml() ? 'കുടുംബാംഗത്തെ ചേർക്കുക' : 'Add a family member'))}</h2>
-        <p class="hint">${esc(ml() ? 'ഓരോരുത്തർക്കും സ്വന്തം പ്രൊഫൈലും മെഡിക്കൽ പ്രശ്നങ്ങളും റിപ്പോർട്ടുകളും മരുന്നുകളും.' : 'Each person gets their own profile, medical issues, reports and medicines. You manage them all from this one login.')}</p>
-        <label class="field-label" for="pmName">${esc(ml() ? 'പേര്' : 'Name')}</label>
+        <h2>${esc(p ? L('Family member', 'കുടുംബാംഗം') : L('Add a family member', 'കുടുംബാംഗത്തെ ചേർക്കുക'))}</h2>
+        <p class="hint">${esc(L('Each person gets their own profile, medical issues, reports and medicines. You manage them all from this one login.', 'ഓരോരുത്തർക്കും സ്വന്തം പ്രൊഫൈലും മെഡിക്കൽ പ്രശ്നങ്ങളും റിപ്പോർട്ടുകളും മരുന്നുകളും.'))}</p>
+        <label class="field-label" for="pmName">${esc(L('Name', 'പേര്'))}</label>
         <input id="pmName" class="modern-input" maxlength="40" required value="${esc(p ? p.name : '')}">
-        <label class="field-label" for="pmRel" style="margin-top:12px">${esc(ml() ? 'ബന്ധം' : 'Relation')}</label>
+        <label class="field-label" for="pmRel" style="margin-top:12px">${esc(L('Relation', 'ബന്ധം'))}</label>
         <select id="pmRel" class="modern-select">${REL.map(r => `<option value="${r[0]}"${p && p.relation === r[0] ? ' selected' : ''}>${r[2]} ${esc(ml() ? r[1] : r[0])}</option>`).join('')}</select>
+        <div class="field-label" style="margin-top:14px">${esc(L('Share or receive', 'പങ്കിടുക / സ്വീകരിക്കുക'))}</div>
+        <div class="pm-seg" role="radiogroup">
+            <button type="button" data-mode="share" role="radio"><b>📤 ${esc(L('Share', 'പങ്കിടുക'))}</b><small>${esc(L('They see my doses and alerts', 'അവർക്ക് എന്റെ ഡോസുകളും അലേർട്ടുകളും കാണാം'))}</small></button>
+            <button type="button" data-mode="receive" role="radio"><b>📥 ${esc(L('Receive', 'സ്വീകരിക്കുക'))}</b><small>${esc(L('I see their doses and alerts', 'എനിക്ക് അവരുടേത് കാണാം'))}</small></button>
+        </div>
+        <label class="field-label" for="pmCode" style="margin-top:14px">${esc(L('Code', 'കോഡ്'))}</label>
+        <div class="pm-code"><input id="pmCode" class="modern-input" maxlength="11" autocomplete="off" spellcheck="false"><button type="button" class="btn-secondary" id="pmCopy">${esc(L('Copy', 'കോപ്പി'))}</button></div>
+        <p class="hint" id="pmCodeHint" style="margin-top:6px"></p>
         <div class="form-error hidden" id="pmErr"></div>
         <div class="modal-actions" style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
-            ${p ? `<button type="button" class="btn-secondary" id="pmRemove">${esc(ml() ? 'നീക്കം ചെയ്യുക' : 'Remove')}</button>` : ''}
-            <button type="button" class="btn-secondary" id="pmCancel">${esc(ml() ? 'റദ്ദാക്കുക' : 'Cancel')}</button>
-            <button type="submit" class="btn-success">${esc(p ? (ml() ? 'സേവ്' : 'Save') : (ml() ? 'ചേർക്കുക' : 'Add'))}</button>
+            ${p ? `<button type="button" class="btn-secondary" id="pmRemove">${esc(L('Remove', 'നീക്കം ചെയ്യുക'))}</button>` : ''}
+            <button type="button" class="btn-secondary" id="pmCancel">${esc(L('Cancel', 'റദ്ദാക്കുക'))}</button>
+            <button type="submit" class="btn-success" id="pmSave">${esc(p ? L('Save', 'സേവ്') : L('Add', 'ചേർക്കുക'))}</button>
         </div></form>`;
+    if (!document.getElementById('pmStyle')) {
+        const st = document.createElement('style');
+        st.id = 'pmStyle';
+        st.textContent = `.pm-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+            .pm-seg button{display:flex;flex-direction:column;gap:3px;text-align:left;padding:11px 13px;border-radius:14px;border:1.5px solid var(--border-color);background:transparent;color:var(--text-primary);cursor:pointer;font:inherit}
+            .pm-seg button b{font-size:14.5px}.pm-seg button small{font-size:12px;color:var(--text-muted);line-height:1.3}
+            .pm-seg button.on{border-color:var(--mx-mint,#10b981);background:color-mix(in srgb,var(--mx-mint,#10b981) 12%,transparent)}
+            .pm-code{display:flex;gap:8px;align-items:center}.pm-code input{flex:1;font:700 17px/1 ui-monospace,Menlo,monospace!important;letter-spacing:.12em;text-transform:uppercase}
+            .pm-code input[readonly]{opacity:.9}.pm-code input::placeholder{font:500 14px Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none}.pm-code .btn-secondary{white-space:nowrap}`;
+        document.head.appendChild(st);
+    }
     document.body.appendChild(wrap);
+    const $ = s => wrap.querySelector(s);
+    const err = msg => { const e = $('#pmErr'); e.textContent = msg || ''; e.classList.toggle('hidden', !msg); };
     const close = () => wrap.remove();
-    wrap.addEventListener('click', e => { if (e.target === wrap) close(); });
-    wrap.querySelector('#pmCancel').addEventListener('click', close);
-    wrap.querySelector('#pmName').focus();
-    const rm = wrap.querySelector('#pmRemove');
-    if (rm) rm.addEventListener('click', () => {
-        if (!NxPeople.remove(p.id)) {
-            const err = wrap.querySelector('#pmErr');
-            err.textContent = ml() ? 'ആദ്യം ഇവരുടെ മെഡിക്കൽ പ്രശ്നങ്ങൾ ഇല്ലാതാക്കുക.' : 'Delete their medical issues first.';
-            err.classList.remove('hidden');
-            return;
+    function paintMode() {
+        wrap.querySelectorAll('.pm-seg button').forEach(b => { b.classList.toggle('on', b.dataset.mode === mode); b.setAttribute('aria-checked', String(b.dataset.mode === mode)); });
+        const code = $('#pmCode'), hint = $('#pmCodeHint'), copy = $('#pmCopy');
+        err('');
+        if (mode === 'share') {
+            const sh = myShare();
+            code.readOnly = true;
+            code.value = sh && sh.code ? F.fmtCode(sh.code) : '';
+            code.placeholder = L('Made when you press Add', 'ചേർക്കുമ്പോൾ ഉണ്ടാകും');
+            copy.hidden = !code.value;
+            hint.textContent = L('Give this code to them. In their Neutrix app they choose Receive and type it. They only see today\'s doses, the last 7 days, refills and alerts, never your reports.',
+                'ഈ കോഡ് അവർക്ക് നൽകുക. അവർ Neutrix-ൽ "സ്വീകരിക്കുക" തിരഞ്ഞെടുത്ത് ടൈപ്പ് ചെയ്യണം. റിപ്പോർട്ടുകൾ കാണില്ല.');
+        } else {
+            code.readOnly = false;
+            code.value = p && p.link === 'receive' && p.code ? F.fmtCode(p.code) : '';
+            code.placeholder = 'XXXXX-XXXXX';
+            copy.hidden = true;
+            hint.textContent = L('Type the 10-character code from their Neutrix app (Share). You will see their doses and alerts live.', 'അവരുടെ Neutrix-ലെ 10 അക്ഷര കോഡ് ടൈപ്പ് ചെയ്യുക.');
         }
+    }
+    wrap.querySelectorAll('.pm-seg button').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; paintMode(); }));
+    $('#pmCode').addEventListener('input', e => { if (!e.target.readOnly) e.target.value = F.fmtCode(F.cleanCode(e.target.value)); });
+    $('#pmCopy').addEventListener('click', () => { try { navigator.clipboard.writeText(F.cleanCode($('#pmCode').value)); $('#pmCopy').textContent = L('Copied ✓', 'കോപ്പി ചെയ്തു ✓'); } catch (e) {} });
+    wrap.addEventListener('click', e => { if (e.target === wrap) close(); });
+    $('#pmCancel').addEventListener('click', close);
+    $('#pmName').focus();
+    if (!F) { wrap.querySelector('.pm-seg').style.display = 'none'; $('.pm-code').style.display = 'none'; }
+    else paintMode();
+    const rm = $('#pmRemove');
+    if (rm) rm.addEventListener('click', () => {
+        if (!NxPeople.remove(p.id)) { err(L('Delete their medical issues first.', 'ആദ്യം ഇവരുടെ മെഡിക്കൽ പ്രശ്നങ്ങൾ ഇല്ലാതാക്കുക.')); return; }
+        if (p.link === 'receive' && p.code && F) F.setWatching(F.watching().filter(c => c !== p.code));
         close(); applyPageTexts(); renderIssues();
     });
-    wrap.querySelector('form').addEventListener('submit', e => {
+    $('form').addEventListener('submit', async e => {
         e.preventDefault();
-        const name = wrap.querySelector('#pmName').value.trim();
-        const rel = wrap.querySelector('#pmRel').value;
+        const name = $('#pmName').value.trim();
+        const rel = $('#pmRel').value;
         const icon = (REL.find(r => r[0] === rel) || REL[REL.length - 1])[2];
-        if (!name) { wrap.querySelector('#pmName').focus(); return; }
-        if (p) NxPeople.update(p.id, { name, relation: rel, icon });
-        else NxPeople.setActive(NxPeople.add({ name, relation: rel, icon }));
+        if (!name) { $('#pmName').focus(); return; }
+        const save = $('#pmSave');
+        let code = '';
+        if (F) {
+            save.disabled = true;
+            try {
+                if (mode === 'share') {
+                    const sh = myShare();
+                    code = sh && sh.code ? sh.code : await F.start();
+                } else {
+                    code = F.cleanCode($('#pmCode').value);
+                    if (code.length !== 10) throw new Error('code');
+                    const d = await F.read(code);
+                    if (!d) throw new Error('nocode');
+                    F.setWatching([code, ...F.watching().filter(c => c !== code)]);
+                }
+            } catch (x) {
+                save.disabled = false;
+                const m = String(x && x.message || x);
+                err(m === 'code' ? L('Type the full 10-character code.', '10 അക്ഷര കോഡ് മുഴുവൻ ടൈപ്പ് ചെയ്യുക.')
+                    : m === 'nocode' ? L('No one is sharing with this code. Check it with them.', 'ഈ കോഡിൽ ആരും പങ്കിടുന്നില്ല.')
+                    : /signed|configured/.test(m) ? L('Sign in (and be online) to share or receive.', 'പങ്കിടാൻ സൈൻ ഇൻ ചെയ്യുക (ഇന്റർനെറ്റ് വേണം).')
+                    : L('Could not connect. Check the internet and try again.', 'കണക്റ്റ് ചെയ്യാനായില്ല.'));
+                return;
+            }
+        }
+        const fields = { name, relation: rel, icon, link: mode, code };
+        if (p) NxPeople.update(p.id, fields);
+        else { const id = NxPeople.add(fields); NxPeople.update(id, { link: mode, code }); NxPeople.setActive(id); }
+        if (mode === 'share' && code) {
+            // show the code to give them
+            $('#pmCode').value = F.fmtCode(code); $('#pmCopy').hidden = false; save.hidden = true;
+            $('#pmCancel').textContent = L('Done', 'ശരി');
+            $('#pmCancel').addEventListener('click', () => { applyPageTexts(); renderIssues(); }, { once: true });
+            err('');
+            $('#pmCodeHint').textContent = L('Sharing is on. Give them this code: in their Neutrix app they choose Receive and type it.', 'പങ്കിടൽ ഓണാണ്. ഈ കോഡ് അവർക്ക് നൽകുക.');
+            return;
+        }
         close(); applyPageTexts(); renderIssues();
     });
 }

@@ -21,7 +21,7 @@
     <script src="issue-scope.js?v=20261201c"></script>
     <link rel="stylesheet" href="theme.css">
     <link rel="stylesheet" href="pages.css">
-    <link rel="stylesheet" href="skin.css?v=20261201b">
+    <link rel="stylesheet" href="skin.css?v=20261201c">
     <style>
         /* Hero header, like the website */
         .dash-hero { text-align: left; padding: 6px 0 26px; border-bottom: 1px solid var(--border-color); margin-bottom: 26px; }
@@ -184,7 +184,7 @@
     <script src="common.js?v=20261201d"></script>
     <script src="account-menu.js?v=20261030e"></script>    <script src="feedback.js?v=20261030c"></script>
     <script src="nx-care.js?v=20261127c"></script>
-    <script src="nx-env.js?v=20261128p"></script>
+    <script src="nx-env.js?v=20261201a"></script>
     <script src="family.js?v=20261128a"></script>
     <script>
         // Things that need attention: worrying readings, medicine safety, refills, warning signs
@@ -193,17 +193,21 @@
             if (!box || !window.NxCare || !loadReport()) return;
             function render() {
                 const C = NxCare, L = C.L, esc = C.esc, out = [];
+                // one look for every alert: a coloured icon, what it is, and one button on the right
+                const row = (level, icon, title, text, href, btn) => `<a class="db-row ${level}" href="${href}"><i class="db-ic">${icon}</i><span class="db-tx"><b>${esc(title)}</b>${text ? `<small>${esc(text)}</small>` : ''}</span><span class="db-go">${esc(btn)} ›</span></a>`;
                 const urgent = C.urgentReadings();
-                if (urgent.length) out.push(`<div class="nxc-banner red"><span>⚠️ ${esc(urgent[0])}</span>${C.callButtons()}</div>`);
+                if (urgent.length) out.push(`<div class="db-urgent"><div class="db-row red"><i class="db-ic">⚠️</i><span class="db-tx"><b>${esc(urgent[0].split('. ')[0])}</b><small>${esc(urgent[0].split('. ').slice(1).join('. '))}</small></span></div>${C.callButtons()}</div>`);
                 const sch = storeGet('neutrixSchedule');
                 const doses = sch ? dosesForDay(sch, dayKey(new Date())) : [];
                 const issues = doses.length ? C.safety(doses) : [];
-                if (issues.length) out.push(`<div class="nxc-banner ${issues.some(i => i.level === 'high') ? 'red' : 'amber'}"><span>💊 ${esc(L(`Medicine safety check: ${issues.length} thing${issues.length === 1 ? '' : 's'} to confirm with your doctor or pharmacist`, `മരുന്ന് സുരക്ഷ: ഉറപ്പിക്കേണ്ട ${issues.length} കാര്യം`))}</span><a class="btn-secondary" href="care.html">${esc(L('See details', 'വിശദാംശങ്ങൾ'))}</a></div>`);
+                const rows = [];
+                if (issues.length) rows.push(row(issues.some(i => i.level === 'high') ? 'red' : 'amber', '💊', L('Medicine safety check', 'മരുന്ന് സുരക്ഷ'), L(`${issues.length} thing${issues.length === 1 ? '' : 's'} to confirm with your doctor or pharmacist`, `ഉറപ്പിക്കേണ്ട ${issues.length} കാര്യം`), 'care.html', L('See details', 'വിശദാംശങ്ങൾ')));
                 const low = C.refills().filter(r => r.low);
-                if (low.length) out.push(`<div class="nxc-banner amber"><span>🔁 ${esc(L('Running low: ', 'തീരാറായി: ') + low.map(r => `${r.name} (${r.daysLeft}d)`).join(', '))}</span><a class="btn-secondary" href="care.html#careRefill">${esc(L('Refills', 'റീഫിൽ'))}</a></div>`);
+                if (low.length) rows.push(row('amber', '🔁', L('Running low', 'തീരാറായി'), low.map(r => `${r.name} (${r.daysLeft}d)`).join(', '), 'care.html#careRefill', L('Refills', 'റീഫിൽ')));
                 const tb = storeGet('neutrixTeachBack'), rec = loadReport();
-                if (rec && !(tb && tb.version === reportVersion(rec))) out.push(`<div class="nxc-banner"><span>🎓 ${esc(L('3 quick questions to check you understood your medicines and care.', 'മരുന്നുകളും പരിചരണവും മനസ്സിലായോ എന്ന് നോക്കാൻ 3 ചെറിയ ചോദ്യങ്ങൾ.'))}</span><a class="btn-secondary" href="report.html#teachBack">${esc(L('Start', 'തുടങ്ങുക'))}</a></div>`);
-                if (C.warnings().length) out.push(`<div class="nxc-banner"><span>🚨 ${esc(L('Know the warning signs for your condition, and when to call 108.', 'നിങ്ങളുടെ രോഗത്തിന്റെ അപകട ലക്ഷണങ്ങളും 108 വിളിക്കേണ്ട സമയവും അറിയുക.'))}</span><a class="btn-secondary" href="care.html">${esc(L('Warning signs', 'അപകട ലക്ഷണങ്ങൾ'))}</a></div>`);
+                if (rec && !(tb && tb.version === reportVersion(rec))) rows.push(row('mint', '🎓', L('Quick check', 'ചെറിയ പരിശോധന'), L('3 questions to check you understood your medicines and care.', 'മരുന്നുകളും പരിചരണവും മനസ്സിലായോ എന്ന് നോക്കാൻ 3 ചെറിയ ചോദ്യങ്ങൾ.'), 'report.html#teachBack', L('Start', 'തുടങ്ങുക')));
+                if (C.warnings().length) rows.push(row('blue', '🚨', L('Warning signs', 'അപകട ലക്ഷണങ്ങൾ'), L('Know the signs for your condition, and when to call 108.', 'നിങ്ങളുടെ രോഗത്തിന്റെ അപകട ലക്ഷണങ്ങളും 108 വിളിക്കേണ്ട സമയവും അറിയുക.'), 'care.html', L('Open', 'തുറക്കുക')));
+                if (rows.length) out.push(`<div class="db-head">${esc(L('Today', 'ഇന്ന്'))}</div><div class="db-grid">${rows.join('')}</div>`);
                 box.innerHTML = out.join('');
             }
             render();
