@@ -24,11 +24,22 @@ _last_nudge: dict = {}
 
 
 def configured() -> bool:
+    return status()["configured"]
+
+
+def status() -> dict:
+    """Whether phone push can send, and if not, why (never shows the key itself)."""
+    import os
+    raw = os.getenv("FIREBASE_SERVICE_ACCOUNT", "").strip()
+    if not raw:
+        return {"configured": False, "reason": "FIREBASE_SERVICE_ACCOUNT is empty or missing on the server."}
     try:
         admin_tools._init()
-        return True
-    except Exception:
-        return False
+        return {"configured": True}
+    except admin_tools.AdminNotConfigured as e:
+        return {"configured": False, "reason": str(e), "length": len(raw), "startsWithBrace": raw.startswith("{"), "endsWithBrace": raw.endswith("}")}
+    except Exception as e:
+        return {"configured": False, "reason": type(e).__name__ + ": " + str(e)[:200].replace(raw[:40], "…")}
 
 
 def _db():

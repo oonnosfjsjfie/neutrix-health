@@ -109,7 +109,7 @@ class PushRequest(BaseModel):
 
 @app.get("/api/push/status")
 def push_status():
-    return {"ok": True, "configured": push.configured()}
+    return {"ok": True, **push.status()}
 
 
 @app.post("/api/push/family")
