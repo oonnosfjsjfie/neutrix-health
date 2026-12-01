@@ -43,13 +43,25 @@ def status() -> dict:
         return {"configured": True}
     except Exception as e:
         # never echo the value (or any part of it) back
-        msg = str(e)
-        known = [("already exists", "app-already-started"), ("deserialize", "private key could not be decoded"),
-                 ("Invalid service account", "not a service account file"), ("Unable to read", "not JSON"),
-                 ("PEM", "private key format"), ("padding", "private key damaged"), ("ASN", "private key damaged")]
-        hint = next((label for k, label in known if k.lower() in msg.lower()), "other")
-        why = admin_tools.key_problem(raw) or ("The key could not be read (" + type(e).__name__ + ": " + hint + ").")
-        return {"configured": False, "reason": why}
+        # step by step, so the reason is clear (messages that could hold the key are not shown)
+        import json as _j
+        m0 = str(e)
+        steps = {"init": type(e).__name__ + ": " + ("(hidden)" if any(x in m0 for x in ("{", "KEY", "private", raw[:30])) else m0[:200])}
+        try:
+            v = _j.loads(raw); steps["parsed"] = type(v).__name__
+            v = admin_tools.fix_key(v); steps["after_fix"] = type(v).__name__
+            if isinstance(v, dict):
+                steps["keys"] = sorted(v.keys())
+                from firebase_admin import credentials
+                try:
+                    credentials.Certificate(v); steps["certificate"] = "ok"
+                except Exception as e2:
+                    m = str(e2)
+                    steps["certificate"] = type(e2).__name__ + ": " + ("(hidden)" if "PRIVATE KEY" in m or len(m) > 400 else m[:300])
+        except Exception as e3:
+            steps["error"] = type(e3).__name__
+        why = admin_tools.key_problem(raw) or ("The key could not be read (" + type(e).__name__ + ").")
+        return {"configured": False, "reason": why, "steps": steps}
 
 
 def _db():
