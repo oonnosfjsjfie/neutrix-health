@@ -164,6 +164,8 @@
         st.textContent = `.cg-more{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}
             .cg-more-btn{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:999px;border:1px solid var(--border-color);background:var(--card-bg);color:var(--text-primary);font:700 13.5px/1 inherit;cursor:pointer}
             .cg-more-btn:hover{border-color:var(--text-primary)}.cg-more-btn small{font-size:11px;padding:2px 7px;border-radius:10px;background:var(--pill-bg,rgba(127,127,127,.15));color:var(--text-muted)}
+            #cgModal{position:fixed;inset:0;z-index:6000;background:rgba(2,8,10,.6);display:grid;place-items:center;padding:12px}
+            #cgModal .cg-modal{background:var(--card-bg);color:var(--text-primary);border:1px solid var(--border-color);border-radius:20px;padding:20px 20px 16px;box-shadow:0 24px 60px rgba(0,0,0,.45);box-sizing:border-box}
             .cg-modal{max-width:760px;width:min(760px,calc(100vw - 24px));max-height:86vh;display:flex;flex-direction:column}
             .cg-modal-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:10px}.cg-modal-head h2{margin:0}
             .cg-modal-body{overflow-y:auto;padding-right:4px}
