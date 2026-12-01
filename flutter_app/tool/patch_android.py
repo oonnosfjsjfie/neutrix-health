@@ -48,8 +48,18 @@ widget = '''<receiver android:name=".NextDoseWidget" android:exported="true" and
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/next_dose_widget_info" />
         </receiver>
     </application>'''
-if 'CrashActivity' not in s:
-    s = s.replace('</application>', '<activity android:name=".CrashActivity" android:exported="false" android:theme="@android:style/Theme.Material.Light" />\n    </application>', 1)
+# LaunchActivity opens first (plain Android, no Flutter). If Neutrix closed by itself last time it shows the error with
+# Share report; otherwise it starts MainActivity straight away.
+if 'LaunchActivity' not in s:
+    s = re.sub(r'<intent-filter>\s*<action android:name="android.intent.action.MAIN"\s*/>\s*<category android:name="android.intent.category.LAUNCHER"\s*/>\s*</intent-filter>', '', s, count=1)
+    s = s.replace('</application>', '''<activity android:name=".LaunchActivity" android:exported="true" android:theme="@style/LaunchTheme" android:noHistory="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>''', 1)
+    print('patch_android: LaunchActivity is the launcher', 'category.LAUNCHER' in s)
 if 'NextDoseWidget' not in s:
     s = s.replace('</application>', widget, 1)
 man.write_text(s)
@@ -115,35 +125,90 @@ class MainActivity : FlutterFragmentActivity() {{
             previous?.uncaughtException(thread, error)
         }}
         super.onCreate(savedInstanceState)
-        // The app closed by itself last time: show what Android saved, before Flutter starts again
-        val saved = java.io.File(filesDir, "nx_crash.txt")
-        if (saved.exists() && !intent.getBooleanExtra("nx_skip_crash", false)) {{
-            startActivity(android.content.Intent(this, CrashActivity::class.java))
-            finish()
-        }}
     }}
 }}
 ''')
-(kt.parent / 'CrashActivity.kt').write_text(f'''package {pkg}
+(kt.parent / 'LaunchActivity.kt').write_text(f'''package {pkg}
 
 import android.app.Activity
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.content.Intent
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
-// Shown when Neutrix closed by itself last time: the error can be shared so it can be fixed (no health data in it)
-class CrashActivity : Activity() {{
+// Opens first, before Flutter. If Neutrix closed by itself last time, shows what Android recorded (Java error saved by
+// MainActivity, or Android's own exit record for native crashes) with "Share report". Otherwise opens MainActivity.
+class LaunchActivity : Activity() {{
     override fun onCreate(savedInstanceState: Bundle?) {{
         super.onCreate(savedInstanceState)
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler {{ thread, error ->
+            try {{ java.io.File(filesDir, "nx_crash.txt").writeText("Android " + Build.VERSION.RELEASE + " / " + Build.MODEL + "\\n" + android.util.Log.getStackTraceString(error).take(8000)) }} catch (_: Throwable) {{}}
+            previous?.uncaughtException(thread, error)
+        }}
+        val report = findReport()
+        if (report.isEmpty()) {{ openApp(); return }}
+        show(report)
+    }}
+
+    private fun findReport(): String {{
         val file = java.io.File(filesDir, "nx_crash.txt")
-        val report = try {{ file.readText() }} catch (_: Throwable) {{ "" }}
+        var out = try {{ if (file.exists()) file.readText() else "" }} catch (_: Throwable) {{ "" }}
+        if (Build.VERSION.SDK_INT >= 30) {{
+            try {{
+                val prefs = getSharedPreferences("nx_crash", MODE_PRIVATE)
+                val seen = prefs.getLong("seen", 0L)
+                val am = getSystemService(ActivityManager::class.java)
+                val e = am.getHistoricalProcessExitReasons(packageName, 0, 5).firstOrNull()
+                val bad = listOf(ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE, ApplicationExitInfo.REASON_INITIALIZATION_FAILURE, ApplicationExitInfo.REASON_ANR)
+                if (e != null && e.timestamp > seen && e.reason in bad) {{
+                    val kind = when (e.reason) {{ ApplicationExitInfo.REASON_CRASH -> "crash"; ApplicationExitInfo.REASON_CRASH_NATIVE -> "native crash"; ApplicationExitInfo.REASON_ANR -> "not responding"; else -> "start-up failure" }}
+                    val sb = StringBuilder("Android " + Build.VERSION.RELEASE + " / " + Build.MODEL + "\\nExit: " + kind + " (" + e.reason + ")\\n" + (e.description ?: "") + "\\n")
+                    try {{
+                        e.traceInputStream?.use {{ ins ->
+                            // native crash records are binary; keep the readable parts (abort message, function names)
+                            val bytes = ins.readBytes()
+                            val run = StringBuilder()
+                            for (b in bytes) {{
+                                val c = b.toInt() and 0xff
+                                if (c in 32..126) run.append(c.toChar()) else {{ if (run.length >= 6) sb.append(run).append('\\n'); run.setLength(0) }}
+                                if (sb.length > 9000) break
+                            }}
+                        }}
+                    }} catch (_: Throwable) {{}}
+                    if (out.isEmpty()) out = sb.toString().take(9000) else out += "\\n\\n" + sb.toString().take(4000)
+                }}
+            }} catch (_: Throwable) {{}}
+        }}
+        return out
+    }}
+
+    private fun markSeen() {{
+        try {{ java.io.File(filesDir, "nx_crash.txt").delete() }} catch (_: Throwable) {{}}
+        try {{ getSharedPreferences("nx_crash", MODE_PRIVATE).edit().putLong("seen", System.currentTimeMillis()).apply() }} catch (_: Throwable) {{}}
+    }}
+
+    private fun openApp() {{
+        val i = Intent(this, MainActivity::class.java)
+        i.action = intent?.action
+        i.data = intent?.data
+        intent?.extras?.let {{ i.putExtras(it) }}
+        startActivity(i)
+        finish()
+        overridePendingTransition(0, 0)
+    }}
+
+    private fun show(report: String) {{
         val pad = (16 * resources.displayMetrics.density).toInt()
-        val col = LinearLayout(this).apply {{ orientation = LinearLayout.VERTICAL; setPadding(pad, pad * 2, pad, pad) }}
-        col.addView(TextView(this).apply {{ text = "Neutrix closed last time"; textSize = 22f }})
-        col.addView(TextView(this).apply {{ text = "Please share this report so it can be fixed. It has no health data, only the app error."; textSize = 15f; setPadding(0, pad / 2, 0, pad) }})
+        val col = LinearLayout(this).apply {{ orientation = LinearLayout.VERTICAL; setPadding(pad, pad * 3, pad, pad); setBackgroundColor(Color.WHITE) }}
+        col.addView(TextView(this).apply {{ text = "Neutrix closed last time"; textSize = 22f; setTextColor(Color.BLACK) }})
+        col.addView(TextView(this).apply {{ text = "Please share this report so it can be fixed. It has no health data, only the app error."; textSize = 15f; setTextColor(Color.DKGRAY); setPadding(0, pad / 2, 0, pad) }})
         col.addView(Button(this).apply {{
             text = "Share report"
             setOnClickListener {{
@@ -151,19 +216,14 @@ class CrashActivity : Activity() {{
                 startActivity(Intent.createChooser(send, "Share report"))
             }}
         }})
-        col.addView(Button(this).apply {{
-            text = "Open Neutrix"
-            setOnClickListener {{
-                try {{ file.delete() }} catch (_: Throwable) {{}}
-                startActivity(Intent(this@CrashActivity, MainActivity::class.java).putExtra("nx_skip_crash", true))
-                finish()
-            }}
-        }})
-        col.addView(TextView(this).apply {{ text = report; textSize = 11f; setTextIsSelectable(true); setPadding(0, pad, 0, 0) }})
-        setContentView(ScrollView(this).apply {{ addView(col) }})
+        col.addView(Button(this).apply {{ text = "Open Neutrix"; setOnClickListener {{ markSeen(); openApp() }} }})
+        col.addView(TextView(this).apply {{ text = report; textSize = 11f; setTextColor(Color.BLACK); setTextIsSelectable(true); setPadding(0, pad, 0, 0) }})
+        setContentView(ScrollView(this).apply {{ setBackgroundColor(Color.WHITE); addView(col) }})
     }}
 }}
 ''')
+for old_kt in kt.parent.glob('CrashActivity.kt'):
+    old_kt.unlink()
 
 # Release builds shrink the code (R8). The notification plugin saves scheduled reminders with Gson, which needs
 # these rules, otherwise Android throws "Missing type parameter" and the app closes when reminders are scheduled.
