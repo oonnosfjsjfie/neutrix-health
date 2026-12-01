@@ -24,7 +24,7 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   late final Map<String, dynamic> p = Data.profile();
   late final Map<String, TextEditingController> c = {
-    for (final k in ['patientName', 'patientPhone', 'patientEmail', 'condition', 'allergies', 'caregiverName', 'caregiverPhone', 'caregiverEmail'])
+    for (final k in ['patientName', 'patientPhone', 'patientEmail', 'trustedName', 'trustedPhone', 'condition', 'allergies', 'caregiverName', 'caregiverPhone', 'caregiverEmail'])
       k: TextEditingController(text: _clean('${p[k] ?? ''}')),
   };
   late String dob = '${p['dob'] ?? ''}', gender = '${p['gender'] ?? ''}', blood = '${p['bloodGroup'] ?? ''}', language = '${p['language'] ?? ''}';
@@ -44,7 +44,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String? _check() {
     if (c['patientName']!.text.trim().isEmpty) return T('Please type your name.');
     final phone = RegExp(r'^[+0-9 ()-]{7,20}$');
-    for (final k in ['patientPhone', 'caregiverPhone']) {
+    for (final k in ['patientPhone', 'trustedPhone', 'caregiverPhone']) {
       final v = c[k]!.text.trim();
       if (v.isNotEmpty && !phone.hasMatch(v)) return T('The phone number doesn’t look right.');
     }
@@ -173,6 +173,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _choice('Blood group', blood, const ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'], (v) => blood = v),
           _field('patientPhone', T('Phone'), type: TextInputType.phone),
           _field('patientEmail', T('Email'), type: TextInputType.emailAddress),
+          _field('trustedName', T('Trusted person’s name (optional)'), hint: 'e.g. Anu (sister)'),
+          _field('trustedPhone', T('Trusted person’s phone (optional)'), type: TextInputType.phone),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Text(T('Someone you trust to be called in an emergency. Only shown on your emergency card and QR code if you type a number.'), style: TextStyle(color: m.muted, fontSize: 12.5)),
+          ),
           _choice('Language', language, const ['English', 'Malayalam'], (v) => language = v),
           SectionTitle('Health'),
           _field('condition', T('Main conditions'), lines: 2, hint: 'e.g. Diabetes, high BP'),

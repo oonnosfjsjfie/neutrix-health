@@ -95,7 +95,55 @@ vals.mkdir(parents=True, exist_ok=True)
 kt = next(root.glob('src/main/kotlin/**/MainActivity.kt'))
 pkg = re.search(r'^package\s+([\w.]+)', kt.read_text(), re.M).group(1)
 # FragmentActivity is needed for the fingerprint prompt (local_auth)
-kt.write_text(f'package {pkg}\n\nimport io.flutter.embedding.android.FlutterFragmentActivity\n\nclass MainActivity : FlutterFragmentActivity()\n')
+# If the app ever closes by itself, Android's error is saved to nx_crash.txt; the app shows it next time (lib/core/crash.dart)
+kt.write_text(f'''package {pkg}
+
+import android.os.Bundle
+import io.flutter.embedding.android.FlutterFragmentActivity
+
+class MainActivity : FlutterFragmentActivity() {{
+    override fun onCreate(savedInstanceState: Bundle?) {{
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler {{ thread, error ->
+            try {{
+                java.io.File(filesDir, "nx_crash.txt").writeText(
+                    "Android " + android.os.Build.VERSION.RELEASE + " / " + android.os.Build.MODEL + "\\n" +
+                    android.util.Log.getStackTraceString(error).take(8000))
+            }} catch (_: Throwable) {{}}
+            previous?.uncaughtException(thread, error)
+        }}
+        super.onCreate(savedInstanceState)
+    }}
+}}
+''')
+
+# Release builds shrink the code (R8). The notification plugin saves scheduled reminders with Gson, which needs
+# these rules, otherwise Android throws "Missing type parameter" and the app closes when reminders are scheduled.
+(root / 'proguard-rules.pro').write_text('''-keep class com.dexterous.** { *; }
+-keepattributes Signature
+-keepattributes *Annotation*
+-keepattributes InnerClasses,EnclosingMethod
+-dontwarn sun.misc.**
+-keep class com.google.gson.** { *; }
+-keep class * extends com.google.gson.TypeAdapter
+-keep class * implements com.google.gson.TypeAdapterFactory
+-keep class * implements com.google.gson.JsonSerializer
+-keep class * implements com.google.gson.JsonDeserializer
+-keep,allowobfuscation,allowshrinking class com.google.gson.reflect.TypeToken
+-keep,allowobfuscation,allowshrinking class * extends com.google.gson.reflect.TypeToken
+-keep class es.antonborri.home_widget.** { *; }
+-keep class io.flutter.plugins.localauth.** { *; }
+-keep class androidx.biometric.** { *; }
+''')
+
+# The fingerprint prompt (local_auth) needs an AppCompat theme, otherwise it can close the app when it opens
+for sty, parent in ((res / 'values/styles.xml', 'Theme.AppCompat.Light.NoActionBar'), (res / 'values-night/styles.xml', 'Theme.AppCompat.NoActionBar')):
+    if sty.exists():
+        t = sty.read_text()
+        t = re.sub(r'parent="@android:style/Theme\.(Light\.)?NoTitleBar"', f'parent="{parent}"', t)
+        t = re.sub(r'parent="@android:style/Theme\.Black\.NoTitleBar"', f'parent="{parent}"', t)
+        sty.write_text(t)
+        print('patch_android: AppCompat theme ->', sty.parent.name, parent in t)
 (kt.parent / 'NextDoseWidget.kt').write_text(f'''package {pkg}
 
 import android.appwidget.AppWidgetManager
@@ -135,7 +183,7 @@ if gradle.suffix == '.kts' and 'isCoreLibraryDesugaringEnabled' not in g2:
     if 'compileOptions {' not in g2:
         sys.exit('patch_android: no compileOptions block for desugaring')
     g2 = g2.replace('compileOptions {', 'compileOptions {\n        isCoreLibraryDesugaringEnabled = true', 1)
-    g2 += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+    g2 += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n    implementation("androidx.appcompat:appcompat:1.7.0")\n}\n'
 # Sign with the Neutrix key (same as the main app), so the fingerprint never changes (needed for Google sign-in)
 import os
 if os.environ.get('NEUTRIX_KEYSTORE_FILE') and gradle.suffix == '.kts' and 'create("neutrix")' not in g2:
@@ -154,5 +202,9 @@ if os.environ.get('NEUTRIX_KEYSTORE_FILE') and gradle.suffix == '.kts' and 'crea
     if 'getByName("neutrix")' not in g2:
         sys.exit('patch_android: could not set the Neutrix signing key')
     print('patch_android: signing with the Neutrix key')
+# use proguard-rules.pro in release builds
+if gradle.suffix == '.kts' and 'proguard-rules.pro' not in g2:
+    g2 = re.sub(r'(getByName\("release"\)\s*\{|release\s*\{)', lambda m: m.group(0) + '\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")', g2, count=1)
+    print('patch_android: R8 keep rules', 'proguard-rules.pro' in g2)
 gradle.write_text(g2)
 print('patch_android: label, permissions, queries, minSdk 23, lint ->', gradle.name)

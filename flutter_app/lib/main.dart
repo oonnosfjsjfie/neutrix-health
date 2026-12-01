@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'core/alerts.dart';
 import 'core/care.dart';
 import 'core/cloud.dart';
+import 'core/crash.dart';
 import 'core/data.dart';
 import 'core/family.dart';
 import 'core/home_widget.dart';
@@ -19,15 +22,25 @@ import 'ui/theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent));
-  await KV.i.load();
-  await Care.load();
+  // Nothing at start-up may stop the app from opening: each part is tried on its own.
+  Future<void> safe(String what, FutureOr<void> Function() f) async {
+    try {
+      await f();
+    } catch (e) {
+      debugPrint('[start] $what: $e');
+    }
+  }
+
+  await safe('store', KV.i.load);
+  await safe('care', Care.load);
   runApp(const NeutrixApp());
-  Cloud.i.start();
+  safe('cloud', () => Cloud.i.start());
   Remind.onOpen = (where) => Shell.open.value = where;
-  Remind.init();
-  Family.watchChanges();
-  DoseWidget.start();
-  Alerts.start();
+  safe('reminders', Remind.init);
+  safe('family', () => Family.watchChanges());
+  safe('widget', () => DoseWidget.start());
+  safe('alerts', () => Alerts.start());
+  CrashReport.check();
 }
 
 class NeutrixApp extends StatelessWidget {
@@ -41,6 +54,7 @@ class NeutrixApp extends StatelessWidget {
         final mode = t == 'light' ? ThemeMode.light : t == 'dark' ? ThemeMode.dark : ThemeMode.system;
         return MaterialApp(
           title: 'Neutrix Flutter',
+          navigatorKey: CrashReport.nav,
           debugShowCheckedModeBanner: false,
           theme: buildTheme(false),
           darkTheme: buildTheme(true),

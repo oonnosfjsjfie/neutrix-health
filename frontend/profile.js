@@ -239,7 +239,7 @@ document.addEventListener('DOMContentLoaded', () => {
             isValid = false;
         } else if (field.id === 'dob' && val && (val > todayISO() || neutrixAgeFromDob(val) === null || neutrixAgeFromDob(val) > 120)) {
             isValid = false;
-        } else if ((field.id === 'caregiverPhone' || field.id === 'patientPhone') && val && val !== 'Not provided' && !/^[+0-9\s()-]{7,18}$/.test(val)) {
+        } else if ((field.id === 'caregiverPhone' || field.id === 'patientPhone' || field.id === 'trustedPhone') && val && val !== 'Not provided' && !/^[+0-9\s()-]{7,18}$/.test(val)) {
             isValid = false;
         } else if (field.type === 'email' && val && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
             isValid = false;
@@ -354,6 +354,12 @@ document.addEventListener('DOMContentLoaded', () => {
         // Step 1 details are needed; the caregiver step is optional (checked only if filled in)
         const step1 = ['patientName', 'dob', 'patientPhone', 'patientEmail'].map(id => document.getElementById(id));
         const step3 = ['caregiverPhone', 'caregiverEmail'].map(id => document.getElementById(id));
+        const trustedBox = document.getElementById('trustedPhone');
+        if (trustedBox && !validateInput(trustedBox)) {
+            switchTab('tab-demographics');
+            messageArea.innerHTML = `<div class="alert-warning">⚠️ The trusted person’s phone number doesn’t look right. Fix it or leave it empty.</div>`;
+            return;
+        }
         if (step1.some(f => !validateInput(f))) {
             switchTab('tab-demographics');
             messageArea.innerHTML = `<div class="alert-warning">⚠️ Please complete your name, phone number and email ID in Patient Information.</div>`;
@@ -428,6 +434,8 @@ document.addEventListener('DOMContentLoaded', () => {
             bloodGroup: document.getElementById('bloodGroup').value,
             patientPhone: document.getElementById('patientPhone').value.trim(),
             patientEmail: document.getElementById('patientEmail').value.trim(),
+            trustedName: (document.getElementById('trustedName') || {}).value?.trim() || '',
+            trustedPhone: (document.getElementById('trustedPhone') || {}).value?.trim() || '',
             caregiverEmail: document.getElementById('caregiverEmail').value.trim(),
             condition: document.getElementById('conditions').value,
             allergies: document.getElementById('allergies').value.trim() || 'None reported',
@@ -624,6 +632,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById('patientPhone').value = data.patientPhone || '';
                 document.getElementById('patientEmail').value = data.patientEmail || '';
                 document.getElementById('caregiverEmail').value = data.caregiverEmail || '';
+                if (document.getElementById('trustedName')) document.getElementById('trustedName').value = data.trustedName || '';
+                if (document.getElementById('trustedPhone')) document.getElementById('trustedPhone').value = data.trustedPhone || '';
                 document.getElementById('caregiverPhone').value = data.caregiverPhone === 'Not provided' ? '' : data.caregiverPhone;
                 document.getElementById('language').value = data.language || 'English';
 

@@ -859,7 +859,7 @@ langBtn.addEventListener('click', () => {
 const NX_LAYOUT = {
     English: {
         nav: { dashboard: 'Dashboard', upload: 'AI Summary', report: 'Reports', medplan: 'Medicines', schedule: 'Schedule',
-               checkups: 'Check-ups', improvements: 'Improvements', tracking: 'Tracker', briefing: 'Ask Doctor', exercise: 'Exercise', progress: 'Progress Report', issues: 'My Issues', website: 'Website', body3d: '3D View', care: 'My Care', doctorcard: 'Doctor Card', emergencycard: 'Emergency Card', family: 'Family Sharing', privacy: 'Privacy', progress: 'Progress Report' },
+               checkups: 'Check-ups', improvements: 'Improvements', tracking: 'Tracker', briefing: 'Ask Doctor', exercise: 'Exercise', progress: 'Progress Report', issues: 'My Issues', website: 'Website', body3d: '3D View', care: 'My Care', careflow: 'Recovery Path', foodcheck: 'Food Checker', doctorcard: 'Doctor Card', emergencycard: 'Emergency Card', family: 'Family Sharing', privacy: 'Privacy', progress: 'Progress Report' },
         hero: {
             issues:       ['MY MEDICAL ISSUES', 'Your recovery, one issue at a time.', 'Pick an issue to continue, or add a new one. Each issue keeps its own reports, plans and history.'],
             upload:       ['AI DISCHARGE SUMMARY', 'Upload. Understand. Recover.', 'Add your discharge summary, lab reports and pharmacy bills. Neutrix turns them into a simple summary.'],
@@ -885,7 +885,7 @@ const NX_LAYOUT = {
     },
     Malayalam: {
         nav: { dashboard: 'ഡാഷ്ബോർഡ്', upload: 'AI സംഗ്രഹം', report: 'റിപ്പോർട്ടുകൾ', medplan: 'മരുന്നുകൾ', schedule: 'ഷെഡ്യൂൾ',
-               checkups: 'പരിശോധനകൾ', improvements: 'പുരോഗതി', tracking: 'ട്രാക്കർ', briefing: 'ഡോക്ടറോട് ചോദിക്കുക', exercise: 'വ്യായാമം', progress: 'പുരോഗതി റിപ്പോർട്ട്', issues: 'എന്റെ പ്രശ്നങ്ങൾ', website: 'വെബ്സൈറ്റ്', body3d: '3D വ്യൂ', care: 'എന്റെ പരിചരണം', doctorcard: 'ഡോക്ടർ കാർഡ്', emergencycard: 'എമർജൻസി കാർഡ്', family: 'കുടുംബ പങ്കിടൽ', privacy: 'സ്വകാര്യത', progress: 'പുരോഗതി റിപ്പോർട്ട്' },
+               careflow: 'രോഗമുക്തി വഴി', foodcheck: 'ഭക്ഷണ പരിശോധന', checkups: 'പരിശോധനകൾ', improvements: 'പുരോഗതി', tracking: 'ട്രാക്കർ', briefing: 'ഡോക്ടറോട് ചോദിക്കുക', exercise: 'വ്യായാമം', progress: 'പുരോഗതി റിപ്പോർട്ട്', issues: 'എന്റെ പ്രശ്നങ്ങൾ', website: 'വെബ്സൈറ്റ്', body3d: '3D വ്യൂ', care: 'എന്റെ പരിചരണം', doctorcard: 'ഡോക്ടർ കാർഡ്', emergencycard: 'എമർജൻസി കാർഡ്', family: 'കുടുംബ പങ്കിടൽ', privacy: 'സ്വകാര്യത', progress: 'പുരോഗതി റിപ്പോർട്ട്' },
         hero: {
             issues:       ['എന്റെ ആരോഗ്യ പ്രശ്നങ്ങൾ', 'ഓരോ പ്രശ്നവും, ഓരോ ചുവടും.', 'തുടരാൻ ഒരു പ്രശ്നം തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ പുതിയത് ചേർക്കുക.'],
             upload:       ['AI ഡിസ്ചാർജ് സംഗ്രഹം', 'അപ്‌ലോഡ് ചെയ്യൂ. മനസ്സിലാക്കൂ.', 'ഡിസ്ചാർജ് സമ്മറി, ലാബ് റിപ്പോർട്ടുകൾ, ഫാർമസി ബില്ലുകൾ എന്നിവ ചേർക്കുക.'],
@@ -943,12 +943,12 @@ const NX_LAYOUT = {
     navbar.querySelector('.hospital-brand').insertAdjacentElement('afterend', pills);
 
     const ICON = { dashboard: '🏠', upload: '✨', report: '📄', body3d: '🫀', medplan: '💊', checkups: '📅', care: '🛡️', improvements: '📈',
-        exercise: '🏃', tracking: '🩺', briefing: '💬', doctorcard: '🪪', emergencycard: '🆘', family: '👨‍👩‍👧', progress: '📊', privacy: '🔒', issues: '📁', website: '🌐' };
+        exercise: '🏃', tracking: '🩺', briefing: '💬', doctorcard: '🪪', emergencycard: '🆘', family: '👨‍👩‍👧', progress: '📊', careflow: '🧭', foodcheck: '🍽️', privacy: '🔒', issues: '📁', website: '🌐' };
     const MORE_SUB = {
         English: { upload: 'Upload reports, get the summary', body3d: 'Your body in 3D', improvements: 'Old vs new reports, test trends', exercise: 'Safe exercises with a coach',
-            doctorcard: 'One page for any doctor, PDF', emergencycard: 'QR for lock screen and wallet', family: 'Share with family, or look after someone', progress: 'One report for your doctor', privacy: 'Your data and consent', more: 'More' },
+            doctorcard: 'One page for any doctor, PDF', careflow: 'Your doctor’s advice as steps', foodcheck: 'Can I eat this?', emergencycard: 'QR for lock screen and wallet', family: 'Share with family, or look after someone', progress: 'One report for your doctor', privacy: 'Your data and consent', more: 'More' },
         Malayalam: { upload: 'റിപ്പോർട്ട് അപ്‌ലോഡ്, സംഗ്രഹം', body3d: 'നിങ്ങളുടെ ശരീരം 3D-യിൽ', improvements: 'പഴയതും പുതിയതും, ടെസ്റ്റ് ട്രെൻഡ്', exercise: 'കോച്ചിനൊപ്പം സുരക്ഷിത വ്യായാമം',
-            doctorcard: 'ഡോക്ടർക്കുള്ള ഒരു പേജ്, PDF', emergencycard: 'ലോക്ക് സ്ക്രീനിനും പഴ്സിനും QR', family: 'കുടുംബവുമായി പങ്കിടുക', progress: 'ഡോക്ടർക്കുള്ള റിപ്പോർട്ട്', privacy: 'നിങ്ങളുടെ ഡാറ്റയും സമ്മതവും', more: 'കൂടുതൽ' }
+            doctorcard: 'ഡോക്ടർക്കുള്ള ഒരു പേജ്, PDF', careflow: 'ഡോക്ടറുടെ നിർദ്ദേശങ്ങൾ ഘട്ടങ്ങളായി', foodcheck: 'ഇത് കഴിക്കാമോ?', emergencycard: 'ലോക്ക് സ്ക്രീനിനും പഴ്സിനും QR', family: 'കുടുംബവുമായി പങ്കിടുക', progress: 'ഡോക്ടർക്കുള്ള റിപ്പോർട്ട്', privacy: 'നിങ്ങളുടെ ഡാറ്റയും സമ്മതവും', more: 'കൂടുതൽ' }
     };
     function navItems() {
         if (!inIssue) return { main: [['issues', 'issues.html'], ['website', 'home.html']], more: [['privacy', 'privacy.html']] };
@@ -963,6 +963,8 @@ const NX_LAYOUT = {
         if (hasReport) more.push(['upload', 'summary.html'], ['body3d', 'body3d.html']);
         if (hasProgress) more.push(['improvements', 'improvements.html']);
         if (ex && ex.exercises.length) more.push(['exercise', 'exercise.html']);
+        if (hasReport) more.push(['careflow', 'careflow.html']);
+        more.push(['foodcheck', 'foodcheck.html']);
         more.push(['emergencycard', 'emergency-card.html']);
         if (hasReport) more.push(['doctorcard', 'doctor-card.html']);
         more.push(['family', 'family.html']);
@@ -980,8 +982,8 @@ const NX_LAYOUT = {
     document.body.classList.add('nx-has-side');
     const SIDE_GROUPS = [
         ['health', ['dashboard', 'report', 'upload', 'body3d', 'improvements', 'progress']],
-        ['meds', ['medplan', 'care', 'checkups']],
-        ['daily', ['tracking', 'exercise']],
+        ['meds', ['medplan', 'care', 'careflow', 'checkups']],
+        ['daily', ['tracking', 'foodcheck', 'exercise']],
         ['people', ['emergencycard', 'briefing', 'doctorcard', 'family']],
         ['app', ['issues', 'website']]
     ];

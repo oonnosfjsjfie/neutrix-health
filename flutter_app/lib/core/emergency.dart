@@ -76,6 +76,9 @@ class Emergency {
     if ('${p['caregiverName'] ?? ''}'.isNotEmpty || cgPhone.isNotEmpty || '${p['caregiverEmail'] ?? ''}'.isNotEmpty) {
       d['cg'] = {'n': p['caregiverName'] ?? '', 'p': cgPhone, 'e': p['caregiverEmail'] ?? ''};
     }
+    // Trusted person (optional, from the profile): only when a number was typed
+    final tPhone = '${p['trustedPhone'] ?? ''}'.trim();
+    if (tPhone.isNotEmpty) d['tc'] = {'n': '${p['trustedName'] ?? ''}'.trim(), 'p': tPhone};
     d.removeWhere((k, v) => v == '' || (v is List && v.isEmpty));
     return d;
   }
@@ -99,7 +102,6 @@ class Emergency {
         if (d['n'] == null) 'Your name',
         if (d['bg'] == null) 'Blood group',
         if (d['al'] == null || d['al'] == 'Not recorded' || d['al'] == 'None reported') 'Allergies (write "None" if you have none)',
-        if (d['cg'] == null) 'An emergency contact',
         if (d['m'] == null) 'Your medicines (make the schedule in Medicines)',
       ];
 }

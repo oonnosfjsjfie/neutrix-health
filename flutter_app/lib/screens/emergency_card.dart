@@ -133,6 +133,7 @@ class _EmergencyCardScreenState extends State<EmergencyCardScreen> {
                 _row(m, T('Allergies'), '${d['al'] ?? 'Not recorded'}'),
                 for (final x in w) _row(m, x[0] == 'bleed' ? T('Blood thinners') : x[0] == 'sugar' ? T('Sugar-lowering medicine') : T('Implants'), '${x[1]}', alert: true),
                 _row(m, T('Medicines'), meds.isEmpty ? T('None saved') : meds.map((x) => '${x[0]}${'${x[1]}'.isEmpty ? '' : ' (${x[1]})'}').join('\n')),
+                if (d['tc'] is Map) _row(m, T('Trusted person'), [d['tc']['n'], d['tc']['p']].where((x) => '${x ?? ''}'.isNotEmpty).join(' · ')),
                 if (d['cg'] is Map) _row(m, T('Contact'), [d['cg']['n'], d['cg']['p'], d['cg']['e']].where((x) => '${x ?? ''}'.isNotEmpty).join(' · ')),
               ]),
             ),

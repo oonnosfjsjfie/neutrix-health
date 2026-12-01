@@ -69,9 +69,11 @@ class _SosScreenState extends State<SosScreen> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final prof = Data.profile();
-    final carer = '${prof['caregiverPhone'] ?? ''}';
+    // The trusted person typed in the profile comes first, then the caregiver. Nothing typed = no button.
+    final trusted = '${prof['trustedPhone'] ?? ''}'.trim();
+    final carer = trusted.isNotEmpty ? trusted : '${prof['caregiverPhone'] ?? ''}';
     final hasCarer = carer.isNotEmpty && carer != 'Not provided';
-    final carerName = '${prof['caregiverName'] ?? ''}'.trim().split(RegExp(r'\s+')).first;
+    final carerName = '${(trusted.isNotEmpty ? prof['trustedName'] : prof['caregiverName']) ?? ''}'.trim().split(RegExp(r'\s+')).first;
     final card = [prof['patientName'] ?? Data.firstName(), prof['age'], prof['bloodGroup']].where((x) => x != null && '$x'.isNotEmpty).join(' · ');
     final allergy = '${prof['allergies'] ?? ''}';
     const text = Color(0xFFFFF2F0), dim = Color(0xFFFFB3AC), tile = Color(0xFF1E0D10), edge = Color(0xFF4A1F24);
@@ -164,10 +166,10 @@ class _SosScreenState extends State<SosScreen> with TickerProviderStateMixin {
               ]),
             ),
             Row(children: [
-              action(Icons.call, hasCarer ? 'Call ${carerName.isEmpty ? 'family' : carerName}' : 'Add family number', () {
-                if (hasCarer) launchUrl(Uri.parse('tel:${carer.replaceAll(RegExp(r'[^+\d]'), '')}'));
-              }),
-              const SizedBox(width: 10),
+              if (hasCarer) ...[
+                action(Icons.call, 'Call ${carerName.isEmpty ? 'family' : carerName}', () => launchUrl(Uri.parse('tel:${carer.replaceAll(RegExp(r'[^+\d]'), '')}'))),
+                const SizedBox(width: 10),
+              ],
               action(Icons.place_outlined, T('Share location'), shareLocation),
             ]),
             const SizedBox(height: 10),

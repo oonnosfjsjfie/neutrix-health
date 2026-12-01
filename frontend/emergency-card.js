@@ -41,13 +41,15 @@
             [has(d.bg), L('Blood group', 'രക്തഗ്രൂപ്പ്'), 'profile.html?back=emergency-card.html'],
             [has(p.allergies), L('Allergies (write "None" if you have none)', 'അലർജി (ഇല്ലെങ്കിൽ "None" എന്ന് എഴുതുക)'), 'profile.html?back=emergency-card.html'],
             [has(d.a) || has(d.b), L('Age or date of birth', 'പ്രായം അല്ലെങ്കിൽ ജനനത്തീയതി'), 'profile.html?back=emergency-card.html'],
-            [!!(d.cg && d.cg.p), L('Caregiver’s phone number', 'പരിചാരകന്റെ ഫോൺ നമ്പർ'), 'profile.html?back=emergency-card.html'],
+            [!!(d.tc && d.tc.p) || !!(d.cg && d.cg.p) || 'optional', L('Trusted person or caregiver to call (optional)', 'വിളിക്കേണ്ട വിശ്വസ്ത വ്യക്തി / പരിചാരകൻ (ഓപ്ഷണൽ)'), 'profile.html?back=emergency-card.html'],
             [issues.length > 0, issues.length ? L(`Medical issues: ${issues.length} (all included)`, `ആരോഗ്യ പ്രശ്നങ്ങൾ: ${issues.length} (എല്ലാം ഉൾപ്പെടുത്തി)`) : L('Medical issues', 'ആരോഗ്യ പ്രശ്നങ്ങൾ'), 'issues.html'],
             [!!(d.m && d.m.length), d.m && d.m.length ? L(`Daily medicines: ${d.m.length}, from ${issuesWithMeds} issue${issuesWithMeds === 1 ? '' : 's'}`, `ദിവസേനയുള്ള മരുന്നുകൾ: ${d.m.length}`) : L('Daily medicines (upload a report with medicines)', 'ദിവസേനയുള്ള മരുന്നുകൾ (മരുന്നുകളുള്ള റിപ്പോർട്ട് അപ്‌ലോഡ് ചെയ്യുക)'), 'issues.html']
         ];
-        const missing = rows.filter(r => !r[0]).length;
+        const missing = rows.filter(r => !r[0]).length;      // 'optional' rows never count as missing
         $('ecCheckTitle').textContent = missing ? L(`What’s on your card (${missing} missing)`, `കാർഡിലുള്ളത് (${missing} ഇല്ല)`) : L('What’s on your card ✓ complete', 'കാർഡിലുള്ളത് ✓ പൂർണ്ണം');
-        $('ecCheck').innerHTML = rows.map(([ok, label, href]) => `<li class="${ok ? 'ok' : 'miss'}"><span class="ec-tick" aria-hidden="true">${ok ? '✓' : '!'}</span><span>${esc(label)}</span>${ok ? '' : `<a href="${href}">${esc(L('Add', 'ചേർക്കുക'))}</a>`}</li>`).join('');
+        $('ecCheck').innerHTML = rows.map(([ok, label, href]) => ok === 'optional'
+            ? `<li class="ok"><span class="ec-tick" aria-hidden="true">–</span><span>${esc(label)}</span><a href="${href}">${esc(L('Add', 'ചേർക്കുക'))}</a></li>`
+            : `<li class="${ok ? 'ok' : 'miss'}"><span class="ec-tick" aria-hidden="true">${ok ? '✓' : '!'}</span><span>${esc(label)}</span>${ok ? '' : `<a href="${href}">${esc(L('Add', 'ചേർക്കുക'))}</a>`}</li>`).join('');
     }
 
     function alerts(d) {
@@ -98,7 +100,8 @@
         ctx.fillStyle = '#fff'; ctx.font = `700 42px ${F}`; ctx.fillText('Scan with any phone camera', W / 2, y);
         y += 56; ctx.fillStyle = '#a3a3a3'; ctx.font = `500 34px ${F}`; ctx.fillText('Medicines, conditions and who to call', W / 2, y);
         y += 80; ctx.fillStyle = '#ff4d5e'; ctx.font = `800 44px ${F}`;
-        const call = 'Ambulance 108' + (d.cg && d.cg.p ? `  ·  ${d.cg.n ? d.cg.n.split(' ')[0] + ' ' : ''}${d.cg.p}` : '');
+        const who = d.tc && d.tc.p ? d.tc : d.cg && d.cg.p ? d.cg : null;
+        const call = 'Ambulance 108' + (who ? `  ·  ${who.n ? who.n.split(' ')[0] + ' ' : ''}${who.p}` : '');
         fitText(ctx, call, 960, 44, 800, F); ctx.fillText(call, W / 2, y);
         return cv;
     }
@@ -131,7 +134,7 @@
                 <div class="ecw-row ecw-red"><b>Allergies:</b> ${esc(al || 'Not recorded')}</div>
                 ${bleed ? `<div class="ecw-row"><b>Blood thinners:</b> ${esc(bleed[1])}</div>` : ''}
                 ${dev ? `<div class="ecw-row"><b>Implant:</b> ${esc(dev[1])}</div>` : ''}
-                ${d.cg && d.cg.p ? `<div class="ecw-row"><b>Call:</b> ${esc(d.cg.n || '')} ${esc(d.cg.p)}</div>` : ''}
+                ${d.tc && d.tc.p ? `<div class="ecw-row"><b>Call:</b> ${esc(d.tc.n || '')} ${esc(d.tc.p)}</div>` : d.cg && d.cg.p ? `<div class="ecw-row"><b>Call:</b> ${esc(d.cg.n || '')} ${esc(d.cg.p)}</div>` : ''}
                 <div class="ecw-108">Emergency: 108 / 112</div>
             </div>
             <div class="ecw-card ecw-back">${E.qrSvg(cur.link)}<div>Scan for conditions, all medicines and contacts</div></div>`;

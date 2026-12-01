@@ -148,6 +148,8 @@
         if (w.length) d.w = w;
         if (p.caregiverName || (p.caregiverPhone && p.caregiverPhone !== 'Not provided') || p.caregiverEmail)
             d.cg = { n: p.caregiverName || '', p: p.caregiverPhone && p.caregiverPhone !== 'Not provided' ? p.caregiverPhone : '', e: p.caregiverEmail || '' };
+        // Trusted person (optional, from the profile): only when a number was typed
+        if (String(p.trustedPhone || '').trim()) d.tc = { n: String(p.trustedName || '').trim(), p: String(p.trustedPhone).trim() };
         Object.keys(d).forEach(k => { if (d[k] === '' || (Array.isArray(d[k]) && !d[k].length)) delete d[k]; });
         return d;
     }

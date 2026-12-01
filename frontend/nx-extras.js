@@ -75,7 +75,6 @@
             ['blood', has(p.bloodGroup), L('Add your blood group (it goes on your emergency card)', 'രക്ത ഗ്രൂപ്പ് ചേർക്കുക (എമർജൻസി കാർഡിൽ വരും)'), 'profile.html'],
             ['phone', has(p.patientPhone), L('Add your phone number', 'ഫോൺ നമ്പർ ചേർക്കുക'), 'profile.html'],
             ['allergies', has(p.allergies), L('Add your allergies, or write "None"', 'അലർജികൾ ചേർക്കുക, ഇല്ലെങ്കിൽ "None" എഴുതുക'), 'profile.html'],
-            ['caregiver', has(p.caregiverName) && has(p.caregiverPhone), L('Add an emergency contact (name and phone)', 'അടിയന്തര ബന്ധം ചേർക്കുക (പേരും ഫോണും)'), 'profile.html'],
             ['doctor', has(localStorage.getItem('neutrixDoctorEmail')), L('Add your doctor’s email (in Ask Doctor)', 'ഡോക്ടറുടെ ഇമെയിൽ ചേർക്കുക (ഡോക്ടറോട് ചോദിക്കുക)'), 'briefing.html'],
             ['report', issues.length > 0, L('Add a medical issue and upload its report', 'ഒരു മെഡിക്കൽ പ്രശ്നം ചേർത്ത് റിപ്പോർട്ട് അപ്‌ലോഡ് ചെയ്യുക'), 'issues.html'],
             ['medicines', anySchedule, L('Make your medicine schedule from the report', 'റിപ്പോർട്ടിൽ നിന്ന് മരുന്ന് ഷെഡ്യൂൾ ഉണ്ടാക്കുക'), 'schedule.html'],

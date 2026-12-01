@@ -7,14 +7,14 @@
     <meta name="theme-color" content="#000000">
     <script src="pwa.js?v=20261128s" defer></script>
     <script src="native-app.js?v=20261201b"></script>
-    <script src="app-shell.js?v=20261201c"></script>
+    <script src="app-shell.js?v=20261201d"></script>
     <script src="assistant.js?v=20261128q" defer></script>
     <link rel="apple-touch-icon" href="assets/neutrix-icon.png">
     <!-- Accounts + online saving (must load before issue-scope.js) -->
     <script src="firebase-config.js?v=20261128t"></script>
     <script src="neutrix-cloud.js?v=20261201b"></script>
     <script src="person-scope.js?v=20261201c"></script>
-    <script src="nx-extras.js?v=20261201a"></script>
+    <script src="nx-extras.js?v=20261201d"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Neutrix Health | Patient Portal</title>
     <script>
@@ -220,6 +220,18 @@
                                 <input type="email" id="patientEmail" class="modern-input" placeholder="you@example.com" autocomplete="email" required>
                             </div>
                         </div>
+
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label for="trustedName"><span data-pf="lblTrustedName">Trusted person’s name</span> <span class="hint" data-pf="optional">(optional)</span></label>
+                                <input type="text" id="trustedName" class="modern-input" placeholder="e.g. Anu (sister)" autocomplete="off">
+                            </div>
+                            <div class="form-group">
+                                <label for="trustedPhone"><span data-pf="lblTrustedPhone">Trusted person’s phone</span> <span class="hint" data-pf="optional">(optional)</span></label>
+                                <input type="tel" id="trustedPhone" class="modern-input" placeholder="+91 98765 43210" autocomplete="off">
+                            </div>
+                        </div>
+                        <p class="hint" data-pf="trustedHint" style="margin-top:-6px">Someone you trust to be called in an emergency. Only shown on your emergency card and QR code if you type a number.</p>
 
                         <div class="tab-actions end">
                             <button type="button" class="btn-primary" id="btn-next-1">Next →</button>
@@ -499,7 +511,7 @@
     </footer>
 
     <script src="camera-capture.js?v=20261030c"></script>
-    <script src="profile.js?v=20261201b"></script>
+    <script src="profile.js?v=20261201d"></script>
     <script src="account-menu.js?v=20261030e"></script>
     <script src="feedback.js?v=20261030c"></script>
     <script>
@@ -512,12 +524,16 @@
             const PF = {
                 English: { navIssues: 'My Issues', navProfile: 'Patient Profile', navWebsite: 'Website', eyebrow: 'MY PATIENT PROFILE',
                     lblPhone: 'Phone Number', lblEmail: 'Email ID', lblCaregiverEmail: 'Caregiver Email ID',
+                    lblTrustedName: 'Trusted person’s name', lblTrustedPhone: 'Trusted person’s phone', optional: '(optional)',
+                    trustedHint: 'Someone you trust to be called in an emergency. Only shown on your emergency card and QR code if you type a number.',
                     caregiverOptional: 'Optional: add someone who helps with your care. You can leave this empty and save.',
                     heroTitle: 'Your health, in one place.', heroSub: 'Your details, medical baseline and caregiver contact. Saved to your account and used across Neutrix.',
                     fApp: 'PATIENT PORTAL', fHelp: 'HELP', fWebsite: 'Neutrix website', fSafety: 'Responsible AI',
                     fNote: 'Neutrix organizes and explains medical information. It does not diagnose, prescribe, or replace advice from a qualified doctor.' },
                 Malayalam: { navIssues: 'എന്റെ പ്രശ്നങ്ങൾ', navProfile: 'രോഗി പ്രൊഫൈൽ', navWebsite: 'വെബ്സൈറ്റ്', eyebrow: 'എന്റെ രോഗി പ്രൊഫൈൽ',
                     lblPhone: 'ഫോൺ നമ്പർ', lblEmail: 'ഇമെയിൽ ഐഡി', lblCaregiverEmail: 'പരിചാരകന്റെ ഇമെയിൽ ഐഡി',
+                    lblTrustedName: 'വിശ്വസ്ത വ്യക്തിയുടെ പേര്', lblTrustedPhone: 'വിശ്വസ്ത വ്യക്തിയുടെ ഫോൺ', optional: '(ഓപ്ഷണൽ)',
+                    trustedHint: 'അടിയന്തര ഘട്ടത്തിൽ വിളിക്കാൻ നിങ്ങൾ വിശ്വസിക്കുന്ന ഒരാൾ. നമ്പർ ടൈപ്പ് ചെയ്താൽ മാത്രം എമർജൻസി കാർഡിലും QR കോഡിലും കാണിക്കും.',
                     caregiverOptional: 'ഓപ്ഷണൽ: നിങ്ങളുടെ പരിചരണത്തിൽ സഹായിക്കുന്ന ഒരാളെ ചേർക്കുക. ഇത് ഒഴിവാക്കിയും സേവ് ചെയ്യാം.',
                     heroTitle: 'നിങ്ങളുടെ ആരോഗ്യം, ഒരിടത്ത്.', heroSub: 'നിങ്ങളുടെ വിവരങ്ങൾ, ആരോഗ്യ അടിസ്ഥാന വിവരങ്ങൾ, പരിചാരകന്റെ ബന്ധപ്പെടൽ. നിങ്ങളുടെ അക്കൗണ്ടിൽ സേവ് ചെയ്യുന്നു.',
                     fApp: 'രോഗി പോർട്ടൽ', fHelp: 'സഹായം', fWebsite: 'ന്യൂട്രിക്സ് വെബ്സൈറ്റ്', fSafety: 'ഉത്തരവാദിത്തമുള്ള AI',

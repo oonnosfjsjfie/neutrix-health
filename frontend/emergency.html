@@ -132,7 +132,7 @@
               bleed: 'Takes blood thinners', bleedS: 'Bleeding may be harder to stop. Tell the doctor before any injection, procedure or surgery.',
               sugar: 'Takes medicine that can cause low sugar', sugarS: 'If they are confused, sweaty, shaky or drowsy, check blood sugar.',
               device: 'Has an implant', deviceS: 'Tell the hospital before an MRI scan or surgery.',
-              cond: 'Medical conditions', meds: 'Daily medicines', notes: 'Other notes', carer: 'Caregiver / family',
+              cond: 'Medical conditions', meds: 'Daily medicines', notes: 'Other notes', carer: 'Caregiver / family', trust: 'Trusted person to call',
               call: 'Call', wa: 'WhatsApp', email: 'Email',
               helpT: 'Helping this person?', help: ['Call 108 for an ambulance (free, works without balance).', 'Call their caregiver using the button below.', 'Show this screen to the paramedics or doctor.'],
               c108: 'Ambulance', c112: 'Emergency',
@@ -144,7 +144,7 @@
               bleed: 'രക്തം നേർപ്പിക്കുന്ന മരുന്ന് കഴിക്കുന്നു', bleedS: 'രക്തസ്രാവം നിർത്താൻ പ്രയാസമായേക്കാം. ഇൻജക്ഷൻ, പ്രൊസീജർ, സർജറി എന്നിവയ്ക്ക് മുൻപ് ഡോക്ടറോട് പറയുക.',
               sugar: 'ഷുഗർ കുറയ്ക്കാവുന്ന മരുന്ന് കഴിക്കുന്നു', sugarS: 'ആശയക്കുഴപ്പം, വിയർപ്പ്, വിറയൽ, മയക്കം ഉണ്ടെങ്കിൽ ഷുഗർ പരിശോധിക്കുക.',
               device: 'ശരീരത്തിൽ ഉപകരണം ഉണ്ട്', deviceS: 'MRI സ്കാനിനോ സർജറിക്കോ മുൻപ് ആശുപത്രിയെ അറിയിക്കുക.',
-              cond: 'രോഗാവസ്ഥകൾ', meds: 'ദിവസേനയുള്ള മരുന്നുകൾ', notes: 'മറ്റ് വിവരങ്ങൾ', carer: 'പരിചാരകൻ / കുടുംബം',
+              cond: 'രോഗാവസ്ഥകൾ', meds: 'ദിവസേനയുള്ള മരുന്നുകൾ', notes: 'മറ്റ് വിവരങ്ങൾ', carer: 'പരിചാരകൻ / കുടുംബം', trust: 'വിളിക്കേണ്ട വിശ്വസ്ത വ്യക്തി',
               call: 'വിളിക്കുക', wa: 'WhatsApp', email: 'ഇമെയിൽ',
               helpT: 'ഈ വ്യക്തിയെ സഹായിക്കുകയാണോ?', help: ['ആംബുലൻസിന് 108 വിളിക്കുക (സൗജന്യം, ബാലൻസ് ഇല്ലാതെയും പ്രവർത്തിക്കും).', 'താഴെയുള്ള ബട്ടൺ ഉപയോഗിച്ച് പരിചാരകനെ വിളിക്കുക.', 'ഈ സ്ക്രീൻ പാരാമെഡിക്കുകൾക്കോ ഡോക്ടർക്കോ കാണിക്കുക.'],
               c108: 'ആംബുലൻസ്', c112: 'അടിയന്തരം',
@@ -184,7 +184,8 @@
         document.documentElement.lang = lang === 'ml' ? 'ml' : 'en';
         document.getElementById('pill').textContent = t.pill;
         document.getElementById('lang').textContent = t.other;
-        const cg = d && d.cg && d.cg.p ? d.cg : null;
+        // The trusted person (if the patient typed one) is the first person to call, then the caregiver
+        const cg = d && d.tc && d.tc.p ? d.tc : d && d.cg && d.cg.p ? d.cg : null;
         const bar = document.getElementById('callbar');
         bar.classList.toggle('three', !!cg);
         document.getElementById('callin').innerHTML =
@@ -208,6 +209,12 @@
             carer = `<div class="carer-name">${esc(d.cg.n || '')}</div>${d.cg.p ? `<div class="carer-ph">${esc(d.cg.p)}</div>` : ''}
                 <div class="btns">${d.cg.p ? `<a class="btn${w ? '' : ' full'}" href="tel:${esc(tel(d.cg.p))}">📞 ${esc(t.call)}</a>` : ''}${w ? `<a class="btn green" href="${esc(w)}" target="_blank" rel="noopener">💬 ${esc(t.wa)}</a>` : ''}${d.cg.e ? `<a class="btn full" href="mailto:${esc(d.cg.e)}">✉️ ${esc(t.email)}</a>` : ''}</div>`;
         }
+        let trusted = '';
+        if (d.tc && d.tc.p) {
+            const w = wa(d.tc.p);
+            trusted = `${d.tc.n ? `<div class="carer-name">${esc(d.tc.n)}</div>` : ''}<div class="carer-ph">${esc(d.tc.p)}</div>
+                <div class="btns"><a class="btn${w ? '' : ' full'}" href="tel:${esc(tel(d.tc.p))}">📞 ${esc(t.call)}</a>${w ? `<a class="btn green" href="${esc(w)}" target="_blank" rel="noopener">💬 ${esc(t.wa)}</a>` : ''}</div>`;
+        }
         const old = d.u && (Date.now() - new Date(d.u).getTime()) > 62 * 86400000;
         document.title = `${d.n || 'Patient'} | Emergency Medical Info`;
         box.innerHTML = `
@@ -223,6 +230,7 @@
             ${sec(t.cond, d.c ? `<div class="txt">${esc(d.c)}</div>` : '')}
             ${sec(t.meds, meds ? `<ul class="meds">${meds}</ul>` : '')}
             ${sec(t.notes, d.x ? `<div class="txt">${esc(d.x)}</div>` : '')}
+            ${sec(t.trust, trusted)}
             ${sec(t.carer, carer)}
             <p class="foot">${esc(t.foot)}${d.u ? ' · ' + esc(t.upd) + ' ' + esc(fmtDate(d.u)) : ''}.${old ? ` <span class="stale">${esc(t.stale)}</span>` : ''}<br>${esc(t.disc)}</p>`;
     }

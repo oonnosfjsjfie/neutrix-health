@@ -354,8 +354,10 @@
         const wrap = document.createElement('div');
         wrap.className = 'mx-sos';
         wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', M ? 'എമർജൻസി' : 'Emergency');
-        const carer = prof.caregiverPhone && prof.caregiverPhone !== 'Not provided' ? prof.caregiverPhone : '';
-        const carerName = String(prof.caregiverName || '').trim().split(/\s+/)[0] || (M ? 'കുടുംബം' : 'family');
+        // The trusted person typed in the profile comes first, then the caregiver. Nothing typed = no button.
+        const trusted = String(prof.trustedPhone || '').trim();
+        const carer = trusted || (prof.caregiverPhone && prof.caregiverPhone !== 'Not provided' ? prof.caregiverPhone : '');
+        const carerName = String((trusted ? prof.trustedName : prof.caregiverName) || '').trim().split(/\s+/)[0] || (M ? 'കുടുംബം' : 'family');
         wrap.innerHTML = `
             <div class="mx-sos-top"><button type="button" class="mx-sos-x" aria-label="${esc(t('close'))}">${svg('back')}</button><h2>${M ? 'എമർജൻസി' : 'Emergency'}</h2></div>
             <p class="mx-sos-tip">${M ? '108 വിളിക്കാൻ ബട്ടൺ 2 സെക്കൻഡ് അമർത്തിപ്പിടിക്കുക.' : 'Hold the button for 2 seconds to call 108 (free ambulance).'}</p>
@@ -363,8 +365,8 @@
                 <button type="button" class="mx-sos-btn" aria-label="${M ? '108 വിളിക്കാൻ അമർത്തിപ്പിടിക്കുക' : 'Hold to call 108'}"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="93"/></svg>
                     <b>108</b><small>${M ? 'അമർത്തിപ്പിടിക്കുക' : 'HOLD TO CALL'}</small></button></div>
             <div class="mx-sos-row">
-                ${carer ? `<a href="tel:${esc(carer.replace(/[^+\d]/g, ''))}">📞 ${M ? `${esc(carerName)}-നെ വിളിക്കുക` : `Call ${esc(carerName)}`}</a>` : `<a href="profile.html">👤 ${M ? 'കുടുംബ നമ്പർ ചേർക്കുക' : 'Add family number'}</a>`}
-                <button type="button" class="mx-sos-loc">📍 ${M ? 'ലൊക്കേഷൻ അയയ്ക്കുക' : 'Share location'}</button>
+                ${carer ? `<a href="tel:${esc(carer.replace(/[^+\d]/g, ''))}">📞 ${M ? `${esc(carerName)}-നെ വിളിക്കുക` : `Call ${esc(carerName)}`}</a>` : ''}
+                <button type="button" class="mx-sos-loc${carer ? "" : " wide"}">📍 ${M ? 'ലൊക്കേഷൻ അയയ്ക്കുക' : 'Share location'}</button>
                 <a class="wide" href="tel:112">🆘 ${M ? '112 വിളിക്കുക (എമർജൻസി)' : 'Call 112 (all emergencies)'}</a>
             </div>
             <p class="mx-sos-msg" aria-live="polite"></p>
