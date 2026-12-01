@@ -4,6 +4,9 @@ name: Flutter screenshots
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -40,7 +43,10 @@ jobs:
           flutter pub get
       - name: Screenshots
         run: flutter test shots/shots_test.dart --reporter expanded --timeout 90s || true
-      - uses: actions/upload-artifact@v4
-        with:
-          name: shots
-          path: flutter_app/shots/out/
+      - name: Save the pictures on the branch flutter-shots-out
+        run: |
+          cd shots/out
+          git init -q && git checkout -q -b flutter-shots-out
+          git -c user.name=Ajay -c user.email=ajay21022010@gmail.com add -A
+          git -c user.name=Ajay -c user.email=ajay21022010@gmail.com commit -qm "Flutter screenshots $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" flutter-shots-out
