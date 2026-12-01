@@ -95,41 +95,56 @@ class _MoreScreenState extends State<MoreScreen> {
               padding: const EdgeInsets.fromLTRB(4, 18, 4, 12),
               child: Text(t.toUpperCase(), style: TextStyle(color: m.muted, fontWeight: FontWeight.w800, fontSize: 12.5, letterSpacing: 1.6)),
             );
-        final tools = <(String, String, void Function(BuildContext))>[
-          ('📄', Data.L('AI Summary', 'AI സംഗ്രഹം'), (c) => openDoc(c, DocKind.summary)),
-          ('📋', T('Reports'), (c) => openReports(c)),
-          ('🫀', T('3D View'), (c) => openBody3d(c)),
-          ('💊', T('Medicine plan'), (c) => openDoc(c, DocKind.plan)),
-          ('✅', Data.L('Daily medicines', 'ദൈനംദിന മരുന്നുകൾ'), (c) => Shell.goTab(c, 1)),
-          ('📅', T('Check-ups'), (c) => openDoc(c, DocKind.checkups)),
-          ('📈', Data.L('Improvements', 'മെച്ചപ്പെടലുകൾ'), (c) => openImprovements(c)),
-          ('📉', Data.L('Charts', 'ചാർട്ടുകൾ'), (c) => openCharts(c)),
-          ('📷', Data.L('Pill photo check', 'ഫോട്ടോ പരിശോധന'), (c) => openPillCheck(c)),
-          ('🎓', Data.L('Quick quiz', 'ചെറിയ ക്വിസ്'), (c) => openTeachBack(c)),
-          ('🗓️', Data.L('Calendar', 'കലണ്ടർ'), (c) => openCalendar(c)),
-          ('🩺', Data.L('Recovery tracker', 'റിക്കവറി ട്രാക്കർ'), (c) => Shell.goTab(c, 2)),
-          ('✉️', T('Ask Doctor'), (c) => openAskDoctor(c)),
-          ('📊', Data.L('Progress report', 'പുരോഗതി റിപ്പോർട്ട്'), (c) => shareDoctorCard(c)),
-          ('🛡️', Data.L('My Care', 'എന്റെ പരിചരണം'), (c) => openCare(c)),
-          ('🧭', Data.L('Recovery path', 'രോഗമുക്തി വഴി'), (c) => openCareFlow(c)),
-          ('🍽️', Data.L('Food checker', 'ഭക്ഷണ പരിശോധന'), (c) => openFoodCheck(c)),
-          ('🟢', Data.L('WhatsApp card', 'WhatsApp കാർഡ്'), (c) => openSummaryCard(c)),
-          ('🆘', Data.L('Emergency card', 'എമർജൻസി കാർഡ്'), (c) => openEmergencyCard(c)),
-          ('🪪', Data.L('Doctor card', 'ഡോക്ടർ കാർഡ്'), (c) => shareDoctorCard(c)),
-          ('👨‍👩‍👧', Data.L('Family sharing', 'കുടുംബവുമായി പങ്കിടൽ'), (c) => openFamily(c)),
-          ('🏃', T('Exercise coach'), (c) => openCoach(c)),
+        // Tools in groups (same groups as the website's side menu), so the sheet reads in order instead of one long grid
+        final groups = <(String, List<(String, String, void Function(BuildContext))>)>[
+          (Data.L('My health', 'എന്റെ ആരോഗ്യം'), [
+            ('📄', Data.L('AI Summary', 'AI സംഗ്രഹം'), (c) => openDoc(c, DocKind.summary)),
+            ('📋', T('Reports'), (c) => openReports(c)),
+            ('🫀', T('3D View'), (c) => openBody3d(c)),
+            ('📈', Data.L('Improvements', 'മെച്ചപ്പെടലുകൾ'), (c) => openImprovements(c)),
+            ('📉', Data.L('Charts', 'ചാർട്ടുകൾ'), (c) => openCharts(c)),
+            ('📊', Data.L('Progress report', 'പുരോഗതി റിപ്പോർട്ട്'), (c) => shareDoctorCard(c)),
+          ]),
+          (Data.L('Medicines & care', 'മരുന്നും പരിചരണവും'), [
+            ('💊', T('Medicine plan'), (c) => openDoc(c, DocKind.plan)),
+            ('✅', Data.L('Daily medicines', 'ദിവസ മരുന്നുകൾ'), (c) => Shell.goTab(c, 1)),
+            ('📷', Data.L('Pill check', 'ഗുളിക പരിശോധന'), (c) => openPillCheck(c)),
+            ('🛡️', Data.L('My Care', 'എന്റെ പരിചരണം'), (c) => openCare(c)),
+            ('🧭', Data.L('Recovery path', 'രോഗമുക്തി വഴി'), (c) => openCareFlow(c)),
+            ('📅', T('Check-ups'), (c) => openDoc(c, DocKind.checkups)),
+          ]),
+          (Data.L('Daily', 'ദിവസവും'), [
+            ('🩺', Data.L('Tracker', 'ട്രാക്കർ'), (c) => Shell.goTab(c, 2)),
+            ('🍽️', Data.L('Food checker', 'ഭക്ഷണ പരിശോധന'), (c) => openFoodCheck(c)),
+            ('🏃', Data.L('Exercise', 'വ്യായാമം'), (c) => openCoach(c)),
+            ('🗓️', Data.L('Calendar', 'കലണ്ടർ'), (c) => openCalendar(c)),
+            ('🎓', Data.L('Quick quiz', 'ചെറിയ ക്വിസ്'), (c) => openTeachBack(c)),
+          ]),
+          (Data.L('Doctor & family', 'ഡോക്ടറും കുടുംബവും'), [
+            ('✉️', T('Ask Doctor'), (c) => openAskDoctor(c)),
+            ('🪪', Data.L('Doctor card', 'ഡോക്ടർ കാർഡ്'), (c) => shareDoctorCard(c)),
+            ('🆘', Data.L('Emergency card', 'എമർജൻസി കാർഡ്'), (c) => openEmergencyCard(c)),
+            ('👨‍👩‍👧', Data.L('Family sharing', 'കുടുംബ പങ്കിടൽ'), (c) => openFamily(c)),
+            ('🟢', Data.L('WhatsApp card', 'WhatsApp കാർഡ്'), (c) => openSummaryCard(c)),
+          ]),
         ];
+        // Tile height grows with the phone's text size, so two-line names never spill into the next row
+        final scale = MediaQuery.textScalerOf(context).scale(13) / 13;
+        Widget grid(List<(String, String, void Function(BuildContext))> items) => GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: EdgeInsets.zero,
+              itemCount: items.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3, mainAxisSpacing: 10, crossAxisSpacing: 10, mainAxisExtent: 58 + 36 * scale.clamp(1.0, 1.8).toDouble()),
+              itemBuilder: (_, i) => SheetTile(items[i].$1, items[i].$2, () => go(items[i].$3)),
+            );
         final dark = theme == 'dark' || (theme == 'system' && MediaQuery.of(context).platformBrightness == Brightness.dark);
         return Container(
           decoration: BoxDecoration(color: m.surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(30)), border: Border(top: BorderSide(color: m.line))),
           child: ListView(controller: widget.scroll, padding: const EdgeInsets.fromLTRB(16, 10, 16, 40), children: [
             Center(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: m.line, borderRadius: BorderRadius.circular(3)))),
-            eyebrow(Data.L('Recovery tools', 'റിക്കവറി ടൂളുകൾ')),
-            GridView.count(
-              crossAxisCount: 3, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 1.62,
-              shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), padding: EdgeInsets.zero,
-              children: [for (final t in tools) SheetTile(t.$1, t.$2, () => go(t.$3))],
-            ),
+            for (final g in groups) ...[eyebrow(g.$1), grid(g.$2)],
             eyebrow(Data.L('Account & settings', 'അക്കൗണ്ടും ക്രമീകരണങ്ങളും')),
             Container(
               decoration: BoxDecoration(color: m.surface2, borderRadius: BorderRadius.circular(24)),

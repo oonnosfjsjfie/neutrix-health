@@ -297,11 +297,22 @@ class SheetTile extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(22),
         onTap: onTap,
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text(icon, style: const TextStyle(fontSize: 26)),
-          const SizedBox(height: 6),
-          Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text(label, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
-        ]),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
+          child: Column(children: [
+            Text(icon, style: const TextStyle(fontSize: 24, height: 1.1)),
+            const SizedBox(height: 6),
+            Expanded(
+              child: Center(
+                child: Text(label,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, height: 1.18)),
+              ),
+            ),
+          ]),
+        ),
       ),
     );
   }
