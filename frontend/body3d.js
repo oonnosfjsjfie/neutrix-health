@@ -20,6 +20,21 @@
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
     // ---------- words ----------
+    // Opened from "Looking after" (family sharing): show that person's shared body areas, nothing of your own
+    let SHARED = null;
+    try { if (window.NX_SHARED_VIEW) SHARED = JSON.parse(sessionStorage.getItem('nxSharedBody') || 'null'); } catch (e) {}
+    if (SHARED) {
+        const st = document.createElement('style');
+        st.textContent = '#nxIssueBar{display:none!important}.nx-shared-note{margin:0 0 12px;padding:10px 14px;border-radius:14px;border:1px solid var(--border-color);background:var(--card-bg);font-weight:600}';
+        document.head.appendChild(st);
+        document.addEventListener('DOMContentLoaded', () => {
+            const main = document.querySelector('main') || document.body;
+            const n = document.createElement('div');
+            n.className = 'nx-shared-note';
+            n.textContent = (window.neutrixLang === 'Malayalam' ? '🤝 പങ്കിട്ടത്: ' : '🤝 Shared with you: ') + (SHARED.name || '') + (window.neutrixLang === 'Malayalam' ? ' — 3D വ്യൂ' : '’s 3D view');
+            main.prepend(n);
+        });
+    }
     const TXT = {
         English: {
             scan: 'NEUTRIX · BODY SCAN', s1: 'Mapping nervous system', s2: 'Building body', s3: 'Placing organs', s4: 'Reading your report',
@@ -65,6 +80,7 @@
 
     // ---------- which areas: AI once per report (saved), simple word match as backup ----------
     function reportText() {
+        if (SHARED) return 'shared';
         try {
             const r = window.loadReport ? loadReport() : null;
             if (!r) return '';
@@ -75,6 +91,7 @@
         } catch (e) { return ''; }
     }    // The reports of this issue in order, and the text the AI reads for each one (3D View report picker)
     function reportStages() {
+        if (SHARED) return [];
         try {
             const r = window.loadReport ? loadReport() : null;
             if (!r || !window.summaryHistory) return [];
@@ -122,6 +139,7 @@
         }
         return { overview: '', areas, simple: true };
     }    async function getBodyMap(textOverride) {
+        if (SHARED) return SHARED.data || null;
         const text = textOverride || reportText();
         if (!text) return null;
         const key = hash(text + '|' + lang() + '|' + bodySex());
@@ -156,6 +174,7 @@
 
     // The body follows the gender in the patient profile: 'male', 'female', or 'neutral' (other / not set)
     function bodySex() {
+        if (SHARED) return SHARED.sex || 'neutral';
         let g = '';
         try { g = String((JSON.parse(localStorage.getItem('neutrix_hospital_profile') || '{}').gender) || '').toLowerCase(); } catch (e) {}
         return g.startsWith('f') ? 'female' : g.startsWith('m') ? 'male' : 'neutral';
@@ -1094,6 +1113,7 @@
         const record = window.loadReport ? loadReport() : null;
         let labData = null, labLoading = false;
         function labTests() {
+            if (SHARED) return [];
             if (labData) return labData;
             const saved = storeGet('neutrixLabTrends');
             if (saved && saved.data && saved.version === reportVersion(record || {})) labData = saved.data.tests || [];
@@ -1101,6 +1121,7 @@
             return labData;
         }
         async function fetchLabs(then) {
+            if (SHARED) return;
             if (labLoading || !record || !navigator.onLine) return;
             labLoading = true;
             try {

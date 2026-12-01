@@ -176,7 +176,7 @@ function renderPeople() {
             <span class="pb-ic">${esc(p.icon || '🧑')}</span><span><b>${esc(p.name)}</b>${p.me ? '' : `<small>${esc(relName(p.relation))} · ${NxPeople.issuesOf(p.id).length}</small>`}${p.me ? `<small>${esc(ml() ? 'നിങ്ങൾ' : 'You')} · ${NxPeople.issuesOf('me').length}</small>` : ''}</span>
         </button>`).join('')}
         <button type="button" class="pb-chip pb-add" id="pbAdd">＋ ${esc(ml() ? 'കുടുംബാംഗം' : 'Add family member')}</button></div>
-        ${active !== 'me' ? `<div class="pb-tools"><button type="button" class="link-btn" id="pbEdit">${esc(ml() ? 'പേര് മാറ്റുക / നീക്കം ചെയ്യുക' : 'Rename or remove')}</button> · <a href="profile.html">${esc(ml() ? 'ഇവരുടെ പ്രൊഫൈൽ' : 'Their profile, allergies, emergency contact')}</a>${(NxPeople.current() || {}).link === 'receive' ? ` · <a href="caregiver.html">${esc(ml() ? 'അവരുടെ ഡോസുകൾ (തത്സമയം)' : 'Their doses and alerts (live)')}</a>` : ''}</div>` : ''}`;
+        ${active !== 'me' ? `<div class="pb-tools"><button type="button" id="pbEdit">✏️ ${esc(ml() ? 'പേര് മാറ്റുക / നീക്കം ചെയ്യുക' : 'Rename or remove')}</button>${(NxPeople.current() || {}).link === 'receive' ? '' : `<a href="profile.html">🪪 ${esc(ml() ? 'ഇവരുടെ പ്രൊഫൈൽ' : 'Their profile, allergies, emergency contact')}</a>`}${(NxPeople.current() || {}).link === 'receive' ? `<a class="pb-live" href="caregiver.html${(NxPeople.current() || {}).code ? '?code=' + encodeURIComponent(NxPeople.current().code) : ''}">🟢 ${esc(ml() ? 'അവരുടെ ഡോസുകൾ, റിപ്പോർട്ടുകൾ (തത്സമയം)' : 'Their doses, reports and alerts (live)')}</a>` : ''}</div>` : ''}`;
     bar.querySelectorAll('[data-person]').forEach(b => b.addEventListener('click', () => {
         NxPeople.setActive(b.dataset.person);
         applyPageTexts();

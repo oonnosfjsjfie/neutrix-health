@@ -99,8 +99,80 @@
             ${(d.week || []).length ? `<div class="nxc-week">${d.week.map(x => `<div class="nxc-day"><div class="nxc-bar"><span style="height:${Math.round(x.due / max * 100)}%"><i style="height:${x.due ? Math.round(x.taken / x.due * 100) : 0}%"></i></span></div><div class="nxc-dl">${esc(new Date(x.d + 'T00:00:00').toLocaleDateString(localeFor(), { weekday: 'short' }))}</div><div class="nxc-dn">${x.taken}/${x.due}</div></div>`).join('')}</div>` : ''}
             ${d.pct >= 0 ? `<p>${esc(L(`Last days: ${d.pct}% of doses taken.`, `കഴിഞ്ഞ ദിവസങ്ങൾ: ${d.pct}% ഡോസ്.`))}</p>` : ''}
             ${(d.low || []).length ? `<p class="nxc-issue">🔁 ${esc(L('Running low', 'തീരാറായി'))}: ${esc(d.low.join(', '))}</p>` : ''}
+            ${moreButtons(code)}
             ${rm}</div>`;
     }
+    // ---------- More they shared: reports, progress report, exercise history, 3D view, messages to the doctor ----------
+    const moreData = {}, lastMore = {};
+    async function getMore(code, force) {
+        if (!force && moreData[code] !== undefined) return;
+        moreData[code] = moreData[code] || null;
+        try { moreData[code] = await F.readMore(code); } catch (e) { console.warn('[caregiver] more', e); }
+        render();
+    }
+    function moreButtons(code) {
+        const m = moreData[code];
+        if (m === undefined) { setTimeout(() => getMore(code), 0); return ''; }
+        if (!m) return '';
+        const b = (view, icon, label, n) => `<button type="button" class="cg-more-btn" data-code="${esc(code)}" data-view="${view}"><span>${icon}</span>${esc(label)}${n ? `<small>${n}</small>` : ''}</button>`;
+        const list = [
+            (m.reports || []).length ? b('reports', '📄', L('Reports', 'റിപ്പോർട്ടുകൾ'), m.reports.length) : '',
+            m.progress ? b('progress', '📊', L('Progress report', 'പുരോഗതി റിപ്പോർട്ട്')) : '',
+            (m.exercise || []).length ? b('exercise', '🏃', L('Exercise history', 'വ്യായാമ ചരിത്രം'), m.exercise.length) : '',
+            m.body && (m.body.areas || []).length ? b('body', '🫀', L('3D view', '3D വ്യൂ')) : '',
+            (m.doctor || []).length ? b('doctor', '✉️', L('Messages to the doctor', 'ഡോക്ടർക്കുള്ള സന്ദേശങ്ങൾ'), m.doctor.length) : ''
+        ].filter(Boolean);
+        return list.length ? `<div class="cg-more">${list.join('')}</div>` : '';
+    }
+    const when = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleString(localeFor(), { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+    const mdHtml = t => window.renderMarkdown ? renderMarkdown(String(t || '')) : `<p>${esc(t).replace(/\n/g, '<br>')}</p>`;
+    function openView(code, view) {
+        const m = moreData[code] || {}, d = data[code] || {};
+        const who = d.name || L('Family member', 'കുടുംബാംഗം');
+        if (view === 'body') {
+            try { sessionStorage.setItem('nxSharedBody', JSON.stringify({ code, name: who, sex: m.sex || 'neutral', data: m.body })); } catch (e) {}
+            location.href = 'body3d.html?shared=' + encodeURIComponent(code);
+            return;
+        }
+        let title = '', html = '';
+        if (view === 'reports') {
+            title = L('Reports', 'റിപ്പോർട്ടുകൾ');
+            html = m.reports.slice().reverse().map((r, i) => `<details class="cg-item"${i === 0 ? ' open' : ''}><summary><b>${esc(r.kind === 'first' ? L('First report', 'ആദ്യ റിപ്പോർട്ട്') : L('Added report', 'ചേർത്ത റിപ്പോർട്ട്'))}</b> <span class="nxh-muted">${esc(when(r.at))}</span>${r.files ? `<small>${esc(r.files)}</small>` : ''}</summary><div class="cg-md">${mdHtml(r.text)}</div></details>`).join('');
+        } else if (view === 'progress') {
+            title = L('Progress report', 'പുരോഗതി റിപ്പോർട്ട്');
+            html = `<p class="nxh-muted">${esc(L('Made ', 'തയ്യാറാക്കിയത് ') + when(m.progress.at))}</p><div class="cg-md">${mdHtml(m.progress.text)}</div>`;
+        } else if (view === 'exercise') {
+            title = L('Exercise history', 'വ്യായാമ ചരിത്രം');
+            html = `<table class="cg-table"><thead><tr><th>${esc(L('Day', 'ദിവസം'))}</th><th>${esc(L('Exercises done', 'ചെയ്ത വ്യായാമങ്ങൾ'))}</th></tr></thead><tbody>${m.exercise.slice().reverse().map(x => `<tr><td>${esc(new Date(x.d + 'T00:00:00').toLocaleDateString(localeFor(), { weekday: 'short', day: 'numeric', month: 'short' }))}</td><td>${x.items.map(i => `${esc(i.n)} · ${i.s}×${i.r ? ` (${i.r} ${esc(L('reps', 'തവണ'))})` : ''}`).join('<br>')}</td></tr>`).join('')}</tbody></table>`;
+        } else if (view === 'doctor') {
+            title = L('Messages sent to the doctor', 'ഡോക്ടർക്ക് അയച്ച സന്ദേശങ്ങൾ');
+            html = m.doctor.slice().reverse().map((x, i) => `<details class="cg-item"${i === 0 ? ' open' : ''}><summary><b>${esc(x.subject || L('Message', 'സന്ദേശം'))}</b> <span class="nxh-muted">${esc(when(x.at))}</span></summary><div class="cg-md" style="white-space:pre-wrap">${esc(x.text)}</div></details>`).join('');
+        }
+        document.getElementById('cgModal')?.remove();
+        const w = document.createElement('div');
+        w.id = 'cgModal';
+        w.className = 'modal-backdrop';
+        w.innerHTML = `<div class="modal-card cg-modal" role="dialog" aria-modal="true"><div class="cg-modal-head"><div><h2>${esc(title)}</h2><p class="nxh-muted">${esc(who)}${d.issue ? ' · ' + esc(d.issue) : ''}</p></div><button type="button" class="btn-secondary cg-close" style="width:auto;margin:0">${esc(L('Close', 'അടയ്ക്കുക'))}</button></div><div class="cg-modal-body">${html}</div></div>`;
+        document.body.appendChild(w);
+        const close = () => w.remove();
+        w.addEventListener('click', e => { if (e.target === w) close(); });
+        w.querySelector('.cg-close').addEventListener('click', close);
+    }
+    if (!document.getElementById('cgMoreStyle')) {
+        const st = document.createElement('style');
+        st.id = 'cgMoreStyle';
+        st.textContent = `.cg-more{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}
+            .cg-more-btn{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:999px;border:1px solid var(--border-color);background:var(--card-bg);color:var(--text-primary);font:700 13.5px/1 inherit;cursor:pointer}
+            .cg-more-btn:hover{border-color:var(--text-primary)}.cg-more-btn small{font-size:11px;padding:2px 7px;border-radius:10px;background:var(--pill-bg,rgba(127,127,127,.15));color:var(--text-muted)}
+            .cg-modal{max-width:760px;width:min(760px,calc(100vw - 24px));max-height:86vh;display:flex;flex-direction:column}
+            .cg-modal-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:10px}.cg-modal-head h2{margin:0}
+            .cg-modal-body{overflow-y:auto;padding-right:4px}
+            .cg-item{border:1px solid var(--border-color);border-radius:14px;padding:10px 14px;margin:0 0 10px}.cg-item summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+            .cg-item summary small{flex-basis:100%;color:var(--text-muted)}.cg-md{margin-top:10px;line-height:1.55;font-size:14.5px}
+            .cg-table{width:100%;border-collapse:collapse;font-size:14px}.cg-table th,.cg-table td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border-color);vertical-align:top}`;
+        document.head.appendChild(st);
+    }
+
     function render() {
         const old = $('cgView').querySelector('.fam-add input');
         const typed = old && old.value ? { v: old.value, focus: document.activeElement === old } : null;
@@ -122,12 +194,13 @@
             F.setWatching([code, ...F.watching().filter(c => c !== code)]);
             load();
         });
-        $('cgView').querySelector('.fam-refresh').addEventListener('click', () => { Object.keys(subs).forEach(c => { subs[c](); delete subs[c]; }); load(); });
+        $('cgView').querySelector('.fam-refresh').addEventListener('click', () => { Object.keys(subs).forEach(c => { subs[c](); delete subs[c]; }); Object.keys(moreData).forEach(c => delete moreData[c]); load(); });
         if (typed) { const inp = $('cgView').querySelector('.fam-add input'); inp.value = typed.v; if (typed.focus) { inp.focus(); inp.setSelectionRange(typed.v.length, typed.v.length); } }
         const nb = $('cgView').querySelector('.cg-notify');
         if (nb) nb.addEventListener('click', async () => { try { await Notification.requestPermission(); } catch (e) {} unlockSound(); render(); });
         $('cgView').querySelectorAll('.fam-rm').forEach(b => b.addEventListener('click', () => { F.setWatching(F.watching().filter(c => c !== b.dataset.code)); delete data[b.dataset.code]; if (subs[b.dataset.code]) { subs[b.dataset.code](); delete subs[b.dataset.code]; } render(); }));
         $('cgView').querySelectorAll('.fam-card[data-code]').forEach(c => { c.id = 'cg-' + c.dataset.code; });
+        $('cgView').querySelectorAll('.cg-more-btn').forEach(b => b.addEventListener('click', () => openView(b.dataset.code, b.dataset.view)));
     }
     const errText = e => /permission|insufficient/i.test(String(e && (e.code || e.message))) ? L('Not shared any more, or sharing is not switched on yet.', 'ഇനി പങ്കിടുന്നില്ല.') : L('Could not load. Check the internet.', 'ലോഡ് ചെയ്യാനായില്ല. ഇന്റർനെറ്റ് നോക്കുക.');
     async function load() {
@@ -141,6 +214,7 @@
                 let first = true;
                 subs[c] = await F.watch(c, d => {
                     data[c] = d; live = true;
+                    if (Date.now() - (lastMore[c] || 0) > 120000) { lastMore[c] = Date.now(); getMore(c, true); }
                     check(c, first && !seen[c]); first = false;
                     render();
                 }, e => { console.warn('[caregiver] live', e); data[c] = { error: errText(e) }; delete subs[c]; render(); });

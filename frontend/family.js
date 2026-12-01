@@ -42,12 +42,57 @@
             if (a) { out.week = a.days.map(d => ({ d: d.day, due: d.due, taken: d.taken })); out.pct = a.pct == null ? -1 : a.pct; }
             out.low = NxCare.refills().filter(r => r.low).map(r => `${r.name} (${r.daysLeft}d)`.slice(0, 60)).slice(0, 10);
             out.alerts = NxCare.urgentReadings().map(x => x.split('.')[0].slice(0, 140)).slice(0, 3);
+            // red-flag medicine safety warnings are shown to family too
+            try {
+                const sch2 = storeGet('neutrixSchedule');
+                const doses2 = sch2 && window.dosesForDay ? dosesForDay(sch2, todayK()) : [];
+                NxCare.safety(doses2).filter(x => x.level === 'high').slice(0, 2).forEach(x => out.alerts.push(('💊 ' + x.title).slice(0, 140)));
+            } catch (e) {}
         }
         const since = Date.now() - 3 * 86400000;
         (storeGet('neutrixSymptoms') || []).filter(s => new Date(s.at).getTime() >= since && (s.severity === 'severe' || /chest pain|breathless|faint|bleeding|weakness/i.test(s.symptoms.join(' '))))
             .slice(-3).forEach(s => out.alerts.push(`${s.symptoms.join(', ')} (${s.severity}, ${new Date(s.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })})`.slice(0, 140)));
         out.alerts = out.alerts.slice(0, 5);
         return out;
+    }
+
+    // More for family (never the patient profile): reports and summaries, the progress report, exercise history,
+    // the 3D view's body areas and the messages sent to the doctor. Kept at shareMore/{code}.
+    function more() {
+        const cut = (x, n) => String(x == null ? '' : x).slice(0, n);
+        const pick = m => (m && typeof m === 'object') ? (m.English || m.Malayalam || Object.values(m)[0] || '') : (m || '');
+        const out = { reports: [], progress: null, exercise: [], body: null, sex: 'neutral', doctor: [] };
+        try {
+            const r = storeGet('neutrixReport');
+            if (r && window.summaryHistory) {
+                out.reports = summaryHistory(r).filter(h => h && h.summary).slice(-6).map(h => ({ at: cut(h.createdAt, 30), kind: cut(h.kind, 12), files: cut(h.files, 200), text: cut(pick(h.summary), 6000) }));
+                if (!out.reports.length && r.summaries) out.reports = [{ at: cut(r.createdAt, 30), kind: 'first', files: '', text: cut(pick(r.summaries), 6000) }];
+            }
+        } catch (e) {}
+        try { const p = storeGet('neutrixProgressReport'); if (p && p.markdown) out.progress = { at: cut(p.createdAt, 30), text: cut(p.markdown, 9000) }; } catch (e) {}
+        try {
+            const log = storeGet('neutrixExerciseLog') || {};
+            out.exercise = Object.keys(log).sort().slice(-30).map(d => ({ d, items: Object.values(log[d] || {}).slice(0, 8).map(e => ({ n: cut(e.name_en || e.name || 'Exercise', 60), s: e.sessions || 0, r: e.reps || 0 })) }));
+        } catch (e) {}
+        try {
+            const b = storeGet('neutrixBodyMap');
+            const data = b && (b.data || (b.maps && b.maps[b.key]));
+            if (data && Array.isArray(data.areas)) out.body = { overview: cut(data.overview, 600), areas: data.areas.slice(0, 12).map(a => JSON.parse(JSON.stringify(a))) };
+            const g = String((JSON.parse(localStorage.getItem('neutrix_hospital_profile') || '{}').gender) || '').toLowerCase();
+            out.sex = g.startsWith('f') ? 'female' : g.startsWith('m') ? 'male' : 'neutral';
+        } catch (e) {}
+        try { out.doctor = (storeGet('neutrixBriefLog') || []).slice(-20).map(m => ({ at: cut(m.at, 30), subject: cut(m.subject, 160), text: cut(m.text, 3000) })); } catch (e) {}
+        if (out.body && JSON.stringify(out.body).length > 60000) out.body = null;
+        return out;
+    }
+    async function pushMore(d, user, code) {
+        try { await d.collection('shareMore').doc(code).set({ ...more(), owner: user.uid, v: 1, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }); }
+        catch (e) { console.warn('[family] more', e); }
+    }
+    async function readMore(code) {
+        const { db: d } = await db();
+        const snap = await d.collection('shareMore').doc(cleanCode(code)).get();
+        return snap.exists ? snap.data() : null;
     }
 
     let timer = null;
@@ -60,6 +105,7 @@
                 try {
                     const { db: d, user } = await db();
                     await d.collection('shares').doc(share.code).set({ ...summary(), owner: user.uid, v: 1, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+                    pushMore(d, user, share.code);
                     resolve(true);
                 } catch (e) { console.warn('[family] update', e); resolve(false); }
             }, 800);
@@ -70,12 +116,13 @@
         const code = newCode();
         await d.collection('shares').doc(code).set({ ...summary(), owner: user.uid, v: 1, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
         storeSet('neutrixShare', { code, since: new Date().toISOString() });
+        pushMore(d, user, code);
         return code;
     }
     async function stop() {
         const share = storeGet('neutrixShare');
         if (share && share.code) {
-            try { const { db: d } = await db(); await d.collection('shares').doc(share.code).delete(); } catch (e) { console.warn('[family] stop', e); }
+            try { const { db: d } = await db(); await d.collection('shareMore').doc(share.code).delete().catch(() => {}); await d.collection('shares').doc(share.code).delete(); } catch (e) { console.warn('[family] stop', e); }
         }
         try { localStorage.removeItem('neutrixShare'); } catch (e) {}
     }
@@ -93,7 +140,7 @@
     }
     // Keep the shared copy fresh when the patient logs readings or symptoms, ticks doses or updates refills
     (function pushOnChange() {
-        const KEYS = /^(neutrixSchedule|neutrixTracker|neutrixSymptoms|neutrixRefills)(::|$)/;
+        const KEYS = /^(neutrixSchedule|neutrixTracker|neutrixSymptoms|neutrixRefills|neutrixReport|neutrixProgressReport|neutrixExerciseLog|neutrixBodyMap|neutrixBriefLog)(::|$)/;
         const set = Storage.prototype.setItem;
         Storage.prototype.setItem = function (k, v) {
             const r = set.apply(this, arguments);
@@ -105,7 +152,7 @@
     const watching = () => { try { return JSON.parse(localStorage.getItem('neutrixWatching') || '[]'); } catch (e) { return []; } };
     const setWatching = list => { try { localStorage.setItem('neutrixWatching', JSON.stringify(list.slice(0, 10))); } catch (e) {} };
 
-    window.NxFamily = { update, start, stop, read, watch, summary, watching, setWatching, fmtCode, cleanCode };
+    window.NxFamily = { update, start, stop, read, readMore, more, watch, summary, watching, setWatching, fmtCode, cleanCode };
     // keep the shared copy fresh whenever a page with it opens
     if (storeGet('neutrixShare')) setTimeout(update, 1500);
 })();

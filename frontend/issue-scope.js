@@ -63,7 +63,10 @@
 
     const activeId = rawGet.call(localStorage, ACTIVE_KEY);
     const issue = issues.find(i => i.id === activeId);
-    if (!issue) {
+    // A family member's shared 3D view (from Looking after) does not need an issue of your own
+    const sharedView = /[?&]shared=/.test(location.search) && /body3d\.html$/.test(location.pathname);
+    if (sharedView) window.NX_SHARED_VIEW = true;
+    if (!issue && !sharedView) {
         location.replace('issues.html');
         return;
     }

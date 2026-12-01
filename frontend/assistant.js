@@ -166,6 +166,7 @@
     .nxa-msg.me { background: #111827; color: #fff; border-bottom-right-radius: 5px; align-self: flex-end; }
     [data-theme="dark"] .nxa-msg.me { background: #e2e8f0; color: #0f172a; }
     .nxa-msg.note { align-self: center; font-size: 13px; color: var(--text-muted, #64748b); background: none; padding: 2px 6px; text-align: center; }
+    .nxa-msg a.nxa-link { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
     .nxa-msg ul { margin: 6px 0 2px 18px; padding: 0; } .nxa-msg p { margin: 0 0 6px; } .nxa-msg p:last-child { margin: 0; }
     .nxa-msg .nxa-more { margin-top: 8px; border-top: 1px dashed rgba(127,127,127,.35); padding-top: 8px; }
     .nxa-ask { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
@@ -285,6 +286,15 @@
             paint();
         }));
         dock.querySelector('.nxa-stop').addEventListener('click', stopAll);
+        // links in her answers: open the page (in the phone app, the app's own screen)
+        log.addEventListener('click', e => {
+            const a = e.target.closest && e.target.closest('a.nxa-link');
+            if (!a || /^https/i.test(a.getAttribute('href'))) return;
+            e.preventDefault();
+            const page = a.getAttribute('href').split('#')[0];
+            setExpanded(false);
+            if (NH) NH.go(a.getAttribute('href')); else location.href = a.getAttribute('href');
+        });
         dock.querySelector('.nxa-lang').addEventListener('click', () => setEmmaLang(lang() === 'Malayalam' ? 'English' : 'Malayalam', true));
 
         cursor = document.createElement('div');
@@ -383,7 +393,9 @@
         const lines = esc(s).split(/\n/);
         let html = '', inList = false;
         for (const raw of lines) {
-            const line = raw.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+            // [text](link) -> a real link (pages of this site or https), never the brackets
+            const line = raw.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+                .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (all, text, url) => /^(https:\/\/[^"'<>]+|[a-z0-9-]+\.html(#[\w-]+)?)$/i.test(url) ? `<a class="nxa-link" href="${url}"${/^https/i.test(url) ? ' target="_blank" rel="noopener"' : ''}>${text}</a>` : text);
             const m = /^\s*(?:[-*•]|\d+[.)])\s+(.*)/.exec(line);
             if (m) { if (!inList) { html += '<ul>'; inList = true; } html += `<li>${m[1]}</li>`; continue; }
             if (inList) { html += '</ul>'; inList = false; }

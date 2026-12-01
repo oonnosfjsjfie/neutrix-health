@@ -703,7 +703,9 @@ function miniMarkdown(text) {
         .replace(/`([^`]+)`/g, '<code>$1</code>')
         .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
         .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>')
-        .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+        .replace(/\[([^\]]+)\]\(([a-z0-9-]+\.html(?:#[\w-]+)?)\)/gi, '<a href="$2">$1</a>')       // pages of this site
+        .replace(/\[([^\]]+)\]\(([^)\s]*)\)/g, '$1');                                             // anything else: just the words
     const out = [];
     let list = null;        // 'ul' or 'ol'
     let para = [];

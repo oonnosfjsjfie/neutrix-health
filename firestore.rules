@@ -54,6 +54,23 @@ service cloud.firestore {
       allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
     }
 
+    // More for family (never the patient profile): earlier reports and summaries, the progress report, exercise
+    // history, the 3D view's body areas and messages sent to the doctor. Same code, same owner as shares/{code}.
+    match /shareMore/{code} {
+      allow get: if request.auth != null;
+      allow list: if false;
+      allow create, update: if request.auth != null
+        && code.matches('^[A-Z2-9]{10}$')
+        && request.resource.data.owner == request.auth.uid
+        && (resource == null || resource.data.owner == request.auth.uid)
+        && request.resource.data.keys().hasOnly(['owner', 'v', 'reports', 'progress', 'exercise', 'body', 'sex', 'doctor', 'updatedAt'])
+        && request.resource.data.reports is list && request.resource.data.reports.size() <= 6
+        && request.resource.data.exercise is list && request.resource.data.exercise.size() <= 30
+        && request.resource.data.doctor is list && request.resource.data.doctor.size() <= 20
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+    }
+
     // ---------- Ratings and problem reports ----------
     // Anyone (signed in or not) can send one; only admins can read or delete them.
     match /feedback/{id} {

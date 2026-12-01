@@ -8,7 +8,7 @@
     <script src="pwa.js?v=20261128s" defer></script>
     <script src="native-app.js?v=20261201h"></script>
     <script src="app-shell.js?v=20261201e"></script>
-    <script src="assistant.js?v=20261201j" defer></script>
+    <script src="assistant.js?v=20261201k" defer></script>
     <link rel="apple-touch-icon" href="assets/neutrix-icon.png">
     <!-- Accounts + online saving (must load before issue-scope.js) -->
     <script src="firebase-config.js?v=20261128t"></script>
@@ -195,8 +195,11 @@
         .people-bar .pb-chip.on { border-color: var(--accent, #0c9b80); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #0c9b80) 25%, transparent); }
         .people-bar .pb-ic { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; background: color-mix(in srgb, var(--accent, #0c9b80) 14%, transparent); }
         .people-bar .pb-add { border-style: dashed; padding-left: 16px; font-weight: 700; }
-        .people-bar .pb-tools { margin-top: 8px; font-size: 13px; }
-        .people-bar .link-btn { background: none; border: 0; padding: 0; color: var(--accent, #0c9b80); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
+        .people-bar .pb-tools { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+        .people-bar .pb-tools > a, .people-bar .pb-tools > button { display: inline-flex; align-items: center; gap: 6px; padding: 9px 15px; border-radius: 999px;
+            border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-primary); font: 700 13.5px/1.2 inherit; text-decoration: none; cursor: pointer; }
+        .people-bar .pb-tools > a:hover, .people-bar .pb-tools > button:hover { border-color: var(--text-primary); }
+        .people-bar .pb-tools > .pb-live { border-color: color-mix(in srgb, #10b981 55%, transparent); background: color-mix(in srgb, #10b981 12%, var(--card-bg)); }
     </style>
 </head>
 <body data-page="issues" data-title-key="pageTitle">
@@ -301,11 +304,11 @@
         </form>
     </div>
 
-    <script src="common.js?v=20261201d"></script>
+    <script src="common.js?v=20261201e"></script>
     <script src="account-menu.js?v=20261030e"></script>
     <script src="feedback.js?v=20261030c"></script>
-    <script src="family.js?v=20261201f"></script>
-    <script src="issues.js?v=20261201f"></script>
+    <script src="family.js?v=20261201g"></script>
+    <script src="issues.js?v=20261201g"></script>
     <script src="nx-notify.js?v=20261129n1"></script>
 </body>
 </html>
