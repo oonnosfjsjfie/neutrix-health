@@ -285,7 +285,7 @@
         const webCheck = async force => {
             if (!navigator.onLine) return 'offline';
             if (webBusy) return 'busy';
-            if (!force && Date.now() - (+sessionStorage.getItem('nxWebCheck') || 0) < 20 * 60 * 1000) return 'skip';
+            if (!force && Date.now() - (+sessionStorage.getItem('nxWebCheck') || 0) < 2 * 60 * 1000) return 'skip';
             try { sessionStorage.setItem('nxWebCheck', String(Date.now())); } catch (e) {}
             webBusy = true;
             try {
