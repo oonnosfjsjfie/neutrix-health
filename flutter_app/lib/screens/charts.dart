@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import '../core/care.dart';
 import '../core/data.dart';
 import '../core/kv.dart';
-import '../core/pdfs.dart';
 import '../ui/chrome.dart';
 import '../ui/ml.dart';
 import '../core/insights.dart';

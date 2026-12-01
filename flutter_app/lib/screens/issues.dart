@@ -1,10 +1,13 @@
 // My medical issues: pick one, or add a new one (same list as the website).
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/cloud.dart';
 import '../core/data.dart';
+import '../core/family.dart';
 import '../core/kv.dart';
 import '../ui/chrome.dart';
+import 'web_feature.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -375,7 +378,11 @@ class _PeopleBar extends StatelessWidget {
       if (active != 'me')
         Padding(
           padding: const EdgeInsets.only(top: 6),
-          child: TextButton(onPressed: () => _personSheet(context, Data.currentPerson()), child: Text(Data.L('Rename or remove', 'പേര് മാറ്റുക / നീക്കം ചെയ്യുക'), style: TextStyle(color: m.mint))),
+          child: Wrap(children: [
+            TextButton(onPressed: () => _personSheet(context, Data.currentPerson()), child: Text(Data.L('Rename or remove', 'പേര് മാറ്റുക / നീക്കം ചെയ്യുക'), style: TextStyle(color: m.mint))),
+            if ('${Data.currentPerson()['link']}' == 'receive')
+              TextButton(onPressed: () => openPage(context, 'caregiver.html', Data.L('Looking after', 'പരിചരിക്കുന്നവർ')), child: Text(Data.L('Their doses and alerts (live)', 'അവരുടെ ഡോസുകൾ (തത്സമയം)'), style: TextStyle(color: m.mint))),
+          ]),
         ),
     ]);
   }
@@ -384,60 +391,179 @@ class _PeopleBar extends StatelessWidget {
 void _personSheet(BuildContext context, Map<String, dynamic>? p) {
   final name = TextEditingController(text: p == null ? '' : '${p['name']}');
   var rel = p == null ? 'Mother' : '${p['relation']}';
-  String err = '';
+  var mode = '${p?['link'] ?? 'share'}' == 'receive' ? 'receive' : 'share';
+  final code = TextEditingController(text: mode == 'receive' && '${p?['code'] ?? ''}'.isNotEmpty ? Family.fmt('${p!['code']}') : '');
+  String err = '', shown = '';
+  var busy = false;
+  String? myCode() => Family.share()?['code'] as String?;
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, set) => Padding(
-        padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(p == null ? Data.L('Add a family member', 'കുടുംബാംഗത്തെ ചേർക്കുക') : Data.L('Family member', 'കുടുംബാംഗം'), style: display(22, MX.of(ctx).text)),
-          const SizedBox(height: 6),
-          Text(Data.L('Each person gets their own profile, medical issues, reports and medicines. You manage them all from this one login.', 'ഓരോരുത്തർക്കും സ്വന്തം പ്രൊഫൈലും പ്രശ്നങ്ങളും റിപ്പോർട്ടുകളും മരുന്നുകളും.'),
-              style: TextStyle(color: MX.of(ctx).muted, height: 1.4)),
-          const SizedBox(height: 14),
-          TextField(controller: name, decoration: InputDecoration(labelText: Data.L('Name', 'പേര്')), textCapitalization: TextCapitalization.words),
-          const SizedBox(height: 12),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final r in _rel) ChoiceChip(label: Text('${r[2]} ${Data.L(r[0], r[1])}'), selected: rel == r[0], onSelected: (_) => set(() => rel = r[0])),
-          ]),
-          if (err.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(err, style: TextStyle(color: MX.of(ctx).coral))),
-          const SizedBox(height: 16),
-          Row(children: [
-            if (p != null)
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () {
-                    if (!Data.removePerson('${p['id']}')) {
-                      set(() => err = Data.L('Delete their medical issues first.', 'ആദ്യം ഇവരുടെ മെഡിക്കൽ പ്രശ്നങ്ങൾ ഇല്ലാതാക്കുക.'));
-                      return;
-                    }
-                    Navigator.pop(ctx);
-                  },
-                  child: Text(Data.L('Remove', 'നീക്കം ചെയ്യുക')),
+    builder: (ctx) => StatefulBuilder(builder: (ctx, set) {
+      final m = MX.of(ctx);
+      Widget seg(String id, String title, String sub) => Expanded(
+            child: GestureDetector(
+              onTap: () => set(() {
+                mode = id;
+                err = '';
+              }),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(13, 11, 13, 11),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: mode == id ? m.mint : m.line, width: 1.5),
+                  color: mode == id ? m.mint.withValues(alpha: .12) : null,
                 ),
-              ),
-            if (p != null) const SizedBox(width: 10),
-            Expanded(
-              child: FilledButton(
-                onPressed: () {
-                  if (name.text.trim().isEmpty) return;
-                  final icon = _rel.firstWhere((r) => r[0] == rel, orElse: () => _rel.last)[2];
-                  if (p == null) {
-                    Data.setActivePerson(Data.addPerson(name.text, rel, icon));
-                  } else {
-                    Data.updatePerson('${p['id']}', {'name': name.text.trim(), 'relation': rel, 'icon': icon});
-                  }
-                  Navigator.pop(ctx);
-                },
-                child: Text(p == null ? Data.L('Add', 'ചേർക്കുക') : Data.L('Save', 'സേവ്')),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+                  const SizedBox(height: 3),
+                  Text(sub, style: TextStyle(color: m.muted, fontSize: 12, height: 1.3)),
+                ]),
               ),
             ),
+          );
+      final share = mode == 'share';
+      final current = shown.isNotEmpty ? shown : (myCode() ?? '');
+      return Padding(
+        padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(p == null ? Data.L('Add a family member', 'കുടുംബാംഗത്തെ ചേർക്കുക') : Data.L('Family member', 'കുടുംബാംഗം'), style: display(22, m.text)),
+            const SizedBox(height: 6),
+            Text(Data.L('Each person gets their own profile, medical issues, reports and medicines. You manage them all from this one login.', 'ഓരോരുത്തർക്കും സ്വന്തം പ്രൊഫൈലും പ്രശ്നങ്ങളും റിപ്പോർട്ടുകളും മരുന്നുകളും.'),
+                style: TextStyle(color: m.muted, height: 1.4)),
+            const SizedBox(height: 14),
+            TextField(controller: name, decoration: InputDecoration(labelText: Data.L('Name', 'പേര്')), textCapitalization: TextCapitalization.words),
+            const SizedBox(height: 12),
+            Text(Data.L('RELATION', 'ബന്ധം'), style: TextStyle(color: m.muted, fontWeight: FontWeight.w800, fontSize: 12, letterSpacing: 1.4)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final r in _rel) ChoiceChip(label: Text('${r[2]} ${Data.L(r[0], r[1])}'), selected: rel == r[0], onSelected: (_) => set(() => rel = r[0])),
+            ]),
+            const SizedBox(height: 14),
+            Text(Data.L('SHARE OR RECEIVE', 'പങ്കിടുക / സ്വീകരിക്കുക'), style: TextStyle(color: m.muted, fontWeight: FontWeight.w800, fontSize: 12, letterSpacing: 1.4)),
+            const SizedBox(height: 8),
+            Row(children: [
+              seg('share', '📤 ${Data.L('Share', 'പങ്കിടുക')}', Data.L('They see my doses and alerts', 'അവർക്ക് എന്റെ ഡോസുകളും അലേർട്ടുകളും കാണാം')),
+              const SizedBox(width: 8),
+              seg('receive', '📥 ${Data.L('Receive', 'സ്വീകരിക്കുക')}', Data.L('I see their doses and alerts', 'എനിക്ക് അവരുടേത് കാണാം')),
+            ]),
+            const SizedBox(height: 14),
+            Text(Data.L('CODE', 'കോഡ്'), style: TextStyle(color: m.muted, fontWeight: FontWeight.w800, fontSize: 12, letterSpacing: 1.4)),
+            const SizedBox(height: 8),
+            if (share)
+              Row(children: [
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                    decoration: BoxDecoration(color: m.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: m.line)),
+                    child: Text(current.isEmpty ? Data.L('Made when you press Add', 'ചേർക്കുമ്പോൾ ഉണ്ടാകും') : Family.fmt(current),
+                        style: current.isEmpty ? TextStyle(color: m.muted) : const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, letterSpacing: 2, fontFamily: 'monospace')),
+                  ),
+                ),
+                if (current.isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  OutlinedButton(onPressed: () => Clipboard.setData(ClipboardData(text: current)), child: Text(Data.L('Copy', 'കോപ്പി'))),
+                ],
+              ])
+            else
+              TextField(
+                controller: code,
+                textCapitalization: TextCapitalization.characters,
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, letterSpacing: 2, fontFamily: 'monospace'),
+                decoration: const InputDecoration(hintText: 'XXXXX-XXXXX'),
+                onChanged: (v) {
+                  final f = Family.fmt(Family.clean(v));
+                  if (f != v) code.value = TextEditingValue(text: f, selection: TextSelection.collapsed(offset: f.length));
+                },
+              ),
+            const SizedBox(height: 6),
+            Text(
+              share
+                  ? (shown.isNotEmpty
+                      ? Data.L('Sharing is on. Give them this code: in their Neutrix app they choose Receive and type it.', 'പങ്കിടൽ ഓണാണ്. ഈ കോഡ് അവർക്ക് നൽകുക.')
+                      : Data.L("Give this code to them. In their Neutrix app they choose Receive and type it. They only see today's doses, the last 7 days, refills and alerts, never your reports.", 'ഈ കോഡ് അവർക്ക് നൽകുക. റിപ്പോർട്ടുകൾ കാണില്ല.'))
+                  : Data.L('Type the 10-character code from their Neutrix app (Share). You will see their doses and alerts live.', 'അവരുടെ Neutrix-ലെ 10 അക്ഷര കോഡ് ടൈപ്പ് ചെയ്യുക.'),
+              style: TextStyle(color: m.muted, fontSize: 12.5, height: 1.4),
+            ),
+            if (err.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(err, style: TextStyle(color: m.coral))),
+            const SizedBox(height: 16),
+            Row(children: [
+              if (p != null && shown.isEmpty) ...[
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () {
+                      if (!Data.removePerson('${p['id']}')) {
+                        set(() => err = Data.L('Delete their medical issues first.', 'ആദ്യം ഇവരുടെ മെഡിക്കൽ പ്രശ്നങ്ങൾ ഇല്ലാതാക്കുക.'));
+                        return;
+                      }
+                      if ('${p['link']}' == 'receive') Family.setWatching(Family.watching().where((c) => c != '${p['code']}').toList());
+                      Navigator.pop(ctx);
+                    },
+                    child: Text(Data.L('Remove', 'നീക്കം ചെയ്യുക')),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: FilledButton(
+                  onPressed: busy
+                      ? null
+                      : shown.isNotEmpty
+                          ? () => Navigator.pop(ctx)
+                          : () async {
+                              if (name.text.trim().isEmpty) return;
+                              set(() {
+                                busy = true;
+                                err = '';
+                              });
+                              String c = '';
+                              try {
+                                if (share) {
+                                  c = myCode() ?? await Family.start();
+                                } else {
+                                  c = Family.clean(code.text);
+                                  if (c.length != 10) throw 'code';
+                                  if (await Family.read(c) == null) throw 'nocode';
+                                  Family.setWatching([c, ...Family.watching().where((x) => x != c)]);
+                                }
+                              } catch (e) {
+                                set(() {
+                                  busy = false;
+                                  err = e == 'code'
+                                      ? Data.L('Type the full 10-character code.', '10 അക്ഷര കോഡ് മുഴുവൻ ടൈപ്പ് ചെയ്യുക.')
+                                      : e == 'nocode'
+                                          ? Data.L('No one is sharing with this code. Check it with them.', 'ഈ കോഡിൽ ആരും പങ്കിടുന്നില്ല.')
+                                          : Data.L('Could not connect. Check the internet and try again.', 'കണക്റ്റ് ചെയ്യാനായില്ല.');
+                                });
+                                return;
+                              }
+                              final icon = _rel.firstWhere((r) => r[0] == rel, orElse: () => _rel.last)[2];
+                              final fields = {'name': name.text.trim(), 'relation': rel, 'icon': icon, 'link': mode, 'code': c};
+                              if (p == null) {
+                                final id = Data.addPerson(name.text, rel, icon);
+                                Data.updatePerson(id, fields);
+                                Data.setActivePerson(id);
+                              } else {
+                                Data.updatePerson('${p['id']}', fields);
+                              }
+                              if (share) {
+                                set(() {
+                                  busy = false;
+                                  shown = c; // show the code to give them
+                                });
+                              } else if (ctx.mounted) {
+                                Navigator.pop(ctx);
+                              }
+                            },
+                  child: Text(shown.isNotEmpty ? Data.L('Done', 'ശരി') : busy ? '…' : (p == null ? Data.L('Add', 'ചേർക്കുക') : Data.L('Save', 'സേവ്'))),
+                ),
+              ),
+            ]),
           ]),
-        ]),
-      ),
-    ),
+        ),
+      );
+    }),
   );
 }
