@@ -16,8 +16,19 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Emoji font
-        run: sudo apt-get install -y fonts-noto-color-emoji >/dev/null 2>&1 || true
+      - name: Fonts (Inter, Bricolage Grotesque, emoji) as fixed weights
+        run: |
+          pip install -q fonttools
+          mkdir -p shots/fonts && cd shots/fonts
+          G=https://raw.githubusercontent.com/google/fonts/main/ofl
+          curl -sfL -o inter.ttf "$G/inter/Inter%5Bopsz,wght%5D.ttf"
+          curl -sfL -o brico.ttf "$G/bricolagegrotesque/BricolageGrotesque%5Bopsz,wdth,wght%5D.ttf"
+          curl -sfL -o emoji.ttf https://raw.githubusercontent.com/googlefonts/noto-emoji/main/fonts/NotoColorEmoji.ttf || true
+          for w in 400 500 600 700 800; do
+            fonttools varLib.instancer -q -o inter_$w.ttf inter.ttf wght=$w opsz=14
+            fonttools varLib.instancer -q -o brico_$w.ttf brico.ttf wght=$w opsz=48 wdth=100
+          done
+          rm inter.ttf brico.ttf; ls
       - name: Safety and care rules
         run: |
           npm i --no-save --prefix "$RUNNER_TEMP/gen" acorn@8 >/dev/null
@@ -28,7 +39,7 @@ jobs:
           rm -rf test
           flutter pub get
       - name: Screenshots
-        run: flutter test shots/shots_test.dart --reporter expanded || true
+        run: flutter test shots/shots_test.dart --reporter expanded --timeout 90s || true
       - uses: actions/upload-artifact@v4
         with:
           name: shots
