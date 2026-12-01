@@ -77,7 +77,7 @@ def care_flow(report: str, language: str = "English") -> dict:
                     warnings.append({
                         "sign": _txt(w.get("sign"), 120),
                         "action": _txt(w.get("action"), 160) or ("Call your doctor" if language == "English" else "ഡോക്ടറെ വിളിക്കുക"),
-                        "urgent": bool(w.get("urgent")),
+                        "urgent": w.get("urgent") is True or str(w.get("urgent")).strip().lower() in ("true", "yes"),
                         "from": _txt(w.get("from"), 240),
                     })
                 print(f"[care-flow] {model}: {len(steps)} steps, {len(warnings)} warnings")
