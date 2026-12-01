@@ -30,6 +30,9 @@ Future<void> _shot(WidgetTester t, String name) async {
     File('shots/out/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
   });
   debugPrint('shot $name');
+  // let timers finish (update check, saving)
+  await t.pumpWidget(const SizedBox());
+  await t.pump(const Duration(seconds: 5));
 }
 
 Future<void> _app(WidgetTester t, Widget home, {double h = 915}) async {
@@ -54,7 +57,18 @@ void main() {
     await fam('Inter', 'inter_');
     await fam('Bricolage Grotesque', 'brico_');
     await fam('Roboto', 'inter_');
-    if (File('shots/fonts/emoji.ttf').existsSync()) await fam('Noto Color Emoji', 'emoji');
+    // Material icons, and colour emoji from the system
+    final root = Platform.environment['FLUTTER_ROOT'] ?? '';
+    final icons = File('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+    if (icons.existsSync()) {
+      await (FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(icons.readAsBytesSync())))).load();
+    }
+    final emoji = File('/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf');
+    if (emoji.existsSync()) {
+      for (final n in ['Noto Color Emoji', 'NotoColorEmoji']) {
+        await (FontLoader(n)..addFont(Future.value(ByteData.sublistView(emoji.readAsBytesSync())))).load();
+      }
+    }
     final seed = jsonDecode(File('shots/kv_seed.json').readAsStringSync()) as Map<String, dynamic>;
     seed.forEach((k, v) => KV.i.set(k, '$v', fromSync: true));
     await Care.load();
@@ -66,6 +80,7 @@ void main() {
     final tag = h > 1000 ? '_full' : '';
     testWidgets('home$tag', (t) async {
       await _app(t, const Shell(), h: h);
+      shell(t).go(0);
       await _shot(t, 'home$tag');
     });
     testWidgets('medicines$tag', (t) async {

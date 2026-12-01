@@ -22,16 +22,22 @@ jobs:
       - name: Fonts (Inter, Bricolage Grotesque, emoji) as fixed weights
         run: |
           pip install -q fonttools
+          sudo apt-get install -y fonts-noto-color-emoji >/dev/null 2>&1 || true
           mkdir -p shots/fonts && cd shots/fonts
           G=https://raw.githubusercontent.com/google/fonts/main/ofl
           curl -sfL -o inter.ttf "$G/inter/Inter%5Bopsz,wght%5D.ttf"
           curl -sfL -o brico.ttf "$G/bricolagegrotesque/BricolageGrotesque%5Bopsz,wdth,wght%5D.ttf"
           curl -sfL -o emoji.ttf https://raw.githubusercontent.com/googlefonts/noto-emoji/main/fonts/NotoColorEmoji.ttf || true
-          for w in 400 500 600 700 800; do
+          mkdir -p ../../google_fonts
+          for p in 400:Regular 500:Medium 600:SemiBold 700:Bold 800:ExtraBold; do
+            w=${p%%:*}; n=${p##*:}
             fonttools varLib.instancer -q -o inter_$w.ttf inter.ttf wght=$w opsz=14
             fonttools varLib.instancer -q -o brico_$w.ttf brico.ttf wght=$w opsz=48 wdth=100
+            cp inter_$w.ttf ../../google_fonts/Inter-$n.ttf; cp brico_$w.ttf ../../google_fonts/BricolageGrotesque-$n.ttf
           done
-          rm inter.ttf brico.ttf; ls
+          rm inter.ttf brico.ttf; ls . ../../google_fonts
+          # the app finds them as its own files (no download in the test)
+          sed -i 's|    - assets/icon.png|    - assets/icon.png\n    - google_fonts/|' ../../pubspec.yaml
       - name: Safety and care rules
         run: |
           npm i --no-save --prefix "$RUNNER_TEMP/gen" acorn@8 >/dev/null
