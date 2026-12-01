@@ -15,6 +15,9 @@ import '../core/voice.dart';
 import '../ui/ml.dart';
 import '../ui/theme.dart';
 
+// Food Checker: the website's page (works offline from the bundled copy), checked against this person's reports.
+void openFoodCheck(BuildContext context) => Navigator.push(context, MaterialPageRoute(builder: (_) => WebFeature(title: T('Food Checker'), page: 'foodcheck.html')));
+
 void openBody3d(BuildContext context) => Navigator.push(context, MaterialPageRoute(builder: (_) => const WebFeature(title: '3D View', page: 'body3d.html')));
 
 Future<void> openCoach(BuildContext context) async {

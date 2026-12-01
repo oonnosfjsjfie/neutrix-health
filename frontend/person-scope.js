@@ -10,7 +10,7 @@
 (function () {
     const proto = Storage.prototype;
     const rawGet = proto.getItem, rawSet = proto.setItem, rawRemove = proto.removeItem;
-    const PER_PERSON_KEYS = ['neutrix_hospital_profile', 'neutrix_patient_name', 'neutrixDoctorEmail'];
+    const PER_PERSON_KEYS = ['neutrix_hospital_profile', 'neutrix_patient_name', 'neutrixDoctorEmail', 'neutrixFoodFavs'];
     const get = k => { try { return rawGet.call(localStorage, k); } catch (e) { return null; } };
     const set = (k, v) => { try { rawSet.call(localStorage, k, v); } catch (e) {} };
     const json = k => { try { return JSON.parse(get(k) || 'null'); } catch (e) { return null; } };

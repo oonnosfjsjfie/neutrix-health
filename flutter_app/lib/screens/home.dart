@@ -187,6 +187,7 @@ class HomeScreen extends StatelessWidget {
                   ToolTile('🧑‍⚕️', T('Ask Doctor'), () => openAskDoctor(context)),
                   ToolTile('🛡️', Data.L('My Care', 'എന്റെ പരിചരണം'), () => openCare(context)),
                   ToolTile('🧭', Data.L('My Recovery Path', 'രോഗമുക്തി വഴി'), () => openCareFlow(context)),
+                  ToolTile('🍽️', Data.L('Food Checker', 'ഭക്ഷണ പരിശോധന'), () => openFoodCheck(context)),
                   ToolTile('🟢', Data.L('WhatsApp card', 'WhatsApp കാർഡ്'), () => openSummaryCard(context)),
                   ToolTile('🪪', Data.L('Doctor Card', 'ഡോക്ടർ കാർഡ്'), () => shareDoctorCard(context)),
                   ToolTile('👨‍👩‍👧', Data.L('Family Sharing', 'കുടുംബവുമായി പങ്കിടൽ'), () => openFamily(context)),

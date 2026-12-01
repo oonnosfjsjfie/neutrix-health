@@ -112,6 +112,7 @@ class _MoreScreenState extends State<MoreScreen> {
           ('📊', Data.L('Progress report', 'പുരോഗതി റിപ്പോർട്ട്'), (c) => shareDoctorCard(c)),
           ('🛡️', Data.L('My Care', 'എന്റെ പരിചരണം'), (c) => openCare(c)),
           ('🧭', Data.L('Recovery path', 'രോഗമുക്തി വഴി'), (c) => openCareFlow(c)),
+          ('🍽️', Data.L('Food checker', 'ഭക്ഷണ പരിശോധന'), (c) => openFoodCheck(c)),
           ('🟢', Data.L('WhatsApp card', 'WhatsApp കാർഡ്'), (c) => openSummaryCard(c)),
           ('🆘', Data.L('Emergency card', 'എമർജൻസി കാർഡ്'), (c) => openEmergencyCard(c)),
           ('🪪', Data.L('Doctor card', 'ഡോക്ടർ കാർഡ്'), (c) => shareDoctorCard(c)),

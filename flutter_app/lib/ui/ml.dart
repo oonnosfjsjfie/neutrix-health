@@ -12,7 +12,7 @@ const Map<String, String> _ml = {
   'Your day': 'നിങ്ങളുടെ ദിവസം', 'See all': 'എല്ലാം കാണുക', 'Your tools': 'നിങ്ങളുടെ ടൂളുകൾ',
   'Reports': 'റിപ്പോർട്ടുകൾ', 'Medicine plan': 'മരുന്ന് പ്ലാൻ', 'Check-ups': 'ചെക്കപ്പുകൾ', 'Progress': 'പുരോഗതി',
   'Ask Doctor': 'ഡോക്ടറോട് ചോദിക്കുക', 'Family': 'കുടുംബം', 'QR card': 'QR കാർഡ്', 'My issues': 'എന്റെ പ്രശ്നങ്ങൾ',
-  '3D View': '3D കാഴ്ച', 'Exercise coach': 'വ്യായാമ പരിശീലകൻ', 'Profile': 'പ്രൊഫൈൽ',
+  '3D View': '3D കാഴ്ച', 'Exercise coach': 'വ്യായാമ പരിശീലകൻ', 'Food Checker': 'ഭക്ഷണ പരിശോധന', 'Profile': 'പ്രൊഫൈൽ',
   'Start with your report': 'റിപ്പോർട്ടിൽ നിന്ന് തുടങ്ങുക', 'No medicine schedule yet': 'മരുന്ന് ഷെഡ്യൂൾ ഇതുവരെ ഇല്ല',
   'Open Medicines to make your schedule from your report.': 'റിപ്പോർട്ടിൽ നിന്ന് ഷെഡ്യൂൾ ഉണ്ടാക്കാൻ മരുന്നുകൾ തുറക്കുക.',
   'Upload report': 'റിപ്പോർട്ട് അപ്‌ലോഡ് ചെയ്യുക', 'Open Medicines': 'മരുന്നുകൾ തുറക്കുക',

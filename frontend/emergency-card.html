@@ -7,13 +7,13 @@
     <meta name="theme-color" content="#000000">
     <script src="pwa.js?v=20261128s" defer></script>
     <script src="native-app.js?v=20261201b"></script>
-    <script src="app-shell.js?v=20261201b"></script>
+    <script src="app-shell.js?v=20261201c"></script>
     <script src="assistant.js?v=20261128q" defer></script>
     <link rel="apple-touch-icon" href="assets/neutrix-icon.png">
     <!-- Accounts + online saving (must load before issue-scope.js) -->
     <script src="firebase-config.js?v=20261128t"></script>
     <script src="neutrix-cloud.js?v=20261201b"></script>
-    <script src="person-scope.js?v=20261201a"></script>
+    <script src="person-scope.js?v=20261201c"></script>
     <script src="nx-extras.js?v=20261201a"></script>
     <!-- Login check, per-issue data and the issue bar -->
     <script>
@@ -22,7 +22,7 @@
         else {
             let ok = false;
             try { const id = localStorage.getItem('neutrixActiveIssue'); ok = JSON.parse(localStorage.getItem('neutrixIssues') || '[]').some(i => i.id === id); } catch (e) {}
-            if (ok) document.write('<script src="issue-scope.js?v=20261201b"><\/script>');
+            if (ok) document.write('<script src="issue-scope.js?v=20261201c"><\/script>');
         }
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">

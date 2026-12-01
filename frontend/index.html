@@ -7,18 +7,18 @@
     <meta name="theme-color" content="#000000">
     <script src="pwa.js?v=20261128s" defer></script>
     <script src="native-app.js?v=20261201b"></script>
-    <script src="app-shell.js?v=20261201b"></script>
+    <script src="app-shell.js?v=20261201c"></script>
     <script src="assistant.js?v=20261128q" defer></script>
     <link rel="apple-touch-icon" href="assets/neutrix-icon.png">
     <!-- Accounts + online saving (must load before issue-scope.js) -->
     <script src="firebase-config.js?v=20261128t"></script>
     <script src="neutrix-cloud.js?v=20261201b"></script>
-    <script src="person-scope.js?v=20261201a"></script>
+    <script src="person-scope.js?v=20261201c"></script>
     <script src="nx-extras.js?v=20261201a"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Neutrix | Dashboard</title>
     <!-- Login check, per-issue data and the issue bar -->
-    <script src="issue-scope.js?v=20261201b"></script>
+    <script src="issue-scope.js?v=20261201c"></script>
     <link rel="stylesheet" href="theme.css">
     <link rel="stylesheet" href="pages.css">
     <link rel="stylesheet" href="skin.css?v=20261201b">
@@ -284,6 +284,9 @@
             { href: 'careflow.html', icon: '🧭', who: 'Ajay', ai: true, needs: 'report',
               en: ['My Recovery Path', 'Your doctor’s advice as steps in order, with what to do if something goes wrong'],
               ml: ['രോഗമുക്തി വഴി', 'ഡോക്ടറുടെ നിർദ്ദേശങ്ങൾ ക്രമത്തിലുള്ള ഘട്ടങ്ങളായി, പ്രശ്നമുണ്ടായാൽ ചെയ്യേണ്ടതും'] },
+            { href: 'foodcheck.html', icon: '🍽️', who: 'Ajay',
+              en: ['Food Checker', 'Can I eat this? Checked against your reports, blood tests, medicines and allergies'],
+              ml: ['ഭക്ഷണ പരിശോധന', 'ഇത് കഴിക്കാമോ? റിപ്പോർട്ട്, രക്തപരിശോധന, മരുന്ന്, അലർജി എന്നിവ നോക്കി'] },
             { href: 'doctor-card.html', icon: '🪪', who: 'Ajay', needs: 'report',
               en: ['Doctor Card', 'One page for any doctor: medicines, changes, results, symptoms. PDF and QR code'],
               ml: ['ഡോക്ടർ കാർഡ്', 'ഏത് ഡോക്ടർക്കും ഒരു പേജ്: മരുന്നുകൾ, മാറ്റങ്ങൾ, ഫലങ്ങൾ, ലക്ഷണങ്ങൾ. PDF, QR കോഡ്'] },
