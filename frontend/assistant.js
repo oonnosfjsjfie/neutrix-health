@@ -16,8 +16,9 @@
     // Same place as the rest of the AI (common.js): the backend on this computer when testing locally
     const API = () => (window.API_BASE || ((location.protocol === 'file:' || ['5500', '5501'].includes(location.port)) ? 'http://127.0.0.1:8000' : '')) + '/api/assistant';
     const C = window.Capacitor;
-    const isApp = !!(C && C.isNativePlatform && C.isNativePlatform());
-    const P = (C && C.Plugins) || {};
+    // In the Flutter app the phone's mic and voice come through NxFlutterPlugins (same calls as the main app's plugins)
+    const isApp = !!(C && C.isNativePlatform && C.isNativePlatform()) || !!window.NxFlutterPlugins;
+    const P = (C && C.Plugins) || window.NxFlutterPlugins || {};
     const MAX_STEPS = 8;
     const PAGES = ['issues.html', 'index.html', 'summary.html', 'report.html', 'medplan.html', 'schedule.html', 'checkups.html',
         'improvements.html', 'exercise.html', 'tracking.html', 'briefing.html', 'progress.html', 'profile.html', 'home.html', 'body3d.html',

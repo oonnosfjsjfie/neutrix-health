@@ -7,6 +7,13 @@ web = pathlib.Path('assets/web')
 shutil.rmtree(web, ignore_errors=True)
 shutil.copytree('../frontend', web)
 (web / 'sw.js').unlink(missing_ok=True)          # no service worker inside the app (it would keep old pages)
+# Which website build is inside (the same number the live updates use), so the app only downloads newer pages
+try:
+    sha = subprocess.run(['git', 'log', '-1', '--format=%h', '--', '../frontend'], capture_output=True, text=True).stdout.strip()
+except Exception:
+    sha = ''
+(web / 'nx-build.json').write_text('{"sha":"%s"}' % sha)
+print('bundle_web: pages build', sha or '(unknown)')
 
 tmp = pathlib.Path(tempfile.mkdtemp())
 subprocess.run(['npm', 'pack', 'three@0.160.0', '@mediapipe/tasks-vision@0.10.14', '--silent'], cwd=tmp, check=True)

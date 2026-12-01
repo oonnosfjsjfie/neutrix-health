@@ -36,6 +36,18 @@ class Voice {
     } catch (_) {}
   }
 
+  /// The phone's voice, waiting until it has finished (Emma in the page shell).
+  static Future<void> sayAndWait(String text, {String lang = 'en-IN'}) async {
+    if (text.trim().isEmpty) return;
+    try {
+      await _tts.stop();
+      await _tts.awaitSpeakCompletion(true);
+      await _tts.setLanguage(lang);
+      await _tts.setSpeechRate(.5);
+      await _tts.speak(text);
+    } catch (_) {}
+  }
+
   static Future<void> stop() async {
     try {
       await _tts.stop();

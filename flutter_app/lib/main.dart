@@ -7,6 +7,8 @@ import 'core/alerts.dart';
 import 'core/care.dart';
 import 'core/cloud.dart';
 import 'core/crash.dart';
+import 'core/web_pages.dart';
+import 'screens/web_shell.dart';
 import 'core/data.dart';
 import 'core/family.dart';
 import 'core/home_widget.dart';
@@ -33,13 +35,14 @@ Future<void> main() async {
 
   await safe('store', KV.i.load);
   await safe('care', Care.load);
+  await safe('pages', WebPages.init);
   runApp(const NeutrixApp());
   safe('cloud', () => Cloud.i.start());
   Remind.onOpen = (where) => Shell.open.value = where;
   safe('reminders', Remind.init);
   safe('family', () => Family.watchChanges());
   safe('widget', () => DoseWidget.start());
-  safe('alerts', () => Alerts.start());
+  // Alerts now come from the pages (same as the main app), shown as phone notifications through the shell
   CrashReport.check();
 }
 
@@ -85,8 +88,8 @@ class Root extends StatelessWidget {
         final c = Cloud.i;
         if (!c.ready && c.error == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
         if (c.user == null) return const SignInScreen();
-        if (Data.active() == null) return const IssuesScreen(root: true);
-        return Shell(key: ValueKey(Data.malayalam));
+        // The app is the main app's own pages (same design, Emma and features), with the phone's features from Flutter
+        return const WebShell();
       },
     );
   }

@@ -53,19 +53,63 @@
     const local = embed && location.hostname === '127.0.0.1';
     window.NX_LOCAL = local;
     if (local) window.NX_PUBLIC_BASE = PUBLIC + '/';
+    // The whole Flutter app is these pages ("shell"): the app bar, tabs and Emma stay, exactly like the main app,
+    // and phone features (notifications, reminders, lock, updates, files, Emma's mic and voice) go through Flutter.
+    let shell = false;
+    try {
+        if (/[?&]shell=1\b/.test(location.search)) sessionStorage.setItem('nxShell', '1');
+        shell = embed && sessionStorage.getItem('nxShell') === '1';
+    } catch (e) {}
+    window.NX_SHELL = shell;
     if (embed) {
         document.documentElement.classList.add('nx-embed');
+        if (shell) document.documentElement.classList.add('nx-shell');
         const send = o => { try { NxFlutter.postMessage(JSON.stringify(o)); } catch (e) {} };
         const proto = Storage.prototype, set = proto.setItem, rm = proto.removeItem;
         proto.setItem = function (k, v) { set.apply(this, arguments); if (this === localStorage && /^neutrix/i.test(k)) send({ set: String(k), v: String(v) }); };
         proto.removeItem = function (k) { rm.apply(this, arguments); if (this === localStorage && /^neutrix/i.test(k)) send({ remove: String(k) }); };
+        // A change that came from another device (synced by the Flutter app): put it in without sending it back
+        window.NxFlutterSet = (k, v) => {
+            try {
+                const old = localStorage.getItem(k);
+                if (v === null) rm.call(localStorage, k); else set.call(localStorage, k, v);
+                dispatchEvent(new StorageEvent('storage', { key: k, oldValue: old, newValue: v }));
+            } catch (e) {}
+        };
         window.NxFlutterSay = (text, lang) => send({ say: String(text || ''), lang: lang || 'en-IN' });
-        const css = document.createElement('style');
-        css.textContent = '.nx-embed .nx-appbar,.nx-embed .nx-tabbar,.nx-embed #nxAssistantOrb,.nx-embed .nxa-orb,.nx-embed .site-footer{display:none!important}.nx-embed body{padding-top:0!important}';
-        (document.head || document.documentElement).appendChild(css);
+        // Calls that need an answer from the phone: NxFlutterCall('name', {...}) -> Promise
+        const calls = {}; let seq = 0;
+        window.NxFlutterCall = (call, args) => new Promise((res, rej) => { const id = ++seq; calls[id] = { res, rej }; send({ call, id, args: args || {} }); });
+        window.NxFlutterReply = (id, ok, val) => { const c = calls[id]; if (!c) return; delete calls[id]; if (ok) c.res(val); else c.rej(new Error(String(val || 'failed'))); };
+        if (!shell) {
+            const css = document.createElement('style');
+            css.textContent = '.nx-embed .nx-appbar,.nx-embed .nx-tabbar,.nx-embed #nxAssistantOrb,.nx-embed .nxa-orb,.nx-embed .site-footer{display:none!important}.nx-embed body{padding-top:0!important}';
+            (document.head || document.documentElement).appendChild(css);
+        } else {
+            // Emma uses these like the main app's phone plugins: the phone's own speech recognition and voice
+            const F = window.NxFlutterCall;
+            window.NxFlutterPlugins = {
+                SpeechRecognition: {
+                    requestPermissions: async () => ({ speechRecognition: (await F('micPermission')) ? 'granted' : 'denied' }),
+                    start: async o => ({ matches: [String((await F('listen', { language: (o && o.language) || 'en-IN' })) || '')] }),
+                    stop: () => F('stopListen').catch(() => {})
+                },
+                TextToSpeech: {
+                    speak: o => F('speak', { text: (o && o.text) || '', lang: (o && o.lang) || 'en-IN' }),
+                    stop: () => F('stopSpeak').catch(() => {}),
+                    getSupportedVoices: async () => ({ voices: [] })
+                }
+            };
+            // Links to other apps and sites open outside (WhatsApp, phone dialer, maps, the browser)
+            window.open = url => { if (url) F('open', { url: String(new URL(url, location.href)) }).catch(() => {}); return null; };
+            const css = document.createElement('style');
+            css.textContent = '.nx-shell .site-footer{display:none!important}';
+            (document.head || document.documentElement).appendChild(css);
+        }
     }
 
-    window.NxNative = { isApp, bundled, googleIdToken, embed };
+    window.NxNative = { isApp, bundled, googleIdToken, embed, shell };
+    if (shell) flutterShell();
     if (!isApp) return;
 
     document.documentElement.classList.add('nx-app');
@@ -560,5 +604,41 @@
     // Small message at the bottom (uses the sync bar when available)
     function alertBar(text) {
         if (window.NeutrixCloud && NeutrixCloud.notice) NeutrixCloud.notice(text, null, null, 4000);
+    }
+    // ---------- The Flutter app's phone features, for the pages (same NxNative as the main app) ----------
+    function flutterShell() {
+        const F = window.NxFlutterCall;
+        let st = {};
+        try { st = JSON.parse(sessionStorage.getItem('nxShellState') || '{}') || {}; } catch (e) {}
+        const keep = () => { try { sessionStorage.setItem('nxShellState', JSON.stringify(st)); } catch (e) {} };
+        const toB64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(blob); });
+        NxNative.notify = (item, page) => {
+            if (!item || !item.title) return;
+            F('notify', { id: String(item.id || item.title), title: (item.icon ? item.icon + ' ' : '') + item.title, text: String(item.text || '').slice(0, 300), url: page || item.href || 'index.html' }).catch(() => {});
+        };
+        NxNative.reminders = {
+            available: true,
+            on: () => st.reminders !== false,
+            set: async on => { st.reminders = !!on; keep(); try { await F('reminders', { on: !!on }); } catch (e) {} }
+        };
+        NxNative.lock = {
+            available: async () => !!st.lockAvailable,
+            on: () => !!st.lock,
+            set: async on => { let ok = false; try { ok = !!(await F('lock', { on: !!on })); } catch (e) {} if (ok) { st.lock = !!on; keep(); } return ok; }
+        };
+        NxNative.checkUpdates = async () => { try { return await F('checkUpdates'); } catch (e) { return 'error'; } };
+        NxNative.version = async () => { try { return String(await F('version')); } catch (e) { return ''; } };
+        NxNative.shareFile = async (blob, name, text) => { try { await F('shareFile', { name, text: text || '', b64: await toB64(blob) }); } catch (e) { console.warn('[app] share', e); } };
+        // PDFs and other files the pages make: open them on the phone (a WebView can't download)
+        const saveFile = async a => {
+            try {
+                const blob = await fetch(a.href).then(r => r.blob());
+                await F('openFile', { name: a.download || 'neutrix-file', b64: await toB64(blob) });
+            } catch (e) { console.warn('[app] file', e); }
+        };
+        const isFileLink = a => a && a.download && /^(blob:|data:)/.test(a.href || '');
+        const origClick = HTMLAnchorElement.prototype.click;
+        HTMLAnchorElement.prototype.click = function () { if (isFileLink(this)) { saveFile(this); return; } return origClick.apply(this, arguments); };
+        document.addEventListener('click', e => { const a = e.target && e.target.closest && e.target.closest('a[download]'); if (isFileLink(a)) { e.preventDefault(); saveFile(a); } }, true);
     }
 })();

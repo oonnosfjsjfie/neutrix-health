@@ -18,6 +18,9 @@ class KV extends ChangeNotifier {
   /// Called for every change made by the app (not by the sync), so it can be uploaded.
   void Function(String key)? onLocalChange;
 
+  /// Every change, with where it came from (fromSync = another device). The page shell listens to this.
+  final changes = StreamController<(String, bool)>.broadcast();
+
   Future<void> load() async {
     final dir = await getApplicationSupportDirectory();
     _file = File('${dir.path}/neutrix_store.json');
@@ -43,6 +46,7 @@ class KV extends ChangeNotifier {
       _data[key] = value;
     }
     if (!fromSync) onLocalChange?.call(key);
+    changes.add((key, fromSync));
     _scheduleSave();
     notifyListeners();
   }

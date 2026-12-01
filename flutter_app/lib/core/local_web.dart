@@ -7,6 +7,9 @@ import 'package:flutter/services.dart';
 
 class LocalWeb {
   static HttpServer? _server;
+
+  /// A newer copy of the pages downloaded by the app (WebPages). Files missing there come from the APK.
+  static String? diskRoot;
   static const port = 47621;
   static String get base => 'http://127.0.0.1:$port';
 
@@ -46,11 +49,16 @@ class LocalWeb {
         } else {
           if (path.endsWith('/')) path += 'index.html';
           if (path.contains('..')) throw Exception('bad path');
-          final data = await rootBundle.load('assets/web$path');
           final ext = path.split('.').last.toLowerCase();
           res.headers.set('Content-Type', _types[ext] ?? 'application/octet-stream');
           res.headers.set('Cache-Control', 'no-cache');
-          res.add(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
+          final disk = diskRoot == null ? null : File('$diskRoot$path');
+          if (disk != null && await disk.exists()) {
+            res.add(await disk.readAsBytes());
+          } else {
+            final data = await rootBundle.load('assets/web$path');
+            res.add(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
+          }
         }
       } catch (_) {
         res.statusCode = 404;
