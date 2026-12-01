@@ -6,7 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/services.dart';
 
 import 'package:neutrix_flutter/core/care.dart';
 import 'package:neutrix_flutter/core/kv.dart';
@@ -21,10 +21,6 @@ Future<void> _shot(WidgetTester t, String name) async {
   for (var i = 0; i < 8; i++) {
     await t.pump(const Duration(milliseconds: 150));
   }
-  await t.runAsync(() async {
-    await GoogleFonts.pendingFonts();
-    await Future.delayed(const Duration(milliseconds: 300));
-  });
   await t.pump(const Duration(milliseconds: 600));
   await t.runAsync(() async {
     final b = _key.currentContext!.findRenderObject() as RenderRepaintBoundary;
@@ -47,7 +43,18 @@ Future<void> _app(WidgetTester t, Widget home, {double h = 915}) async {
 
 void main() {
   setUpAll(() async {
-    HttpOverrides.global = null; // real font downloads
+    // the fonts (downloaded by the workflow): Google Fonts styles fall back to the plain family name
+    Future<void> fam(String name, String prefix) async {
+      final l = FontLoader(name);
+      for (final f in Directory('shots/fonts').listSync().whereType<File>().where((f) => f.path.contains('/$prefix'))) {
+        l.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+      }
+      await l.load();
+    }
+    await fam('Inter', 'inter_');
+    await fam('Bricolage Grotesque', 'brico_');
+    await fam('Roboto', 'inter_');
+    if (File('shots/fonts/emoji.ttf').existsSync()) await fam('Noto Color Emoji', 'emoji');
     final seed = jsonDecode(File('shots/kv_seed.json').readAsStringSync()) as Map<String, dynamic>;
     seed.forEach((k, v) => KV.i.set(k, '$v', fromSync: true));
     await Care.load();
@@ -58,32 +65,27 @@ void main() {
   for (final h in [915.0, 2900.0]) {
     final tag = h > 1000 ? '_full' : '';
     testWidgets('home$tag', (t) async {
-      HttpOverrides.global = null;
       await _app(t, const Shell(), h: h);
       await _shot(t, 'home$tag');
     });
     testWidgets('medicines$tag', (t) async {
-      HttpOverrides.global = null;
       await _app(t, const Shell(), h: h);
       shell(t).go(1);
       await _shot(t, 'medicines$tag');
     });
     testWidgets('tracker$tag', (t) async {
-      HttpOverrides.global = null;
       await _app(t, const Shell(), h: h);
       shell(t).go(2);
       await _shot(t, 'tracker$tag');
     });
   }
   testWidgets('more', (t) async {
-    HttpOverrides.global = null;
     await _app(t, const Shell());
     await t.pump();
     showMore(t.element(find.byType(Shell)));
     await _shot(t, 'more');
   });
   testWidgets('emma', (t) async {
-    HttpOverrides.global = null;
     await _app(t, const EmmaScreen());
     await _shot(t, 'emma');
   });
