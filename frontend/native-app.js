@@ -508,6 +508,44 @@
         } catch (e) { console.warn('[app] notify', e); }
     };
 
+    // ---------- Phone push (Firebase Cloud Messaging): family alerts and reminders even when the app is closed ----------
+    // The phone's push token is saved at pushTokens/{uid}; the server sends to it. While the app is open, a push is
+    // shown like any other alert (Android doesn't show pushes for an open app by itself).
+    const PN = P.PushNotifications;
+    async function savePushToken(token) {
+        try {
+            if (!window.NeutrixCloud || !NeutrixCloud.configured) return;
+            const { db } = await NeutrixCloud.init();
+            const user = await NeutrixCloud.currentUser();
+            if (!user || !token) return;
+            await db.collection('pushTokens').doc(user.uid).set({ tokens: firebase.firestore.FieldValue.arrayUnion(token), updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+            localStorage.setItem('nxPushOn', '1');
+            localStorage.setItem('nxPushToken', token);
+        } catch (e) { console.warn('[app] push token', e); }
+    }
+    async function startPush() {
+        if (!PN) return;
+        try {
+            PN.addListener('registration', t => savePushToken(t && t.value));
+            PN.addListener('registrationError', e => console.warn('[app] push', e));
+            PN.addListener('pushNotificationReceived', n => {
+                const d = (n && n.data) || {};
+                const item = { id: d.key || ('push|' + Date.now()), icon: '', level: 'amber', title: n.title || d.title || 'Neutrix', text: n.body || d.body || '', href: d.page || 'family.html' };
+                if (window.NxNotify) NxNotify.add(item); else if (NxNative.notify) NxNative.notify(item);
+            });
+            PN.addListener('pushNotificationActionPerformed', a => {
+                const d = (a && a.notification && a.notification.data) || {};
+                location.href = d.page || 'family.html';
+            });
+            if (PN.createChannel) await PN.createChannel({ id: 'family', name: 'Family', description: 'Reminders and alerts from family sharing', importance: 5, visibility: 1, vibration: true }).catch(() => {});
+            let perm = await PN.checkPermissions();
+            if (perm.receive !== 'granted') perm = await PN.requestPermissions();
+            if (perm.receive === 'granted') await PN.register();
+        } catch (e) { console.warn('[app] push', e); }
+    }
+    // after sign-in (the token belongs to the signed-in person)
+    setTimeout(() => { if (rawGet('neutrix_authenticated') === 'true') startPush(); }, 5000);
+
     // ---------- Home-screen widget: next dose ----------
     const KIT = P.NxKit;
     function updateWidget() {

@@ -13,6 +13,7 @@ import 'core/family.dart';
 import 'core/home_widget.dart';
 import 'core/kv.dart';
 import 'core/lock.dart';
+import 'core/push.dart';
 import 'core/remind.dart';
 import 'screens/intro.dart';
 import 'screens/emma_web.dart';
@@ -43,7 +44,17 @@ Future<void> main() async {
     Shell.open.value = where;
   };
   safe('reminders', Remind.init);
-  Family.onNotice = (id, title, text) => Remind.now(id, title, text, where: 'family');
+  // family notices: from phone push when it is on (works when the app is closed), else from the app itself
+  Family.onNotice = (id, title, text) {
+    if (!Push.on) Remind.now(id, title, text, where: 'family');
+  };
+  Push.onOpen = (where) {
+    IssuesScreen.picked.value = true;
+    Shell.open.value = where;
+  };
+  Cloud.i.addListener(() {
+    if (Cloud.i.user != null) Push.start();
+  });
   safe('family', () => Family.watchChanges());
   safe('widget', () => DoseWidget.start());
   safe('alerts', () => Alerts.start());

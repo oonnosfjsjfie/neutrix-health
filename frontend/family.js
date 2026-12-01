@@ -100,6 +100,16 @@
     }
 
     const ID_ALPHA = ALPHA;
+    // Phone push (works when the app is closed): the server sends it; here we only ask it to
+    const pushOn = () => { try { return localStorage.getItem('nxPushOn') === '1'; } catch (e) { return false; } };
+    async function pushAsk(kind, id) {
+        try {
+            const { user } = await db();
+            const token = await user.getIdToken();
+            await fetch((window.API_BASE || '') + '/api/push/family', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ share: id, kind }) });
+        } catch (e) { console.warn('[family] push', e); }
+    }
+    let lastAlerts = '';
     const newId = () => { const a = new Uint32Array(20); crypto.getRandomValues(a); return [...a].map(n => ID_ALPHA[n % ID_ALPHA.length]).join(''); };
     const ts = () => firebase.firestore.FieldValue.serverTimestamp();
     const share = () => { const s = storeGet('neutrixShare'); return s && s.id ? s : null; };
@@ -114,8 +124,12 @@
             timer = setTimeout(async () => {
                 try {
                     const { db: d, user } = await db();
-                    await d.collection('shares').doc(sh.id).set({ ...summary(), owner: user.uid, v: 2, updatedAt: ts() });
+                    const sum = summary();
+                    await d.collection('shares').doc(sh.id).set({ ...sum, owner: user.uid, v: 2, updatedAt: ts() });
                     pushMore(d, user, sh.id);
+                    const al = JSON.stringify(sum.alerts || []);
+                    if ((sum.alerts || []).length && al !== lastAlerts) pushAsk('alerts', sh.id);
+                    lastAlerts = al;
                     resolve(true);
                 } catch (e) { console.warn('[family] update', e); resolve(false); }
             }, 800);
@@ -230,6 +244,7 @@
                 name: myName(user), email: String(user.email || '').slice(0, 120), invite: code, level: inv.level === 'basic' ? 'basic' : 'full', addedAt: ts(), lastSeen: ts()
             });
             await batch.commit();
+            pushAsk('joined', inv.share);
         }
         const entry = { id: inv.share, name: String(inv.name || '').slice(0, 40), issue: String(inv.issue || '').slice(0, 80), level: inv.level || 'full' };
         setWatching([entry, ...watching().filter(x => x.id !== entry.id)]);
@@ -260,6 +275,7 @@
     async function nudge(id, text) {
         const { db: d, user } = await db();
         await d.collection('shares').doc(id).collection('viewers').doc(user.uid).update({ nudge: { text: String(text || '').slice(0, 160), at: ts() } });
+        pushAsk('nudge', id);
     }
     async function leave(id) {
         try { const { db: d, user } = await db(); await d.collection('shares').doc(id).collection('viewers').doc(user.uid).delete(); } catch (e) {}
@@ -276,9 +292,9 @@
                 const name = v => v.name || v.email || L('A family member', 'ഒരു കുടുംബാംഗം');
                 list.forEach(v => {
                     const k = known[v.uid] || {};
-                    if (!k.seen && window.NxNotify) NxNotify.add({ id: `share|join|${v.uid}`, icon: '👀', level: 'amber', title: L(`${name(v)} can now see your medicines`, `${name(v)} ഇപ്പോൾ നിങ്ങളുടെ മരുന്നുകൾ കാണുന്നു`), text: L('You can stop it for them any time in Family Sharing.', 'Family Sharing-ൽ എപ്പോൾ വേണമെങ്കിലും നിർത്താം.'), href: 'family.html', issue: '' });
+                    if (!k.seen && window.NxNotify) NxNotify.add({ id: `share|join|${v.uid}`, icon: '👀', level: 'amber', title: L(`${name(v)} can now see your medicines`, `${name(v)} ഇപ്പോൾ നിങ്ങളുടെ മരുന്നുകൾ കാണുന്നു`), text: L('You can stop it for them any time in Family Sharing.', 'Family Sharing-ൽ എപ്പോൾ വേണമെങ്കിലും നിർത്താം.'), href: 'family.html', issue: '', noPhone: pushOn() });
                     const at = v.nudge && v.nudge.at && v.nudge.at.toMillis ? v.nudge.at.toMillis() : 0;
-                    if (at && at > (k.nudge || 0) && window.NxNotify) NxNotify.add({ id: `share|nudge|${v.uid}|${at}`, icon: '💌', level: 'amber', title: L(`${name(v)} sent you a reminder`, `${name(v)} ഓർമ്മപ്പെടുത്തൽ അയച്ചു`), text: v.nudge.text || '', href: 'schedule.html' });
+                    if (at && at > (k.nudge || 0) && window.NxNotify) NxNotify.add({ id: `share|nudge|${v.uid}|${at}`, icon: '💌', level: 'amber', title: L(`${name(v)} sent you a reminder`, `${name(v)} ഓർമ്മപ്പെടുത്തൽ അയച്ചു`), text: v.nudge.text || '', href: 'schedule.html', noPhone: pushOn() });
                     known[v.uid] = { seen: 1, nudge: Math.max(at, k.nudge || 0) };
                 });
                 try { localStorage.setItem('nxShareKnown', JSON.stringify(known)); } catch (e) {}

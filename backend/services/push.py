@@ -1,0 +1,188 @@
+"""
+Phone push notifications for family sharing (Firebase Cloud Messaging), so they arrive even when the app is closed.
+
+- Each phone app saves its push token at pushTokens/{uid} (only the owner can write it; see firestore.rules).
+- nudge:  a family member sent the patient a reminder  -> the patient's phones.
+- joined: someone used an invite code                  -> the patient's phones.
+- alerts: the patient's phone saw a new red flag        -> every viewer's phones.
+- sweep:  run every 30 minutes (GitHub Actions): doses past their time and still not ticked -> viewers' phones.
+Every message is sent once (what was sent is kept at pushState/{shareId}).
+Needs FIREBASE_SERVICE_ACCOUNT on the server (the same key the admin tools use).
+"""
+import hashlib
+import time
+from datetime import datetime, timedelta, timezone
+
+from services import admin_tools
+
+IST = timezone(timedelta(hours=5, minutes=30))
+SLOT_END = {"morning": 12, "afternoon": 16, "evening": 21}
+SLOT_NAME = {"morning": "morning", "afternoon": "afternoon", "evening": "evening", "night": "night"}
+_last_sweep = 0.0
+_last_nudge: dict = {}
+
+
+def configured() -> bool:
+    try:
+        admin_tools._init()
+        return True
+    except Exception:
+        return False
+
+
+def _db():
+    from firebase_admin import firestore
+    return firestore.client(app=admin_tools._init())
+
+
+def verify_user(id_token: str) -> str:
+    """The signed-in person's uid (from their Firebase ID token)."""
+    if not id_token:
+        raise PermissionError("Please sign in again.")
+    from google.oauth2 import id_token as google_id_token
+    from google.auth.transport import requests as google_requests
+    try:
+        d = google_id_token.verify_firebase_token(id_token, google_requests.Request(), audience=admin_tools.firebase_project_id())
+    except Exception as e:
+        print(f"[push] token check failed: {e}")
+        raise PermissionError("Your sign-in has expired. Please sign in again.")
+    uid = (d or {}).get("user_id") or (d or {}).get("sub")
+    if not uid:
+        raise PermissionError("Please sign in again.")
+    return uid
+
+
+def _tokens(db, uid: str) -> list:
+    snap = db.collection("pushTokens").document(uid).get()
+    t = (snap.to_dict() or {}).get("tokens") if snap.exists else None
+    return [x for x in (t or []) if isinstance(x, str) and x][:10]
+
+
+def send(db, uid: str, title: str, body: str, key: str, page: str = "family.html") -> int:
+    """Sends to all of this person's phones; forgets tokens that no longer work. Returns how many got it."""
+    from firebase_admin import messaging
+    tokens = _tokens(db, uid)
+    if not tokens:
+        return 0
+    msg = messaging.MulticastMessage(
+        tokens=tokens,
+        notification=messaging.Notification(title=title[:120], body=body[:300]),
+        data={"key": key[:200], "page": page, "title": title[:120], "body": body[:300]},
+        android=messaging.AndroidConfig(
+            priority="high",
+            notification=messaging.AndroidNotification(channel_id="family", tag=hashlib.sha1(key.encode()).hexdigest()[:20], sound="default"),
+        ),
+    )
+    res = messaging.send_each_for_multicast(msg, app=admin_tools._init())
+    bad = [tokens[i] for i, r in enumerate(res.responses)
+           if not r.success and r.exception and type(r.exception).__name__ in ("UnregisteredError", "SenderIdMismatchError", "InvalidArgumentError")]
+    if bad:
+        from firebase_admin import firestore
+        db.collection("pushTokens").document(uid).set({"tokens": firestore.ArrayRemove(bad)}, merge=True)
+    return res.success_count
+
+
+def _once(db, share_id: str, key: str) -> bool:
+    """True the first time this message is seen for this share (then remembered)."""
+    from google.cloud import firestore as gfs
+    ref = db.collection("pushState").document(share_id)
+    h = hashlib.sha1(key.encode()).hexdigest()[:16]
+
+    @gfs.transactional
+    def tx(t):
+        snap = ref.get(transaction=t)
+        sent = (snap.to_dict() or {}).get("sent", {}) if snap.exists else {}
+        if h in sent:
+            return False
+        # keep it small: only the last 3 days
+        cutoff = time.time() - 3 * 86400
+        sent = {k: v for k, v in sent.items() if isinstance(v, (int, float)) and v > cutoff}
+        sent[h] = time.time()
+        t.set(ref, {"sent": sent})
+        return True
+
+    return tx(db.transaction())
+
+
+def _viewer_names(db, share_id: str):
+    return [(d.id, (d.to_dict() or {}).get("name", "")) for d in db.collection("shares").document(share_id).collection("viewers").stream()]
+
+
+def nudge(id_token: str, share_id: str) -> dict:
+    uid = verify_user(id_token)
+    db = _db()
+    v = db.collection("shares").document(share_id).collection("viewers").document(uid).get()
+    if not v.exists:
+        raise PermissionError("Not shared with you any more.")
+    if time.time() - _last_nudge.get(uid, 0) < 20:
+        return {"sent": 0, "note": "wait a moment"}
+    _last_nudge[uid] = time.time()
+    vd = v.to_dict() or {}
+    share = db.collection("shares").document(share_id).get().to_dict() or {}
+    text = str((vd.get("nudge") or {}).get("text") or "Thinking of you")[:160]
+    name = str(vd.get("name") or "Your family")[:60]
+    n = send(db, share.get("owner", ""), f"💌 {name} sent you a reminder", text, f"nudge|{uid}|{int(time.time())}", "schedule.html")
+    return {"sent": n}
+
+
+def joined(id_token: str, share_id: str) -> dict:
+    uid = verify_user(id_token)
+    db = _db()
+    v = db.collection("shares").document(share_id).collection("viewers").document(uid).get()
+    if not v.exists:
+        raise PermissionError("Not on the list.")
+    share = db.collection("shares").document(share_id).get().to_dict() or {}
+    if not _once(db, share_id, f"joined|{uid}"):
+        return {"sent": 0}
+    name = str((v.to_dict() or {}).get("name") or "A family member")[:60]
+    return {"sent": send(db, share.get("owner", ""), f"👀 {name} can now see your medicines", "You can stop it for them any time in Family Sharing.", f"joined|{uid}")}
+
+
+def alerts(id_token: str, share_id: str) -> dict:
+    """The patient's phone: tell every viewer about red flags not sent before."""
+    uid = verify_user(id_token)
+    db = _db()
+    share = db.collection("shares").document(share_id).get().to_dict() or {}
+    if share.get("owner") != uid:
+        raise PermissionError("Not your sharing.")
+    who = str(share.get("name") or "Your family member")[:40]
+    sent = 0
+    for a in (share.get("alerts") or [])[:5]:
+        if not _once(db, share_id, f"alert|{a}"):
+            continue
+        for vid, _ in _viewer_names(db, share_id):
+            sent += send(db, vid, f"⚠️ {who}: needs attention", str(a), f"alert|{share_id}|{a}", "caregiver.html")
+    return {"sent": sent}
+
+
+def sweep() -> dict:
+    """Every 30 minutes: doses past their time and still not ticked -> family. At most every 10 minutes."""
+    global _last_sweep
+    if time.time() - _last_sweep < 600:
+        return {"skipped": True}
+    _last_sweep = time.time()
+    db = _db()
+    now = datetime.now(IST)
+    today = now.strftime("%Y-%m-%d")
+    sent = 0
+    for doc in db.collection("shares").stream():
+        d = doc.to_dict() or {}
+        if d.get("v") != 2 or d.get("day") != today:
+            continue
+        late = [p for p in (d.get("pending") or []) if isinstance(p, dict) and now.hour >= SLOT_END.get(p.get("s"), 99)]
+        if not late:
+            continue
+        viewers = _viewer_names(db, doc.id)
+        if not viewers:
+            continue
+        who = str(d.get("name") or "Your family member")[:40]
+        by_slot = {}
+        for p in late:
+            by_slot.setdefault(p.get("s"), []).append(str(p.get("m") or ""))
+        for slot, meds in by_slot.items():
+            if not _once(db, doc.id, f"late|{today}|{slot}"):
+                continue
+            body = f"{who} hasn't ticked the {SLOT_NAME.get(slot, slot)} medicines yet: {', '.join(meds[:3])}{' +' + str(len(meds) - 3) if len(meds) > 3 else ''}. A gentle call can help."
+            for vid, _ in viewers:
+                sent += send(db, vid, f"⏰ {who}: dose not taken", body, f"late|{doc.id}|{today}|{slot}", "caregiver.html")
+    return {"sent": sent}

@@ -131,6 +131,14 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.owner == request.auth.uid;
     }
 
+    // ---------- Phone push: each person's own phone tokens (the server sends family notifications to them) ----------
+    match /pushTokens/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['tokens', 'updatedAt'])
+        && request.resource.data.tokens is list && request.resource.data.tokens.size() <= 10;
+    }
+
     // ---------- Ratings and problem reports ----------
     // Anyone (signed in or not) can send one; only admins can read or delete them.
     match /feedback/{id} {

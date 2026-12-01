@@ -11,6 +11,7 @@ from fastapi import FastAPI, UploadFile, Form, File
 from fastapi.middleware.cors import CORSMiddleware
 from services.email_sender import send_doctor_email, send_team_email
 from services import admin_tools
+from services import push
 from fastapi import Header
 from services.ai_engine import (
     process_documents_to_summary,
@@ -98,6 +99,47 @@ def check_report_photo(file: UploadFile = File(...)):
     except Exception as e:
         print(f"[photo-check] error: {e}")
         return {"status": "error", "message": friendly_error(e), "ok": False}
+
+
+# ---------- Phone push notifications for family sharing (work even when the app is closed) ----------
+class PushRequest(BaseModel):
+    share: str
+    kind: str  # nudge | joined | alerts
+
+
+@app.get("/api/push/status")
+def push_status():
+    return {"ok": True, "configured": push.configured()}
+
+
+@app.post("/api/push/family")
+def push_family(req: PushRequest, authorization: str = Header("")):
+    token = authorization.split(" ", 1)[1] if authorization.lower().startswith("bearer ") else ""
+    share = "".join(c for c in req.share if c.isalnum())[:20]
+    try:
+        fn = {"nudge": push.nudge, "joined": push.joined, "alerts": push.alerts}.get(req.kind)
+        if not fn or len(share) != 20:
+            return {"ok": False, "message": "Unknown request."}
+        return {"ok": True, **fn(token, share)}
+    except admin_tools.AdminNotConfigured as e:
+        return {"ok": False, "message": str(e), "setup": True}
+    except PermissionError as e:
+        return {"ok": False, "message": str(e)}
+    except Exception as e:
+        print(f"[push] {req.kind} failed: {e}")
+        return {"ok": False, "message": "Could not send."}
+
+
+@app.get("/api/push/sweep")
+def push_sweep():
+    """Run every 30 minutes by GitHub Actions: doses past their time and not ticked -> family's phones."""
+    try:
+        return {"ok": True, **push.sweep()}
+    except admin_tools.AdminNotConfigured as e:
+        return {"ok": False, "message": str(e), "setup": True}
+    except Exception as e:
+        print(f"[push] sweep failed: {e}")
+        return {"ok": False, "message": str(e)[:200]}
 
 
 # ---------- Admin: delete a user completely (data + sign-in account) ----------

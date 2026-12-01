@@ -51,6 +51,8 @@ jobs:
         run: |
           if [ -n "$GOOGLE_SERVICES_B64$GOOGLE_SERVICES_JSON" ]; then
             npm install --no-audit --no-fund @capacitor-firebase/authentication@^6 firebase@^10
+            # phone push for family alerts (needs google-services.json, so only here)
+            npm install --no-audit --no-fund @capacitor/push-notifications@^6 || echo "::warning::push-notifications not installed"
             echo "HAS_GOOGLE=1" >> "$GITHUB_ENV"
           else
             echo "::warning::No GOOGLE_SERVICES_JSON secret: Google sign-in is off in the app (email sign-in works)."

@@ -30,6 +30,11 @@ class Remind {
         onDidReceiveNotificationResponse: (r) => onOpen?.call(r.payload ?? 'medicines'),
       );
       _ready = true;
+      // the channel phone pushes from family sharing use (shown even when the app is closed)
+      try {
+        await _n.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.createNotificationChannel(
+            const AndroidNotificationChannel('family', 'Family', description: 'Reminders and alerts from family sharing', importance: Importance.max));
+      } catch (_) {}
       final launch = await _n.getNotificationAppLaunchDetails();
       if (launch?.didNotificationLaunchApp == true) {
         Timer(const Duration(milliseconds: 900), () => onOpen?.call(launch!.notificationResponse?.payload ?? 'medicines'));

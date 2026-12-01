@@ -1,0 +1,17 @@
+# Every 30 minutes: asks the server to tell family when a shared dose is past its time and still not ticked
+# (phone push, works when their app is closed). Also wakes the free server up.
+name: Family missed-dose push
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask the server
+        run: |
+          curl -s -m 120 https://neutrix-health.onrender.com/api/push/sweep || true
+          echo

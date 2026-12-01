@@ -8,6 +8,7 @@ import 'cloud.dart';
 import 'data.dart';
 import 'env.dart';
 import 'family.dart';
+import 'push.dart';
 import 'insights.dart';
 import 'api.dart';
 import 'reports.dart';
@@ -92,7 +93,7 @@ class Alerts {
       _subs[c] = Family.watch(c).listen((d) {
         if (d == null) return;
         final name = '${d['name'] ?? ''}'.isNotEmpty ? '${d['name']}' : (names[c] ?? '').isNotEmpty ? names[c]! : Data.L('Family member', 'കുടുംബാംഗം');
-        for (final a in (d['alerts'] as List? ?? [])) {
+        for (final a in (Push.on ? const [] : (d['alerts'] as List? ?? []))) {
           Remind.now('fam|$c|$a', '👨‍👩‍👧 $name', '$a', where: 'family');
         }
         final low = (d['low'] as List? ?? []);

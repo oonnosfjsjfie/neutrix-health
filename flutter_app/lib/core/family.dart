@@ -12,6 +12,7 @@ import 'care.dart';
 import 'cloud.dart';
 import 'data.dart';
 import 'kv.dart';
+import 'push.dart';
 
 class Family {
   static const _alpha = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I
@@ -204,6 +205,7 @@ class Family {
         'level': inv['level'] == 'basic' ? 'basic' : 'full', 'addedAt': FieldValue.serverTimestamp(), 'lastSeen': FieldValue.serverTimestamp(),
       });
       await batch.commit();
+      Push.ask('joined', '${inv['share']}');
     }
     final entry = {'id': '${inv['share']}', 'name': _cut('${inv['name'] ?? ''}', 40), 'issue': _cut('${inv['issue'] ?? ''}', 80), 'level': '${inv['level'] ?? 'full'}'};
     setWatching([entry, ...watching().where((x) => x['id'] != entry['id'])]);
@@ -289,6 +291,7 @@ class Family {
   static void Function(String id, String title, String text)? onNotice;
 
   static String? _lastPushed;
+  static String _lastAlerts = '';
   static Future<bool> update() async {
     final s = share(), u = Cloud.i.user;
     if (s == null || u == null) return false;
@@ -299,6 +302,9 @@ class Family {
     if (key == _lastPushed) return true;
     try {
       await _shares.doc('${s['id']}').set({...sum, 'owner': u.uid, 'v': 2, 'updatedAt': FieldValue.serverTimestamp()});
+      final al = jsonEncode(sum['alerts'] ?? []);
+      if ((sum['alerts'] as List? ?? []).isNotEmpty && al != _lastAlerts) Push.ask('alerts', '${s['id']}');
+      _lastAlerts = al;
       _lastPushed = key;
       return true;
     } catch (_) {
