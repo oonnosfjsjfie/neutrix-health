@@ -13,7 +13,6 @@ import '../screens/care.dart';
 import '../screens/profile.dart';
 import '../screens/sos.dart';
 import 'theme.dart';
-import 'widgets.dart';
 
 /// Things that need attention (the bell).
 List<({String icon, String title, String text, String level, VoidCallback? Function(BuildContext) open})> appAlerts() {

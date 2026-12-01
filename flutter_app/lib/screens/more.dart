@@ -140,8 +140,9 @@ class _MoreScreenState extends State<MoreScreen> {
             Center(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: m.line, borderRadius: BorderRadius.circular(3)))),
             for (final g in groups) ...[eyebrow(g.$1), grid(g.$2)],
             eyebrow(Data.L('Account & settings', 'അക്കൗണ്ടും ക്രമീകരണങ്ങളും')),
-            Container(
-              decoration: BoxDecoration(color: m.surface2, borderRadius: BorderRadius.circular(20)),
+            Material(
+              color: m.surface2,
+              borderRadius: BorderRadius.circular(20),
               clipBehavior: Clip.antiAlias,
               child: Column(children: [
                 row('👨‍👩‍👧‍👦', Data.L('Family hub: whose health', 'കുടുംബം: ആരുടെ ആരോഗ്യം'), () => go((c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const IssuesScreen()))), trailing: '${Data.currentPerson()['name']}'),

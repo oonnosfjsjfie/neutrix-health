@@ -96,6 +96,7 @@ void main() {
   }
   testWidgets('more', (t) async {
     await _app(t, const Shell());
+    shell(t).go(0);
     await t.pump();
     showMore(t.element(find.byType(Shell)));
     await _shot(t, 'more');

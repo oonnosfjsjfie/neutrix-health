@@ -14,7 +14,6 @@ import 'ask_doctor.dart';
 import 'care.dart';
 import 'charts.dart';
 import 'family.dart';
-import 'profile.dart';
 import 'web_feature.dart';
 import 'doc_view.dart';
 import 'reports.dart';
