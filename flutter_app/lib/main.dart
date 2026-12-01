@@ -15,6 +15,7 @@ import 'core/kv.dart';
 import 'core/lock.dart';
 import 'core/remind.dart';
 import 'screens/intro.dart';
+import 'screens/emma_web.dart';
 import 'screens/issues.dart';
 import 'screens/shell.dart';
 import 'screens/signin.dart';
@@ -57,6 +58,7 @@ class NeutrixApp extends StatelessWidget {
         return MaterialApp(
           title: 'Neutrix Flutter',
           navigatorKey: CrashReport.nav,
+          navigatorObservers: [NavDepth.i],
           debugShowCheckedModeBanner: false,
           theme: buildTheme(false),
           darkTheme: buildTheme(true),
@@ -65,7 +67,7 @@ class NeutrixApp extends StatelessWidget {
           builder: (context, child) {
             final mq = MediaQuery.of(context);
             final scale = readableMode ? mq.textScaler.clamp(minScaleFactor: 1.15, maxScaleFactor: 1.3) : mq.textScaler.clamp(minScaleFactor: .85, maxScaleFactor: 1.15);
-            final app = MediaQuery(data: mq.copyWith(textScaler: scale), child: child!);
+            final app = MediaQuery(data: mq.copyWith(textScaler: scale), child: Stack(fit: StackFit.expand, children: [child!, const EmmaLayer()]));
             // easy reading: wider letter and word spacing everywhere
             return readableMode ? DefaultTextStyle.merge(style: const TextStyle(letterSpacing: .5, wordSpacing: 2, height: 1.5), child: app) : app;
           },

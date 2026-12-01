@@ -191,20 +191,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           ),
         ),
       ),
-      // Emma's window over everything (only as big as her bar, or the whole screen when opened up)
-      Builder(builder: (_) {
-        final open = EmmaWeb.open.value, exp = EmmaWeb.expanded.value;
-        final kb = mq.viewInsets.bottom;
-        final bottom = exp ? kb : (kb > 0 ? kb : 96 + 12 + mq.padding.bottom);
-        return Positioned(
-          left: 0,
-          right: 0,
-          top: exp ? mq.padding.top : null,
-          bottom: open ? bottom : 0,
-          height: exp ? null : (open ? EmmaWeb.height.value.clamp(60.0, mq.size.height * .6) : 1),
-          child: IgnorePointer(ignoring: !open, child: Opacity(opacity: open ? 1 : 0.01, child: const EmmaWeb())),
-        );
-      }),
       ]),
       ),
     );

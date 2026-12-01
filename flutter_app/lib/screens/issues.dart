@@ -120,7 +120,7 @@ class IssuesScreen extends StatelessWidget {
         color: m.bg,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: active ? purple.withValues(alpha: .45) : m.line),
-        boxShadow: active ? [BoxShadow(color: purple.withValues(alpha: .12), blurRadius: 30, offset: const Offset(0, 12))] : null,
+        boxShadow: active ? [BoxShadow(color: purple.withValues(alpha: .10), blurRadius: 24, spreadRadius: -6, offset: const Offset(0, 8))] : null,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

@@ -12,12 +12,50 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../core/cloud.dart';
-import '../core/data.dart';
 import '../core/emma_actions.dart';
 import '../core/kv.dart';
 import '../core/local_web.dart';
 import '../core/voice.dart';
 import 'shell.dart';
+
+/// How many screens are open on top of each other (1 = the app frame with its tabs).
+class NavDepth extends NavigatorObserver {
+  static final i = NavDepth();
+  final depth = ValueNotifier<int>(0);
+  @override
+  void didPush(Route route, Route? previousRoute) => depth.value++;
+  @override
+  void didPop(Route route, Route? previousRoute) => depth.value--;
+  @override
+  void didRemove(Route route, Route? previousRoute) => depth.value--;
+}
+
+/// Emma's window, over every screen (like the main app, she stays when screens change).
+class EmmaLayer extends StatelessWidget {
+  const EmmaLayer({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    return ListenableBuilder(
+      listenable: Listenable.merge([EmmaWeb.open, EmmaWeb.expanded, EmmaWeb.height, NavDepth.i.depth]),
+      builder: (context, _) {
+        final open = EmmaWeb.open.value, exp = EmmaWeb.expanded.value;
+        final kb = mq.viewInsets.bottom;
+        // just above the tabs on the main screens; at the bottom on other screens
+        final tabs = NavDepth.i.depth.value <= 1 && Shell.host != null;
+        final bottom = exp ? kb : (kb > 0 ? kb : (tabs ? 96 + 12 : 8) + mq.padding.bottom);
+        return Positioned(
+          left: 0,
+          right: 0,
+          top: exp ? mq.padding.top : null,
+          bottom: open ? bottom : 0,
+          height: exp ? null : (open ? EmmaWeb.height.value.clamp(60.0, mq.size.height * .6) : 1),
+          child: IgnorePointer(ignoring: !open, child: Opacity(opacity: open ? 1 : 0.01, child: const EmmaWeb())),
+        );
+      },
+    );
+  }
+}
 
 class EmmaWeb extends StatefulWidget {
   const EmmaWeb({super.key});
