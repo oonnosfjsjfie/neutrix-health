@@ -39,7 +39,9 @@ def _init():
     info = fix_key(info)
     import firebase_admin
     from firebase_admin import credentials
-    _app = firebase_admin.initialize_app(credentials.Certificate(info), name="neutrix-admin")
+    # Pass the options ourselves: without them firebase_admin reads the FIREBASE_CONFIG env variable, which on this
+    # server is the website's JS config (not JSON), and fails with "Unable to read file".
+    _app = firebase_admin.initialize_app(credentials.Certificate(info), {"projectId": info.get("project_id", "")}, name="neutrix-admin")
     return _app
 
 
