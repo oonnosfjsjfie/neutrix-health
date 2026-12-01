@@ -212,7 +212,10 @@ class _WebFeatureState extends State<WebFeature> {
     try {
       await c.runJavaScript(js);
     } catch (_) {}
-    await c.loadRequest(Uri.parse('$origin/${widget.page}?embed=flutter'));
+    // page?its=params&embed=flutter#part
+    final hash = widget.page.contains('#') ? widget.page.substring(widget.page.indexOf('#')) : '';
+    final path = widget.page.replaceFirst(hash, '');
+    await c.loadRequest(Uri.parse('$origin/$path${path.contains('?') ? '&' : '?'}embed=flutter$hash'));
   }
 
   void _message(String raw) {

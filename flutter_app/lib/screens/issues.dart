@@ -8,6 +8,7 @@ import '../core/family.dart';
 import '../core/kv.dart';
 import '../ui/chrome.dart';
 import 'web_feature.dart';
+import 'profile.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -378,10 +379,24 @@ class _PeopleBar extends StatelessWidget {
       if (active != 'me')
         Padding(
           padding: const EdgeInsets.only(top: 6),
-          child: Wrap(children: [
-            TextButton(onPressed: () => _personSheet(context, Data.currentPerson()), child: Text(Data.L('Rename or remove', 'പേര് മാറ്റുക / നീക്കം ചെയ്യുക'), style: TextStyle(color: m.mint))),
+          child: Wrap(spacing: 8, runSpacing: 8, children: [
+            OutlinedButton(
+              onPressed: () => _personSheet(context, Data.currentPerson()),
+              style: OutlinedButton.styleFrom(foregroundColor: m.text, side: BorderSide(color: m.line), minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 14)),
+              child: Text('✏️ ${Data.L('Rename or remove', 'പേര് മാറ്റുക / നീക്കം ചെയ്യുക')}', style: const TextStyle(fontSize: 13.5)),
+            ),
+            if ('${Data.currentPerson()['link']}' != 'receive')
+              OutlinedButton(
+                onPressed: () => openProfile(context),
+                style: OutlinedButton.styleFrom(foregroundColor: m.text, side: BorderSide(color: m.line), minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 14)),
+                child: Text('🪪 ${Data.L('Their profile, allergies, emergency contact', 'ഇവരുടെ പ്രൊഫൈൽ')}', style: const TextStyle(fontSize: 13.5)),
+              ),
             if ('${Data.currentPerson()['link']}' == 'receive')
-              TextButton(onPressed: () => openPage(context, 'caregiver.html', Data.L('Looking after', 'പരിചരിക്കുന്നവർ')), child: Text(Data.L('Their doses and alerts (live)', 'അവരുടെ ഡോസുകൾ (തത്സമയം)'), style: TextStyle(color: m.mint))),
+              OutlinedButton(
+                onPressed: () => openPage(context, 'caregiver.html?code=${Data.currentPerson()['code'] ?? ''}', Data.L('Looking after', 'പരിചരിക്കുന്നവർ')),
+                style: OutlinedButton.styleFrom(foregroundColor: m.text, backgroundColor: m.mint.withValues(alpha: .12), side: BorderSide(color: m.mint.withValues(alpha: .55)), minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 14)),
+                child: Text('🟢 ${Data.L('Their doses, reports and alerts (live)', 'അവരുടെ ഡോസുകൾ, റിപ്പോർട്ടുകൾ (തത്സമയം)')}', style: const TextStyle(fontSize: 13.5)),
+              ),
           ]),
         ),
     ]);

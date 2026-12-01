@@ -68,8 +68,71 @@ class Family {
         alerts.add(_cut('$words (${x['severity']}, ${at.day} ${_mon[at.month - 1]})', 140));
       }
     }
+    // red-flag medicine safety warnings are shown to family too
+    final today2 = Data.dayKey(DateTime.now());
+    final s2 = Data.schedule();
+    if (s2 != null) {
+      for (final x in Care.safety(Data.dosesForDay(s2, today2)).where((x) => x.level == 'high').take(2)) {
+        alerts.add(_cut('💊 ${x.title}', 140));
+      }
+    }
     out['alerts'] = alerts.take(5).toList();
     return out;
+  }
+
+  /// More for family (never the patient profile): reports, the progress report, exercise history, the 3D
+  /// view's body areas and messages sent to the doctor (same as the website, at shareMore/{code}).
+  static Map<String, dynamic> more() {
+    String pick(dynamic m) => m is Map ? '${m['English'] ?? m['Malayalam'] ?? (m.values.isEmpty ? '' : m.values.first)}' : '${m ?? ''}';
+    final out = <String, dynamic>{'reports': [], 'progress': null, 'exercise': [], 'body': null, 'sex': 'neutral', 'doctor': []};
+    final r = Data.report();
+    if (r != null) {
+      final h = r['summaryHistory'];
+      if (h is List && h.isNotEmpty) {
+        out['reports'] = h.whereType<Map>().where((x) => x['summary'] != null).toList().reversed.take(6).toList().reversed
+            .map((x) => {'at': _cut('${x['createdAt'] ?? ''}', 30), 'kind': _cut('${x['kind'] ?? ''}', 12), 'files': _cut('${x['files'] ?? ''}', 200), 'text': _cut(pick(x['summary']), 6000)})
+            .toList();
+      } else if (r['summaries'] != null) {
+        out['reports'] = [{'at': _cut('${r['createdAt'] ?? ''}', 30), 'kind': 'first', 'files': '', 'text': _cut(pick(r['summaries']), 6000)}];
+      }
+    }
+    final p = Data.get('neutrixProgressReport');
+    if (p is Map && p['markdown'] != null) out['progress'] = {'at': _cut('${p['createdAt'] ?? ''}', 30), 'text': _cut('${p['markdown']}', 9000)};
+    final log = Data.get('neutrixExerciseLog');
+    if (log is Map) {
+      final days = log.keys.map((k) => '$k').toList()..sort();
+      out['exercise'] = days.skip(days.length > 30 ? days.length - 30 : 0).map((d) {
+        final items = log[d] is Map ? (log[d] as Map).values.whereType<Map>().take(8).map((e) => {'n': _cut('${e['name_en'] ?? e['name'] ?? 'Exercise'}', 60), 's': e['sessions'] ?? 0, 'r': e['reps'] ?? 0}).toList() : [];
+        return {'d': d, 'items': items};
+      }).toList();
+    }
+    final b = Data.get('neutrixBodyMap');
+    final data = b is Map ? (b['data'] ?? (b['maps'] is Map ? (b['maps'] as Map)[b['key']] : null)) : null;
+    if (data is Map && data['areas'] is List) {
+      final body = {'overview': _cut('${data['overview'] ?? ''}', 600), 'areas': (data['areas'] as List).take(12).toList()};
+      if (jsonEncode(body).length <= 60000) out['body'] = body;
+    }
+    final g = '${Data.profile()['gender'] ?? ''}'.toLowerCase();
+    out['sex'] = g.startsWith('f') ? 'female' : g.startsWith('m') ? 'male' : 'neutral';
+    final briefs = Data.get('neutrixBriefLog');
+    if (briefs is List) {
+      out['doctor'] = briefs.whereType<Map>().toList().reversed.take(20).toList().reversed
+          .map((m) => {'at': _cut('${m['at'] ?? ''}', 30), 'subject': _cut('${m['subject'] ?? ''}', 160), 'text': _cut('${m['text'] ?? ''}', 3000)})
+          .toList();
+    }
+    return out;
+  }
+
+  static CollectionReference<Map<String, dynamic>> get _more => FirebaseFirestore.instance.collection('shareMore');
+  static String? _lastMore;
+  static Future<void> _pushMore(String code, String uid) async {
+    final m = more();
+    final key = jsonEncode(m);
+    if (key == _lastMore) return;
+    try {
+      await _more.doc(code).set({...m, 'owner': uid, 'v': 1, 'updatedAt': FieldValue.serverTimestamp()});
+      _lastMore = key;
+    } catch (_) {}
   }
 
   static const _mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -81,12 +144,16 @@ class Family {
     final code = newCode();
     await _shares.doc(code).set({...summary(), 'owner': u.uid, 'v': 1, 'updatedAt': FieldValue.serverTimestamp()});
     Data.put('neutrixShare', {'code': code, 'since': DateTime.now().toUtc().toIso8601String()});
+    _pushMore(code, u.uid);
     return code;
   }
 
   static Future<void> stop() async {
     final s = share();
     if (s != null) {
+      try {
+        await _more.doc(s['code']).delete();
+      } catch (_) {}
       try {
         await _shares.doc(s['code']).delete();
       } catch (_) {}
@@ -100,6 +167,7 @@ class Family {
     if (s == null || u == null) return false;
     final sum = summary();
     final key = jsonEncode(sum);
+    _pushMore('${s['code']}', u.uid);
     if (key == _lastPushed) return true;
     try {
       await _shares.doc(s['code']).set({...sum, 'owner': u.uid, 'v': 1, 'updatedAt': FieldValue.serverTimestamp()});
