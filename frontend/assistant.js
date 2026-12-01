@@ -60,7 +60,11 @@
             chips: ['എന്തൊക്കെ ചെയ്യാം?', 'മരുന്ന് ഷെഡ്യൂൾ തുറക്കൂ', 'ഈ പേജ് വായിച്ചു തരൂ']
         }
     };
-    const lang = () => (window.neutrixLang === 'Malayalam' || localStorage.getItem('neutrixLang') === 'Malayalam') ? 'Malayalam' : 'English';
+    // Emma's own language (her മലയാളം / English button), else the website's
+    let emmaLang = '';
+    try { emmaLang = (JSON.parse(localStorage.getItem('nxAssistantPrefs') || '{}').lang) || ''; } catch (e) {}
+    const lang = () => emmaLang === 'Malayalam' || emmaLang === 'English' ? emmaLang
+        : (window.neutrixLang === 'Malayalam' || localStorage.getItem('neutrixLang') === 'Malayalam') ? 'Malayalam' : 'English';
     const t = k => (T[lang()][k] !== undefined ? T[lang()][k] : T.English[k]);
     const speechLang = () => lang() === 'Malayalam' ? 'ml-IN' : 'en-IN';
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -244,6 +248,7 @@
                 <button type="button" class="nxa-tog" data-pref="voice"></button>
                 <button type="button" class="nxa-tog" data-pref="detail"></button>
                 <button type="button" class="nxa-tog" data-pref="big">A+</button>
+                <button type="button" class="nxa-tog nxa-lang"></button>
                 <button type="button" class="nxa-tog nxa-stop" hidden></button>
             </div>
             <form class="nxa-bar">
@@ -280,6 +285,7 @@
             paint();
         }));
         dock.querySelector('.nxa-stop').addEventListener('click', stopAll);
+        dock.querySelector('.nxa-lang').addEventListener('click', () => setEmmaLang(lang() === 'Malayalam' ? 'English' : 'Malayalam', true));
 
         cursor = document.createElement('div');
         cursor.id = 'nxa-cursor';
@@ -329,6 +335,9 @@
         dock.querySelectorAll('[data-pref]').forEach(b => b.setAttribute('aria-pressed', String(!!prefs[b.dataset.pref])));
         dock.querySelector('[data-pref="big"]').setAttribute('aria-label', 'Bigger text');
         dock.querySelector('.nxa-stop').textContent = '■ ' + t('stop');
+        const lb = dock.querySelector('.nxa-lang');
+        lb.textContent = lang() === 'Malayalam' ? '🌐 English' : '🌐 മലയാളം';
+        lb.setAttribute('aria-label', lang() === 'Malayalam' ? 'Talk to Emma in English' : 'Talk to Emma in Malayalam');
         dock.classList.toggle('big', !!prefs.big);
         statusEl.textContent = t(dock.dataset.mode) || '';
         paintMic();
@@ -400,6 +409,23 @@
         renderLog();
         if (role === 'ai') live.textContent = text;
         if (role !== 'user' && dock.classList.contains('collapsed')) dock.querySelector('.nxa-handle').classList.add('new');
+    }
+
+    // Emma speaks, listens and answers in this language (only Emma; the website keeps its own language)
+    function setEmmaLang(l, say) {
+        emmaLang = l;
+        prefs.lang = l;
+        savePrefs();
+        paint();
+        renderLog();
+        // listen again in the new language (live voice reconnects with it)
+        if (listening) { discard = true; stopListening(); }
+        if (LV.on || LV.connecting) liveStop();
+        if (say) {
+            const msg = l === 'Malayalam' ? 'ശരി, ഇനി ഞാൻ മലയാളത്തിൽ സംസാരിക്കാം. മലയാളത്തിൽ പറയുകയോ ടൈപ്പ് ചെയ്യുകയോ ചെയ്യൂ.' : "Okay, I'll talk in English now.";
+            add('ai', msg);
+            speak(msg).then(() => { if (prefs.mic) liveStart().then(ok => { if (!ok) maybeListen(300); }); });
+        } else if (prefs.mic) setTimeout(() => liveStart().then(ok => { if (!ok) maybeListen(300); }), 300);
     }
 
     // ---------- open / close ----------
@@ -1358,8 +1384,7 @@
         }
         if (/\b(malayalam|മലയാളം)\b/.test(c) && /\b(switch|change|speak|talk|language|in|to)\b|^malayalam$/.test(c) || /\benglish\b/.test(c) && /\b(switch|change|speak|talk|language|to)\b|^english$/.test(c)) {
             const wantMl = /malayalam|മലയാളം/.test(c), lb = document.getElementById('langToggle');
-            if (NH) NH.setting({ language: wantMl ? 'Malayalam' : 'English' });
-            else if (lb && wantMl !== (lang() === 'Malayalam')) lb.click();
+            setEmmaLang(wantMl ? 'Malayalam' : 'English', false);
             await reply(wantMl ? 'ശരി, ഇനി മലയാളത്തിൽ.' : 'Switched to English.'); return true;
         }
         if (/\b(bigger|larger|increase|zoom in)\b.*\b(text|font|page|screen|everything)?\b/.test(c) && /\b(text|font|zoom|page|screen|everything)\b/.test(c)) { setZoom((prefs.zoom || 1) + 0.15); await reply('Text is bigger.'); return true; }
@@ -1538,7 +1563,7 @@
                 const setup = {
                     model: 'models/' + model,
                     generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: pass.voice || 'Leda' } } } },
-                    systemInstruction: { parts: [{ text: pass.instructions + `\nNow: the user is on ${here()} ("${document.title}"). Website language: ${lang()}. Signed in: ${localStorage.getItem('neutrix_authenticated') === 'true'}. User's first name: ${firstName() || '(not known: use no name)'}. Device: ${isApp ? 'Android app' : (innerWidth <= 720 ? 'phone' : 'computer')}.` }] },
+                    systemInstruction: { parts: [{ text: pass.instructions + `\nNow: the user is on ${here()} ("${document.title}"). Website language: ${lang()}.${lang() === 'Malayalam' ? ' SPEAK ONLY MALAYALAM (the user chose Malayalam for Emma); understand Malayalam and English.' : ' Speak English unless the user speaks Malayalam.'} Signed in: ${localStorage.getItem('neutrix_authenticated') === 'true'}. User's first name: ${firstName() || '(not known: use no name)'}. Device: ${isApp ? 'Android app' : (innerWidth <= 720 ? 'phone' : 'computer')}.` }] },
                     tools: LIVE_TOOLS,
                     inputAudioTranscription: {},
                     outputAudioTranscription: {},
@@ -1732,8 +1757,8 @@
             }
             case 'set_language': {
                 const wantMl = a.language === 'Malayalam', lb = document.getElementById('langToggle');
-                if (NH) NH.setting({ language: a.language });
-                else if (lb && wantMl !== (lang() === 'Malayalam')) lb.click();
+                setEmmaLang(wantMl ? 'Malayalam' : 'English', false);
+                if (false && lb && wantMl !== (lang() === 'Malayalam')) lb.click();
                 return { result: 'Website language: ' + (wantMl ? 'Malayalam' : 'English') };
             }
             case 'set_text_size': setZoom(a.size === 'normal' ? 1 : (prefs.zoom || 1) + (a.size === 'smaller' ? -0.15 : 0.15)); return { result: 'Text size changed.' };

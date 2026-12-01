@@ -1021,6 +1021,12 @@ def translate_markdown(text: str, target_language: str):
 # 6. Chat ("Ask Neutrix", bottom-right on every page)
 # ======================================================
 SITE_GUIDE = """
+About Neutrix itself (use these facts exactly; never make up people, roles, companies or history):
+- Neutrix Health was built by Team Neutrinos: Lingesh, Ajay, Bobby and Adam. They are shown with their
+  photos in "Built by Team Neutrinos" on the website's home page (home.html#team). No one else built it.
+- If asked about the team's roles, ages, school or anything not written here, say you don't know those details and
+  suggest the home page or the Report button to ask the team. Never invent names or job titles.
+
 NEUTRIX HEALTH — WHAT THE WEBSITE HAS AND HOW TO USE IT (use this to give step-by-step help)
 
 General
