@@ -290,10 +290,11 @@
             webBusy = true;
             try {
                 const mine = await fetch('nx-build.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
-                const rel = await fetch(WEB_API, { cache: 'no-store' }).then(r => r.ok ? r.json() : null);
+                let status = 0;
+                const rel = await fetch(WEB_API, { cache: 'no-store' }).then(r => { status = r.status; return r.ok ? r.json() : null; });
                 const m = rel && /webBuild:\s*(\w+)/.exec(rel.body || '');
                 const zip = rel && (rel.assets || []).find(a => a.name === 'web.zip');
-                if (!m || !zip) return 'error';
+                if (!m || !zip) throw new Error('GitHub check failed (' + status + ')');
                 if (mine && m[1] === mine.sha) return 'none';
                 if (localStorage.getItem('nxWebReady') === m[1] && readyId()) { readyBar(readyId()); return 'ready'; }   // already downloaded
                 // Already downloaded earlier (e.g. the bar was closed, or the app was killed before Update now)?
@@ -320,7 +321,7 @@
                 readyBar(bundle.id);
                 if (NxNative.notify) NxNative.notify({ id: 'web|' + m[1], icon: '✨', title: 'Neutrix update ready', text: 'Open the app and tap Update now.' });
                 return 'ready';
-            } catch (e) { console.warn('[app] web update', e); return 'error'; }
+            } catch (e) { console.warn('[app] web update', e); try { localStorage.setItem('nxWebErr', new Date().toISOString().slice(0, 16) + ' ' + String((e && (e.message || e.code)) || e).slice(0, 160)); } catch (x) {} return 'error'; }
             finally { webBusy = false; }
         };
         const readyBar = id => {
@@ -362,12 +363,13 @@
         if (apk === 'new') return 'apk';
         const web = NxNative.webCheck ? await NxNative.webCheck(true) : 'none';
         if (web === 'ready') return 'ready';
-        return apk === 'error' && web === 'error' ? 'error' : (web === 'error' && apk !== 'none') ? 'error' : 'none';
+        return web === 'error' || apk === 'error' ? 'error' : 'none';   // never say "up to date" when the page check failed
     };
     NxNative.version = async () => {
         let v = '';
         try { const i = await P.App.getInfo(); v = 'v' + i.version + ' (' + i.build + ')'; } catch (e) {}
         try { const b = await fetch('nx-build.json', { cache: 'no-store' }).then(r => r.json()); if (b && b.sha) v += ' · ' + String(b.sha).slice(0, 7); } catch (e) {}
+        try { const er = localStorage.getItem('nxWebErr'); if (er) v += ' · last update error: ' + er; } catch (e) {}
         return v;
     };
 
