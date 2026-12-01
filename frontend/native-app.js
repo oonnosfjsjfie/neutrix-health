@@ -81,31 +81,37 @@
         const calls = {}; let seq = 0;
         window.NxFlutterCall = (call, args) => new Promise((res, rej) => { const id = ++seq; calls[id] = { res, rej }; send({ call, id, args: args || {} }); });
         window.NxFlutterReply = (id, ok, val) => { const c = calls[id]; if (!c) return; delete calls[id]; if (ok) c.res(val); else c.rej(new Error(String(val || 'failed'))); };
-        if (!shell) {
-            const css = document.createElement('style');
-            css.textContent = '.nx-embed .nx-appbar,.nx-embed .nx-tabbar,.nx-embed #nxAssistantOrb,.nx-embed .nxa-orb,.nx-embed .site-footer{display:none!important}.nx-embed body{padding-top:0!important}';
-            (document.head || document.documentElement).appendChild(css);
-        } else {
-            // Emma uses these like the main app's phone plugins: the phone's own speech recognition and voice
-            const F = window.NxFlutterCall;
-            window.NxFlutterPlugins = {
-                SpeechRecognition: {
-                    requestPermissions: async () => ({ speechRecognition: (await F('micPermission')) ? 'granted' : 'denied' }),
-                    start: async o => ({ matches: [String((await F('listen', { language: (o && o.language) || 'en-IN' })) || '')] }),
-                    stop: () => F('stopListen').catch(() => {})
-                },
-                TextToSpeech: {
-                    speak: o => F('speak', { text: (o && o.text) || '', lang: (o && o.lang) || 'en-IN' }),
-                    stop: () => F('stopSpeak').catch(() => {}),
-                    getSupportedVoices: async () => ({ voices: [] })
-                }
-            };
-            // Links to other apps and sites open outside (WhatsApp, phone dialer, maps, the browser)
-            window.open = url => { if (url) F('open', { url: String(new URL(url, location.href)) }).catch(() => {}); return null; };
-            const css = document.createElement('style');
-            css.textContent = '.nx-shell .site-footer{display:none!important}';
-            (document.head || document.documentElement).appendChild(css);
-        }
+        // Emma's mic and voice, and links to other apps, go through the Flutter app (every page inside it)
+        const F = window.NxFlutterCall;
+        window.NxFlutterPlugins = {
+            SpeechRecognition: {
+                requestPermissions: async () => ({ speechRecognition: (await F('micPermission')) ? 'granted' : 'denied' }),
+                start: async o => ({ matches: [String((await F('listen', { language: (o && o.language) || 'en-IN' })) || '')] }),
+                stop: () => F('stopListen').catch(() => {})
+            },
+            TextToSpeech: {
+                speak: o => F('speak', { text: (o && o.text) || '', lang: (o && o.lang) || 'en-IN' }),
+                stop: () => F('stopSpeak').catch(() => {}),
+                getSupportedVoices: async () => ({ voices: [] })
+            }
+        };
+        window.open = url => { if (url) F('open', { url: String(new URL(url, location.href)) }).catch(() => {}); return null; };
+        // PDFs and other files the pages make: open them on the phone (a WebView can't download)
+        const toB64f = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(blob); });
+        const saveFile = async a => {
+            try {
+                const blob = await fetch(a.href).then(r => r.blob());
+                await F('openFile', { name: a.download || 'neutrix-file', b64: await toB64f(blob) });
+            } catch (e) { console.warn('[app] file', e); }
+        };
+        const isFileLink = a => a && a.download && /^(blob:|data:)/.test(a.href || '');
+        const origClick = HTMLAnchorElement.prototype.click;
+        HTMLAnchorElement.prototype.click = function () { if (isFileLink(this)) { saveFile(this); return; } return origClick.apply(this, arguments); };
+        document.addEventListener('click', e => { const a = e.target && e.target.closest && e.target.closest('a[download]'); if (isFileLink(a)) { e.preventDefault(); saveFile(a); } }, true);
+        const css = document.createElement('style');
+        css.textContent = shell ? '.nx-shell .site-footer{display:none!important}'
+            : '.nx-embed .nx-appbar,.nx-embed .nx-tabbar,.nx-embed #nxAssistantOrb,.nx-embed .nxa-orb,.nx-embed .nxa-btn,.nx-embed #nxa-dock,.nx-embed .site-footer,.nx-embed .chat-fab{display:none!important}.nx-embed body{padding-top:0!important;padding-bottom:24px!important}';
+        (document.head || document.documentElement).appendChild(css);
     }
 
     window.NxNative = { isApp, bundled, googleIdToken, embed, shell };
@@ -629,16 +635,5 @@
         NxNative.checkUpdates = async () => { try { return await F('checkUpdates'); } catch (e) { return 'error'; } };
         NxNative.version = async () => { try { return String(await F('version')); } catch (e) { return ''; } };
         NxNative.shareFile = async (blob, name, text) => { try { await F('shareFile', { name, text: text || '', b64: await toB64(blob) }); } catch (e) { console.warn('[app] share', e); } };
-        // PDFs and other files the pages make: open them on the phone (a WebView can't download)
-        const saveFile = async a => {
-            try {
-                const blob = await fetch(a.href).then(r => r.blob());
-                await F('openFile', { name: a.download || 'neutrix-file', b64: await toB64(blob) });
-            } catch (e) { console.warn('[app] file', e); }
-        };
-        const isFileLink = a => a && a.download && /^(blob:|data:)/.test(a.href || '');
-        const origClick = HTMLAnchorElement.prototype.click;
-        HTMLAnchorElement.prototype.click = function () { if (isFileLink(this)) { saveFile(this); return; } return origClick.apply(this, arguments); };
-        document.addEventListener('click', e => { const a = e.target && e.target.closest && e.target.closest('a[download]'); if (isFileLink(a)) { e.preventDefault(); saveFile(a); } }, true);
     }
 })();

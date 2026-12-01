@@ -1101,6 +1101,7 @@
         }
         busy = true; stopFlag = false;
         setMode(results ? 'working' : 'thinking');
+        if (NH) { try { await NH.refresh(); } catch (e) {} }
         let data;
         const slow = setTimeout(() => { if (busy) add('note', t('waking')); }, 6000);
         try {
@@ -1178,7 +1179,7 @@
 
     // ---------- Instant commands: done right here, no waiting for the AI ----------
     const NAV = [        ['report.html#teachBack', /\b(quiz|test me|teach.?back|check (if|that) i understood|did i understand)\b/],
-        ['care.html', /\b(weather|air quality|aqi|heat|humid|pollution|my care|warning signs?|danger signs?|when to (go to|call|get) (hospital|help|emergency|ambulance)|emergency signs?|safety check|medicine safety|drug interactions?|interactions?|refills?|running (low|out)|diet( tips)?|food tips|what (should i|can i|to) eat)\b/],
+        ['care.html', /\b(weather|air quality|aqi|heat|humid|pollution|my care|warning signs?|danger signs?|when to (go to|call|get) (hospital|help|emergency|ambulance)|emergency signs?|safety check|medicine safety|drug interactions?|interactions?|refills?|running (low|out)|diet( tips)?|food tips)\b/],
         ['emergency-card.html', /\b(emergency (card|info|qr|id)|medical id|qr code|lock ?screen|wallet card|sos card)\b/],
         ['doctor-card.html', /\b(doctor card|doctor summary|one ?page summary|summary for (the |my |a )?(new )?doctor|medical card)\b/],
         ['caregiver.html', /\b(look(ing)? after|caregiver view|people i look after|family member'?s? (medicines|doses))\b/],
@@ -1195,7 +1196,9 @@
         ['briefing.html', /\b(ask (the )?doctor|doctor questions|questions for (the |my )?doctor|briefing)\b/],
         ['body3d.html', /\b(3 ?d( view| body| model)?|three ?d|body (view|map|scan|model)|human body|my body)\b/],
         ['progress.html', /\b(progress( report)?|overall progress)\b/],
-        ['profile.html', /\b(profile|patient profile|my details|my info(rmation)?)\b/],
+        ['foodcheck.html', /\b(food check(er)?|can i eat|is (it|this) (ok|okay|safe|good) to eat|check (a |this |my )?food|food list|foods?|diet check|what foods?)\b/],
+        ['careflow.html', /\b(recovery path|care ?flow|care plan|recovery plan|recovery steps|my path)\b/],
+        ['profile.html', /\b(profile|patient profile|my details|my info(rmation)?|trusted (person|contact|number)|emergency contact)\b/],
         ['issues.html', /\b(my issues|medical issues|issues|switch issue|change issue|my problems)\b/],
         ['index.html', /\b(dashboard|main menu|home screen|all tools|tools)\b/],
         ['home.html', /\b(website home|home ?page|about neutrix|main website)\b/],
@@ -1205,7 +1208,7 @@
         'checkups.html': 'your check-ups', 'tracking.html': 'the recovery tracker', 'improvements.html': 'your improvements', 'exercise.html': 'exercises',
         'briefing.html': 'Ask Doctor', 'progress.html': 'your progress report', 'body3d.html': 'the 3D body view', 'profile.html': 'your profile', 'issues.html': 'your medical issues',
         'index.html': 'the dashboard', 'home.html': 'the Neutrix home page', 'get-app.html': 'the app download page',
-        'care.html': 'My Care', 'doctor-card.html': 'your Doctor Card', 'emergency-card.html': 'your Emergency Card', 'family.html': 'Family Sharing', 'caregiver.html': 'the people you look after', 'privacy.html': 'Privacy and consent' };
+        'care.html': 'My Care', 'foodcheck.html': 'the Food Checker', 'careflow.html': 'My Recovery Path', 'doctor-card.html': 'your Doctor Card', 'emergency-card.html': 'your Emergency Card', 'family.html': 'Family Sharing', 'caregiver.html': 'the people you look after', 'privacy.html': 'Privacy and consent' };
     const GO_WORDS = /^(open|go( to)?|take me( to)?|show( me)?|bring up|pull up|launch|start|navigate( to)?|switch to|jump to|let'?s go( to)?|i (want|need|wanna|would like)( to)?( go to| see| open| check| look at| use)?|can (you|u) (open|show)( me)?|where('?s| is)|check)\b/;
     const here = () => NH ? ((NH.page() || {}).url || 'app') : (location.pathname.split('/').pop() || 'home.html');
 
@@ -1406,7 +1409,7 @@
         add('user', text);
         if (!busy) stopFlag = false;
         const toAI = () => (LV.ready ? liveSendText(text) : ask(text, '', 0));
-        quick(cmd, text.trim()).then(done => { if (!done) toAI(); }).catch(e => { console.warn('[assistant]', e); toAI(); });
+        (NH ? NH.refresh().catch(() => {}) : Promise.resolve()).then(() => quick(cmd, text.trim())).then(done => { if (!done) toAI(); }).catch(e => { console.warn('[assistant]', e); toAI(); });
     }
     function stopAll(silent) {
         stopFlag = true;
@@ -1688,6 +1691,7 @@
         const stale = { error: 'That number is not on the screen any more. Call get_page again.' };
         switch (name) {
             case 'get_page': {
+                if (NH) { try { await NH.refresh(); } catch (e) {} }
                 const s = snapshot();
                 return { page: s.url, title: s.title, scroll: s.scroll, visible_text: s.text, things_you_can_use: s.elements.join('\n') };
             }
@@ -1786,7 +1790,7 @@
             if (tries > 10) clearInterval(iv);
         }, 300);
     }
-    window.NxAssistant = { open: () => open(true), openFull: () => { open(true); setExpanded(true); }, close, isOpen: () => !!state.open, toggle: () => (state.open ? close() : open(true)), say: userSays, snapshot };
+    window.NxAssistant = { run: a => run(a || []), open: () => open(true), openFull: () => { open(true); setExpanded(true); }, close, isOpen: () => !!state.open, toggle: () => (state.open ? close() : open(true)), say: userSays, snapshot };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
     else start();
 })();

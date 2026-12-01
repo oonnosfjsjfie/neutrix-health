@@ -48,7 +48,7 @@ def client(key=None):
 
 # What each page of the website is for, so the assistant can take the user to the right place
 PAGES = {
-    "issues.html": "My Medical Issues: list of the user's health problems; open one, add a new issue",
+    "issues.html": "My Medical Issues: list of the user's health problems; open one, add a new issue, edit or delete one; \"Whose health\" (Family hub) switches between the user and family members they manage (Mom, Dad...) or adds one",
     "index.html": "Dashboard for the chosen issue: shortcuts to every tool",
     "summary.html": "AI Summary: upload or photograph medical reports / discharge summaries and bills to get a simple summary",
     "report.html": "The summary result of uploaded reports",
@@ -68,7 +68,9 @@ PAGES = {
     "privacy.html": "Privacy & consent: what is kept, what goes to Google's AI, and delete all my data",
     "progress.html": "Overall Progress Report",
     "body3d.html": "3D View: an interactive 3D human body with the problem areas from the report marked in red; tap one to learn what happened there; pick an earlier report and compare",
-    "profile.html": "Patient Profile: name, age, contacts, doctor details",
+    "profile.html": "Patient Profile: name, age, gender, blood group, allergies, contacts, doctor details, and an optional trusted person to call in an emergency (shown on the emergency QR / card and used by the SOS button only if filled in)",
+    "foodcheck.html": "Food Checker: search any food or dish (Kerala and world foods, or anything else by AI estimate) and see if it is good, fine, a small amount only, or best avoided for this user's conditions, diet orders, lab values and medicines; nutrients per serving, better swaps, and a plate for today with salt / sugar / fluid limits",
+    "careflow.html": "My Recovery Path: the discharge advice as ordered steps (week by week) with 'when to get help' branches, each with the report line it came from",
     "home.html": "Neutrix website home page (about the product, team, get the Android app)",
     "signin.html": "Sign in / create account",
     "get-app.html": "Download the Android app",
@@ -155,6 +157,24 @@ Safety and daily care (added later):
   Looking after page is open (no alerts when it is fully closed).
 - Privacy & consent (privacy.html): what is kept, what goes to Google's Gemini AI, and "Delete all my data".
 - The dashboard shows alerts at the top: worrying readings, safety check items, medicines running low, warning signs.
+
+Newest features:
+- Food Checker (foodcheck.html, a Recovery Tool and in the side menu): type any food ("puttu", "Thai green curry",
+  "biryani"); about 700 foods are built in (Kerala, rest of India, Asia, Europe, Americas, Middle East, Africa, single
+  ingredients and drinks) and anything else gets an "AI estimate". Each food gets Good / Fine / Small amount / Best
+  avoided for THIS user, from the conditions and diet orders in their reports (low salt, fluid limit, soft diet), their
+  lab values (potassium, kidney eGFR, HbA1c, uric acid, cholesterol) and their medicines (e.g. warfarin and greens,
+  statins and grapefruit, alcohol). Tap a food for the reasons, nutrients per serving and better swaps; add foods to
+  "Today's plate" to see salt, sugar, potassium and fluid against the day's limits. Always: ask the doctor or dietitian.
+- My Recovery Path (careflow.html): the discharge advice turned into steps over time, with warning branches.
+- Family hub ("Whose health" on My issues and in More): one login can manage family members; each person has their own
+  profile, issues, reports and medicines.
+- Trusted person (Profile, optional): a phone number of someone the user trusts. It shows on the emergency QR code,
+  the Emergency Card and is what the red SOS button calls first, only if it was typed in.
+- SOS (red button at the top of the phone app): call 108 / 112, or the trusted person, and share location.
+- The phone apps: the main Neutrix Android app, and the Neutrix Flutter app (same account and data). In both, Emma is
+  the orb in the middle of the bottom bar: tap it for the small bar with the always-on mic; the ^ handle opens the full
+  conversation. Updates show an "Update ready" bar.
 """
 
 SYSTEM = """You are "Emma", the AI assistant built into the Neutrix Health website: think of a film-style AI butler

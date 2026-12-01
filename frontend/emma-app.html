@@ -19,6 +19,8 @@
             window.NxEmmaSetPage = function (p) { page = p || page; };
             window.NxEmmaHost = {
                 page: function () { return page; },
+                // ask the app what is on the screen now (a native screen, or a main-app page shown inside it)
+                refresh: function () { return window.NxFlutterCall('emmaPage').then(function (p) { if (p && typeof p === 'object') page = p; return page; }); },
                 run: function (actions) { return window.NxFlutterCall('emmaRun', { actions: actions }); },
                 go: function (p) { window.NxFlutterCall('emmaGo', { page: p }).catch(function () {}); },
                 setting: function (o) { window.NxFlutterCall('emmaSetting', o).catch(function () {}); },
