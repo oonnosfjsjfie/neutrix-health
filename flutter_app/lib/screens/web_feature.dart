@@ -132,6 +132,7 @@ class _WebFeatureState extends State<WebFeature> {
   void dispose() {
     open.remove(this);
     _sub?.cancel();
+    Voice.stopListening();   // leaving the page turns the mic off
     for (final r in _runs.values) {
       if (!r.isCompleted) r.complete('the page was closed');
     }

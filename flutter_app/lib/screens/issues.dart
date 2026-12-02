@@ -41,7 +41,8 @@ class IssuesScreen extends StatelessWidget {
           appBar: NxAppBar(title: Data.L('My issues', 'എന്റെ പ്രശ്നങ്ങൾ'), subtitle: '', sos: true, back: !root),
           body: RefreshIndicator(
             onRefresh: () => Cloud.i.pull(),
-            child: ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 40), children: [
+            // root: the dock floats over the bottom, so leave room for it
+            child: ListView(padding: EdgeInsets.fromLTRB(16, 18, 16, root ? 130 : 40), children: [
               // header, like the main app
               Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                 Expanded(child: Text('🗂️ ${Data.L('My Medical Issues', 'എന്റെ മെഡിക്കൽ പ്രശ്നങ്ങൾ')}', style: display(26, m.text))),
@@ -70,27 +71,146 @@ class IssuesScreen extends StatelessWidget {
               const SizedBox(height: 18),
               if (Cloud.i.syncing && list.isEmpty)
                 Padding(padding: const EdgeInsets.all(24), child: Center(child: Text('Getting your data…', style: TextStyle(color: m.muted)))),
+              // No issues yet: the main app's empty state (🗂, title, text, orange button)
+              if (list.isEmpty && !Cloud.i.syncing) _empty(context, m),
               for (var n = 0; n < list.length; n++)
                 Padding(padding: const EdgeInsets.only(bottom: 16), child: Rise(index: n, child: _card(context, m, list[n], list[n].id == activeId))),
-              // "Add a medical issue" card (dashed)
-              GestureDetector(
-                onTap: () => _edit(context, null),
-                child: CustomPaint(
-                  painter: _DashBox(m.line),
-                  child: SizedBox(
-                    height: 150,
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Text('+', style: TextStyle(fontSize: 34, color: m.muted, fontWeight: FontWeight.w300)),
-                      const SizedBox(height: 4),
-                      Text(Data.L('Add a medical issue', 'മെഡിക്കൽ പ്രശ്നം ചേർക്കുക'), style: TextStyle(color: m.muted, fontWeight: FontWeight.w700)),
-                    ]),
+              // "Add a medical issue" card (dashed, gradient-ring ＋), only when there are issues
+              if (list.isNotEmpty)
+                GestureDetector(
+                  onTap: () => _edit(context, null),
+                  child: CustomPaint(
+                    painter: _DashBox(m.line),
+                    child: SizedBox(
+                      height: 91,
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Container(
+                          width: 58,
+                          height: 58,
+                          padding: const EdgeInsets.all(2),
+                          decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFF007A), Color(0xFFA855F7), Color(0xFF3B82F6), Color(0xFF00F2FE)])),
+                          child: Container(
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(color: m.surface, shape: BoxShape.circle),
+                            child: Text('+', style: TextStyle(fontSize: 30, height: 1, color: m.text, fontWeight: FontWeight.w400)),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(Data.L('Add a medical issue', 'മെഡിക്കൽ പ്രശ്നം ചേർക്കുക'), style: TextStyle(color: _sec(m), fontWeight: FontWeight.w700, fontSize: 14.5)),
+                      ]),
+                    ),
                   ),
                 ),
-              ),
+              _how(m),
             ]),
           ),
         );
       },
+    );
+  }
+
+  // the main app's --text-secondary
+  static Color _sec(MX m) => m.bg.computeLuminance() < .5 ? const Color(0xFFB4CFCC) : const Color(0xFF3C5E5F);
+
+  Widget _empty(BuildContext context, MX m) => Padding(
+        padding: const EdgeInsets.fromLTRB(10, 36, 10, 36),
+        child: Column(children: [
+          const Text('🗂', style: TextStyle(fontSize: 48, height: 1.6)),
+          const SizedBox(height: 12),
+          Text(Data.L('No medical issues yet', 'ഇതുവരെ ആരോഗ്യ പ്രശ്നങ്ങൾ ഇല്ല'), textAlign: TextAlign.center, style: display(23, m.text).copyWith(fontWeight: FontWeight.w800, height: 1.15)),
+          const SizedBox(height: 4),
+          Text(
+            Data.L('Add your first issue, for example "Heart surgery – Oct 2026", to start uploading reports.',
+                'റിപ്പോർട്ടുകൾ അപ്‌ലോഡ് ചെയ്യാൻ തുടങ്ങാൻ നിങ്ങളുടെ ആദ്യ പ്രശ്നം ചേർക്കുക, ഉദാ: "ഹൃദയ ശസ്ത്രക്രിയ – ഒക്ടോ 2026".'),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: _sec(m), fontSize: 16, height: 1.55),
+          ),
+          const SizedBox(height: 20),
+          FilledButton(
+            onPressed: () => _edit(context, null),
+            style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 13), textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+            child: Text('+ ${Data.L('Add Medical Issue', 'മെഡിക്കൽ പ്രശ്നം ചേർക്കുക')}'),
+          ),
+        ]),
+      );
+
+  // "How it works" strip (issues.html .how-strip), then "Check your labels" and the notice
+  Widget _how(MX m) {
+    const icons = ['＋', '📂', '🧠', '🗂'];
+    final steps = [
+      Data.L('Press ＋ to add a medical issue, like a surgery or an illness.', 'ശസ്ത്രക്രിയ അല്ലെങ്കിൽ രോഗം പോലുള്ള ഒരു ആരോഗ്യ പ്രശ്നം ചേർക്കാൻ ＋ അമർത്തുക.'),
+      Data.L('Open the issue to reach its dashboard.', 'അതിന്റെ ഡാഷ്ബോർഡിലേക്ക് പോകാൻ പ്രശ്നം തുറക്കുക.'),
+      Data.L('Upload reports, get the AI summary, and track medicines for that issue.', 'ആ പ്രശ്നത്തിനായി റിപ്പോർട്ടുകൾ അപ്‌ലോഡ് ചെയ്യുക, AI സംഗ്രഹം നേടുക, മരുന്നുകൾ ട്രാക്ക് ചെയ്യുക.'),
+      Data.L('Add more issues anytime. Each one keeps its own data.', 'എപ്പോൾ വേണമെങ്കിലും കൂടുതൽ പ്രശ്നങ്ങൾ ചേർക്കാം. ഓരോന്നിനും അതിന്റേതായ വിവരങ്ങൾ ഉണ്ടാകും.'),
+    ];
+    final sec = _sec(m);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(0, 22, 0, 18),
+          child: Text(Data.L('HOW IT WORKS', 'ഇത് എങ്ങനെ പ്രവർത്തിക്കുന്നു').toUpperCase(), textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 2.5, color: m.muted)),
+        ),
+        for (var i = 0; i < 4; i++)
+          Padding(
+            padding: EdgeInsets.only(bottom: i < 3 ? 16 : 0),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
+              decoration: BoxDecoration(color: m.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: m.line)),
+              child: Stack(clipBehavior: Clip.none, children: [
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: const Color(0x1A7F7F7F), borderRadius: BorderRadius.circular(12)),
+                    child: Text(icons[i], style: TextStyle(fontSize: 19, color: m.text)),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(steps[i], style: TextStyle(fontSize: 13.5, height: 1.55, color: sec)),
+                ]),
+                Positioned(top: -4, right: 0, child: Text('0${i + 1}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1, color: m.muted))),
+              ]),
+            ),
+          ),
+        const SizedBox(height: 16),
+        // ⚠️ Check your labels (amber, thick left edge)
+        Container(
+          decoration: BoxDecoration(color: const Color(0x14F59E0B), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x59F59E0B))),
+          clipBehavior: Clip.antiAlias,
+          child: IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Container(width: 4, color: const Color(0xFFF59E0B)),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 16, 18, 16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(Data.L('⚠️ Check your labels', '⚠️ ലേബലുകൾ പരിശോധിക്കുക'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, height: 1.6, color: m.text)),
+                    const SizedBox(height: 4),
+                    Text(Data.L('Always confirm medicine names and doses against the printed pharmacy label.', 'മരുന്നിന്റെ പേരും ഡോസും ഫാർമസിയിൽ നിന്നുള്ള അച്ചടിച്ച ലേബലുമായി എപ്പോഴും ഒത്തുനോക്കുക.'),
+                        style: TextStyle(fontSize: 13, height: 1.5, color: sec)),
+                  ]),
+                ),
+              ),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 16),
+        // Notice
+        Container(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: m.line)),
+          child: Text.rich(
+            TextSpan(children: [
+              TextSpan(text: Data.L('Notice:', 'അറിയിപ്പ്:'), style: const TextStyle(fontWeight: FontWeight.w700)),
+              TextSpan(text: Data.L(' Neutrix organizes and explains medical records. It does not diagnose, prescribe, or replace advice from a qualified doctor. Double-check your physical prescription labels.',
+                  ' ന്യൂട്രിക്സ് മെഡിക്കൽ രേഖകൾ ക്രമീകരിക്കുകയും വിശദീകരിക്കുകയും മാത്രമേ ചെയ്യുന്നുള്ളൂ. ഇത് രോഗനിർണയം നടത്തുകയോ മരുന്ന് നിർദ്ദേശിക്കുകയോ യോഗ്യതയുള്ള ഡോക്ടറുടെ ഉപദേശത്തിന് പകരമാവുകയോ ചെയ്യുന്നില്ല. നിങ്ങളുടെ കുറിപ്പടി ലേബലുകൾ വീണ്ടും പരിശോധിക്കുക.')),
+            ]),
+            style: TextStyle(fontSize: 12.5, height: 1.55, color: m.muted),
+          ),
+        ),
+      ]),
     );
   }
 

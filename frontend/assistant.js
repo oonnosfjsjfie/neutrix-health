@@ -75,6 +75,8 @@
     const load = (store, key, def) => { try { return Object.assign(def, JSON.parse(store.getItem(key) || '{}')); } catch (e) { return def; } };
     const state = load(sessionStorage, SKEY, { open: false, history: [], pending: null, cursor: null });
     const prefs = load(localStorage, PKEY, { voice: true, detail: false, big: false, mic: false });
+    // In the phone apps the mic never switches itself on when a page opens: only a tap on the mic turns it on
+    if (isApp) prefs.mic = false;
     const save = () => { try { sessionStorage.setItem(SKEY, JSON.stringify(state)); } catch (e) {} };
     const savePrefs = () => { try { localStorage.setItem(PKEY, JSON.stringify(prefs)); } catch (e) {} };
 
@@ -454,6 +456,7 @@
         if (NH) setTimeout(NH.layout, 0);
     }
     function close() {
+        if (isApp && prefs.mic) toggleMic();          // closing Emma in the app turns the mic off
         stopAll(true);
         state.open = false;
         state.pending = null;
@@ -746,6 +749,8 @@
         paintMic();
     }
     addEventListener('online', () => { offlineMicSaid = false; if (prefs.mic) maybeListen(500); });
+    // App in the background or the page hidden: the mic goes off (never listens when you can't see Emma)
+    document.addEventListener('visibilitychange', () => { if (document.hidden && isApp && prefs.mic) toggleMic(); });
     addEventListener('offline', () => { if (prefs.mic && !isApp) { stopListening(); maybeListen(300); } });
 
     function maybeListen(delay) {

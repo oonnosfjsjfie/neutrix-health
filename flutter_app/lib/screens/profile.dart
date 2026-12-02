@@ -6,6 +6,7 @@ import 'web_feature.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/cloud.dart';
 import '../core/data.dart';
 import '../core/kv.dart';
 import '../ui/chrome.dart';
@@ -115,6 +116,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       try {
         photo = MemoryImage(base64Decode(img.substring(img.indexOf(',') + 1)));
       } catch (_) {}
+    } else if (img.startsWith('http')) {
+      photo = NetworkImage(img);
+    } else if (Data.activePerson() == 'me' && (Cloud.i.user?.photoURL ?? '').startsWith('http')) {
+      photo = NetworkImage(Cloud.i.user!.photoURL!);   // your Google picture until you add your own
     }
     final name = c['patientName']!.text.trim();
     return PopScope(
@@ -145,6 +150,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               radius: 44,
               backgroundColor: m.surface2,
               backgroundImage: photo,
+              onBackgroundImageError: photo == null ? null : (_, __) {},
               child: photo == null ? Text(name.isEmpty ? '?' : name[0].toUpperCase(), style: display(34, m.mint)) : null,
             ),
           ),

@@ -117,8 +117,8 @@ class Root extends StatelessWidget {
         final c = Cloud.i;
         if (!c.ready && c.error == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
         if (c.user == null) return const SignInScreen();
-        // Like the main app: every time the app is opened, My issues comes first
-        if (Data.active() == null || !IssuesScreen.picked.value) return const IssuesScreen(root: true);
+        // Like the main app: every time the app is opened, My issues comes first, with the dock
+        // (the Shell shows My issues as its first page until an issue is picked)
         return Shell(key: ValueKey(Data.malayalam));
       },
     );

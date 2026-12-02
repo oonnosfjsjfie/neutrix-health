@@ -9,6 +9,7 @@ import '../core/cloud.dart';
 import '../core/data.dart';
 import '../core/remind.dart';
 import '../core/updater.dart';
+import '../core/voice.dart';
 import '../ui/ml.dart';
 import '../ui/chrome.dart';
 import '../ui/theme.dart';
@@ -17,6 +18,7 @@ import 'care.dart';
 import 'emma_web.dart';
 import 'family.dart';
 import 'home.dart';
+import 'issues.dart';
 import 'medicines.dart';
 import 'more.dart';
 import 'tracker.dart';
@@ -91,16 +93,32 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       Updater.check(context);
     }
     if (s == AppLifecycleState.paused) {
+      Voice.stopListening();   // never listen in the background
       Cloud.i.flush();
       Remind.sync();
     }
   }
+
+  /// My issues is on show (no issue picked since the app opened), like the main app's issues page with the dock.
+  static bool get onIssues => Data.active() == null || !IssuesScreen.picked.value;
 
   void go(int i) {
     HapticFeedback.selectionClick();
     if (i == 3) {
       showMore(context);
       return;
+    }
+    if (onIssues) {
+      // Like the main app: Home / Medicines / Tracker need a medical issue
+      if (Data.active() == null) {
+        if (i != 0) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(Data.L('Add or pick a medical issue first', 'ആദ്യം ഒരു മെഡിക്കൽ പ്രശ്നം ചേർക്കുക അല്ലെങ്കിൽ തിരഞ്ഞെടുക്കുക')), duration: const Duration(milliseconds: 2500)));
+        }
+        return;
+      }
+      IssuesScreen.picked.value = true;   // the last opened issue
     }
     setState(() => tab = _lastTab = i);
   }
@@ -116,7 +134,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     const pages = [HomeScreen(), MedicinesScreen(), TrackerScreen()];
     if (tab > 2) tab = 0;
     return ListenableBuilder(
-      listenable: Listenable.merge([EmmaWeb.open, EmmaWeb.expanded, EmmaWeb.height]),
+      listenable: Listenable.merge([EmmaWeb.open, EmmaWeb.expanded, EmmaWeb.height, IssuesScreen.picked]),
       builder: (context, _) => PopScope(
       canPop: tab == 0 && !EmmaWeb.open.value,
       onPopInvokedWithResult: (didPop, _) {
@@ -130,17 +148,23 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           go(0);
         }
       },
-      child: Stack(children: [
+      child: Builder(builder: (context) {
+        final issues = onIssues;
+        if (issues) tab = _lastTab = 0;
+        return Stack(children: [
       Scaffold(
         extendBody: true,
-        appBar: tab == 0
+        // My issues brings its own bar (no Shell bar), like the main app
+        appBar: issues
+            ? null
+            : tab == 0
             ? const NxAppBar(home: true, back: false)
             : NxAppBar(title: tab == 1 ? Data.L('Daily medicines', 'ദൈനംദിന മരുന്നുകൾ') : Data.L('Recovery tracker', 'റിക്കവറി ട്രാക്കർ'), back: false),
         body: AnimatedSwitcher(
           duration: const Duration(milliseconds: 260),
           switchInCurve: Curves.easeOutCubic,
           transitionBuilder: (c, a) => FadeTransition(opacity: a, child: SlideTransition(position: Tween(begin: const Offset(0, .02), end: Offset.zero).animate(a), child: c)),
-          child: KeyedSubtree(key: ValueKey(tab), child: pages[tab]),
+          child: KeyedSubtree(key: ValueKey(issues ? -1 : tab), child: issues ? const IssuesScreen(root: true) : pages[tab]),
         ),
         bottomNavigationBar: SafeArea(
           minimum: const EdgeInsets.fromLTRB(12, 0, 12, 12),
@@ -193,7 +217,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           ),
         ),
       ),
-      ]),
+      ]);
+      }),
       ),
     );
   }

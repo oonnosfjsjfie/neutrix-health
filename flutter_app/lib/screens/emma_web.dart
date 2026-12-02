@@ -222,6 +222,7 @@ class _EmmaWebState extends State<EmmaWeb> {
     }
     if (m['emma'] == 'layout') {
       EmmaWeb.open.value = m['open'] == true;
+      if (m['open'] != true) Voice.stopListening();   // Emma closed: the mic goes off
       EmmaWeb.expanded.value = m['expanded'] == true;
       EmmaWeb.height.value = ((m['h'] as num?) ?? 0).toDouble();
       EmmaScreen.on(EmmaWeb.open.value);

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/care.dart';
+import '../core/cloud.dart';
 import '../core/data.dart';
 import '../core/kv.dart';
 import '../screens/care.dart';
@@ -108,13 +109,22 @@ class _Avatar extends StatelessWidget {
   const _Avatar({required this.name});
   @override
   Widget build(BuildContext context) {
-    final img = '${Data.profile()['profileImage'] ?? ''}';
+    // Like the main app: always the account owner (not the family member being looked after):
+    // their own profile picture, else their Google picture, else the first letter of their name
+    final mine = KV.i.json('neutrix_hospital_profile');
+    final u = Cloud.i.user;
+    var img = mine is Map ? '${mine['profileImage'] ?? ''}' : '';
+    if (img.isEmpty) img = u?.photoURL ?? '';
     ImageProvider? photo;
     if (img.startsWith('data:image')) {
       try {
         photo = MemoryImage(base64Decode(img.substring(img.indexOf(',') + 1)));
       } catch (_) {}
+    } else if (img.startsWith('http')) {
+      photo = NetworkImage(img);
     }
+    final ownName = (u?.displayName ?? '').trim().isNotEmpty ? u!.displayName!.trim() : (mine is Map ? '${mine['patientName'] ?? ''}'.trim() : '');
+    final name = ownName.isNotEmpty ? ownName : (u?.email ?? this.name);
     return Container(
       width: 42,
       height: 42,
@@ -122,7 +132,7 @@ class _Avatar extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: const RadialGradient(center: Alignment(-.4, -.5), radius: .9, colors: [Color(0xFFA6FBE9), Color(0xFF2BB89C), Color(0xFF1D6FB0)], stops: [0, .55, 1]),
-        image: photo == null ? null : DecorationImage(image: photo, fit: BoxFit.cover),
+        image: photo == null ? null : DecorationImage(image: photo, fit: BoxFit.cover, onError: (_, __) {}),
       ),
       child: photo != null ? null : Text(name.isEmpty ? '?' : name[0].toUpperCase(), style: const TextStyle(color: Color(0xFF052A23), fontWeight: FontWeight.w800, fontSize: 18)),
     );
