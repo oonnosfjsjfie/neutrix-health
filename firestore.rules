@@ -11,8 +11,16 @@ service cloud.firestore {
         && request.auth.token.email_verified == true
         && request.auth.token.email.lower() in ['altlol2102@gmail.com', 'ajay21022010@gmail.com', 'lingesh.ganesh2@gmail.com', 'adamspencer.miranda2010@gmail.com', 'abcd6162@gmail.com'];
     }
+    // Email + password accounts must confirm their email first (Google accounts are verified by Google).
+    // Accounts that already existed before this check (they have a users/{uid} record) keep working.
+    // A new, unconfirmed account can't make that record, so it can't read or write anything until it confirms.
+    function trusted() {
+      return request.auth.token.email_verified == true
+        || request.auth.token.firebase.sign_in_provider != 'password'
+        || exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
     function isOwner(uid) {
-      return request.auth != null && request.auth.uid == uid;
+      return request.auth != null && request.auth.uid == uid && trusted();
     }
 
     // ---------- Each person's own data ----------
@@ -37,7 +45,7 @@ service cloud.firestore {
     // Only the patient and the people on shares/{id}/viewers can read it. A person gets on that list only with a
     // one-time invite code the patient made for them (invites/{code}: works once, for 24 hours). The patient sees the
     // list and can remove anyone at any time; removed people lose access at once.
-    function signedIn() { return request.auth != null; }
+    function signedIn() { return request.auth != null && trusted(); }
     function shareDoc(id) { return get(/databases/$(database)/documents/shares/$(id)); }
     function isShareOwner(id) { return exists(/databases/$(database)/documents/shares/$(id)) && shareDoc(id).data.owner == request.auth.uid; }
     function isViewer(id) { return exists(/databases/$(database)/documents/shares/$(id)/viewers/$(request.auth.uid)); }
