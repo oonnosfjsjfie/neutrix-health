@@ -47,6 +47,22 @@ class Cloud extends ChangeNotifier {
   bool ready = false;
   String? error;
   User? user;
+
+  /// Signed in with email + password but the email is not confirmed yet (new accounts only).
+  User? pending;
+
+  // Email + password accounts made from 2 Dec 2026 must confirm their email first. Google accounts are verified by Google.
+  static final _verifyFrom = DateTime.utc(2026, 12, 2, 7);
+  static bool needsVerify(User? u) {
+    if (u == null || u.emailVerified) return false;
+    final passwordOnly = u.providerData.every((p) => p.providerId == 'password');
+    if (!passwordOnly) return false;
+    final made = u.metadata.creationTime ?? DateTime.now();
+    return !made.toUtc().isBefore(_verifyFrom);
+  }
+  void _take(User? u) {
+    if (needsVerify(u)) { pending = u; user = null; } else { pending = null; user = u; }
+  }
   bool syncing = false;
   DateTime? lastSync;
   Timer? _flushTimer;
@@ -81,9 +97,9 @@ class Cloud extends ChangeNotifier {
         ),
       );
       ready = true;
-      user = FirebaseAuth.instance.currentUser;
+      _take(FirebaseAuth.instance.currentUser);
       FirebaseAuth.instance.authStateChanges().listen((u) {
-        user = u;
+        _take(u);
         notifyListeners();
       });
       if (user != null) {
@@ -132,12 +148,51 @@ class Cloud extends ChangeNotifier {
   // ---------- sign in / out ----------
   Future<void> signIn(String email, String password) async {
     final cred = await FirebaseAuth.instance.signInWithEmailAndPassword(email: email.trim(), password: password);
+    if (needsVerify(cred.user)) { _take(cred.user); notifyListeners(); return; }
     await _afterSignIn(cred.user!, null);
+  }
+
+  // ---------- confirm your email ----------
+  DateTime _lastSent = DateTime.fromMillisecondsSinceEpoch(0);
+  /// Seconds to wait before another email can be sent (0 = sent now).
+  Future<int> resendVerify() async {
+    final u = pending;
+    if (u == null) return 0;
+    final wait = 30 - DateTime.now().difference(_lastSent).inSeconds;
+    if (wait > 0) return wait;
+    await u.sendEmailVerification();
+    _lastSent = DateTime.now();
+    return 0;
+  }
+  /// True once the email is confirmed (and the person is signed in).
+  Future<bool> checkVerified() async {
+    final u = pending;
+    if (u == null) return user != null;
+    await u.reload();
+    final fresh = FirebaseAuth.instance.currentUser;
+    if (fresh == null || !fresh.emailVerified) return false;
+    await fresh.getIdToken(true);
+    pending = null;
+    await _afterSignIn(fresh, _pendingName);
+    return true;
+  }
+  String? _pendingName;
+  Future<void> cancelVerify() async {
+    pending = null;
+    await FirebaseAuth.instance.signOut();
+    notifyListeners();
   }
 
   Future<void> signUp(String name, String email, String password) async {
     final cred = await FirebaseAuth.instance.createUserWithEmailAndPassword(email: email.trim(), password: password);
     if (name.trim().isNotEmpty) await cred.user!.updateDisplayName(name.trim());
+    if (needsVerify(cred.user)) {
+      _pendingName = name.trim();
+      try { await cred.user!.sendEmailVerification(); _lastSent = DateTime.now(); } catch (_) {}
+      _take(cred.user);
+      notifyListeners();
+      return;
+    }
     await _afterSignIn(cred.user!, name.trim());
   }
 
@@ -185,6 +240,7 @@ class Cloud extends ChangeNotifier {
     _clearLocal();
     _pullTimer?.cancel();
     user = null;
+    pending = null;
     notifyListeners();
   }
 

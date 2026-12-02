@@ -58,6 +58,7 @@ function friendly(err) {
         'auth/network-request-failed': 'No internet connection. Check your connection and try again.',
         'neutrix/google-not-ready': 'Google sign-in in the app is still being set up. For now, use email and password (on the website you can set one with "Forgot password?").',
         'neutrix/cancelled': 'Google sign-in was cancelled.',
+        'auth/too-many-requests-verify': 'Too many emails sent. Please wait a few minutes.',
         'auth/account-exists-with-different-credential': 'This email is already registered with another sign-in method. Try email and password.'
     };
     return map[code] || (err && err.message) || 'Something went wrong. Please try again.';
@@ -71,7 +72,68 @@ function goNext() {
     window.location.replace(safe ? next : 'home.html');
 }
 
+// ---------- Confirm your email ----------
+let verifyUser = null, verifyTimer = 0, verifyName = '', verifyNew = false, lastSent = 0;
+const FORM_PARTS = () => [document.querySelector('.auth-tabs'), $('googleBtn'), $('orText'), $('signInForm'), $('signUpForm')];
+function showVerify(user, name, isNew) {
+    verifyUser = user; verifyName = name || ''; verifyNew = !!isNew;
+    FORM_PARTS().forEach(el => el && el.classList.add('hidden'));
+    $('verifyBox').classList.remove('hidden');
+    $('vEmail').textContent = user.email || '';
+    $('authTitle').textContent = 'Confirm your email';
+    $('authSub').textContent = 'One quick step to keep your medical records safe.';
+    busy(false);
+    clearInterval(verifyTimer);
+    verifyTimer = setInterval(() => checkVerified(false), 5000);
+}
+function hideVerify() {
+    clearInterval(verifyTimer); verifyUser = null;
+    $('verifyBox').classList.add('hidden');
+    ['.auth-tabs', '#googleBtn', '#orText'].forEach(q => document.querySelector(q).classList.remove('hidden'));
+    setMode(mode);
+}
+async function checkVerified(loud) {
+    if (!verifyUser) return;
+    try {
+        await verifyUser.reload();
+        const { auth } = await NeutrixCloud.init();
+        const u = auth.currentUser;
+        if (u && u.emailVerified) {
+            clearInterval(verifyTimer);
+            await u.getIdToken(true);               // the new token says "verified"
+            $('verifyBox').classList.add('hidden');
+            await finish(u, verifyName, verifyNew);
+        } else if (loud) {
+            show('error', 'Not confirmed yet. Open the link in the email we sent, then try again.');
+        }
+    } catch (err) { if (loud) show('error', friendly(err)); }
+}
+$('vDone').addEventListener('click', () => checkVerified(true));
+$('vResend').addEventListener('click', async () => {
+    if (!verifyUser) return;
+    const wait = Math.ceil((lastSent + 30000 - Date.now()) / 1000);
+    if (wait > 0) { show('info', `Please wait ${wait} seconds before sending it again.`); return; }
+    try {
+        await NeutrixCloud.sendVerify(verifyUser);
+        lastSent = Date.now();
+        show('ok', `Sent again to ${verifyUser.email}. Check your inbox and spam folder.`);
+    } catch (err) { show('error', friendly(err)); }
+});
+$('vOther').addEventListener('click', async () => {
+    try { const { auth } = await NeutrixCloud.init(); await auth.signOut(); } catch (e) {}
+    hideVerify();
+    show();
+});
+
 async function finish(user, name, isNew) {
+    if (NeutrixCloud.needsVerify && NeutrixCloud.needsVerify(user)) {
+        if (isNew) {
+            try { await NeutrixCloud.sendVerify(user); lastSent = Date.now(); } catch (e) { console.warn('[signin] verify email', e); }
+        }
+        showVerify(user, name, isNew);
+        show(isNew ? 'ok' : 'info', isNew ? 'Account created. Check your email to confirm it.' : 'Please confirm your email first. Use “Send the email again” if you can’t find it.');
+        return;
+    }
     show('info', 'Signed in. Loading your saved data…');
     await NeutrixCloud.afterSignIn(user, name);
     show('ok', '✓ Welcome! Opening your workspace…');
@@ -89,7 +151,9 @@ if (!NeutrixCloud.configured) {
     show('error', 'Accounts are not set up yet: add the Firebase settings to frontend/firebase-config.js.');
 } else {
     // Already signed in on this device? Skip the form.
+    if (new URLSearchParams(location.search).get('verified')) show('ok', '✓ Email confirmed. Sign in to continue.');
     NeutrixCloud.currentUser().then(user => {
+        if (user && NeutrixCloud.needsVerify && NeutrixCloud.needsVerify(user)) { showVerify(user, user.displayName); return; }
         if (user && localStorage.getItem('neutrix_authenticated') === 'true') {
             if (!localStorage.getItem('neutrix_hospital_profile')) window.location.replace('profile.html?back=issues.html');
             else goNext();

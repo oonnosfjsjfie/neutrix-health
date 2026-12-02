@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
@@ -16,6 +18,79 @@ class _SignInScreenState extends State<SignInScreen> {
   bool signUp = false, busy = false;
   final name = TextEditingController(), email = TextEditingController(), pass = TextEditingController();
   String msg = '';
+  Timer? _poll;
+
+  @override
+  void initState() {
+    super.initState();
+    Cloud.i.addListener(_changed);
+    _changed();
+  }
+
+  @override
+  void dispose() {
+    Cloud.i.removeListener(_changed);
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  // While waiting for the email to be confirmed, check every 5 seconds
+  void _changed() {
+    if (!mounted) return;
+    if (Cloud.i.pending != null) {
+      _poll ??= Timer.periodic(const Duration(seconds: 5), (_) async {
+        try { await Cloud.i.checkVerified(); } catch (_) {}
+      });
+    } else {
+      _poll?.cancel();
+      _poll = null;
+    }
+    setState(() {});
+  }
+
+  Future<void> _verifiedTap() async {
+    setState(() { busy = true; msg = ''; });
+    try {
+      final ok = await Cloud.i.checkVerified();
+      if (!ok && mounted) setState(() => msg = T('Not confirmed yet. Open the link in the email, then try again.'));
+    } catch (e) {
+      if (mounted) setState(() => msg = _err(e));
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  Future<void> _resend() async {
+    try {
+      final wait = await Cloud.i.resendVerify();
+      setState(() => msg = wait > 0 ? 'Please wait $wait seconds before sending it again.' : 'Sent again. Check your inbox and spam folder.');
+    } catch (e) {
+      setState(() => msg = _err(e));
+    }
+  }
+
+  Widget _verifyView(MX m) {
+    final email = Cloud.i.pending?.email ?? '';
+    return Scaffold(
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.fromLTRB(20, 40, 20, 24), children: [
+          const Center(child: Orb(size: 84, child: Icon(Icons.mark_email_unread_outlined, color: Color(0xFF052A23), size: 34))),
+          const SizedBox(height: 24),
+          Text(T('Confirm your\nemail.'), style: display(36, m.text)),
+          const SizedBox(height: 10),
+          Text('We sent a link to $email. Open it to confirm it’s really you, then come back. This screen moves on by itself once it’s confirmed.',
+              style: TextStyle(color: m.muted, fontSize: 15, height: 1.45)),
+          const SizedBox(height: 24),
+          FilledButton(onPressed: busy ? null : _verifiedTap, child: busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)) : Text(T('I’ve confirmed my email'))),
+          const SizedBox(height: 8),
+          TextButton(onPressed: _resend, child: Text(T('Send the email again'), style: TextStyle(color: m.mint, fontWeight: FontWeight.w700))),
+          TextButton(onPressed: () { Cloud.i.cancelVerify(); setState(() => msg = ''); }, child: Text(T('Use a different email'), style: TextStyle(color: m.muted))),
+          if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(msg, textAlign: TextAlign.center, style: TextStyle(color: m.coral))),
+          const SizedBox(height: 10),
+          Text(T('Can’t find it? Look in Spam or Promotions.'), textAlign: TextAlign.center, style: TextStyle(color: m.muted, fontSize: 13)),
+        ]),
+      ),
+    );
+  }
 
   String _err(Object e) {
     if (e is FirebaseAuthException) {
@@ -89,6 +164,7 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     final m = MX.of(context);
+    if (Cloud.i.pending != null) return _verifyView(m);
     return Scaffold(
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 40, 20, 24), children: [

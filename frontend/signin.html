@@ -20,7 +20,7 @@
         } catch (e) {}
     </script>
     <script src="firebase-config.js?v=20261128t"></script>
-    <script src="neutrix-cloud.js?v=20261201b"></script>
+    <script src="neutrix-cloud.js?v=20261202a"></script>
     <script src="person-scope.js?v=20261201c"></script>
     <script src="nx-extras.js?v=20261201d"></script>
     <link rel="stylesheet" href="theme.css">
@@ -110,6 +110,16 @@
         [data-theme="dark"] .alert-info { color: #93c5fd; }
         .signin-foot { text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 20px; }
         .hidden { display: none !important; }
+        .verify { text-align: center; margin-top: 8px; }
+        .v-ic { width: 72px; height: 72px; margin: 4px auto 14px; border-radius: 22px; display: grid; place-items: center; font-size: 34px;
+            background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); animation: vPulse 2.4s ease-in-out infinite; }
+        @keyframes vPulse { 50% { transform: translateY(-3px); box-shadow: 0 12px 28px -12px rgba(59, 130, 246, 0.6); } }
+        .v-text { color: var(--text-secondary); font-size: 14.5px; line-height: 1.6; margin: 0 0 18px; }
+        .v-text b { color: var(--text-primary); word-break: break-all; }
+        .v-row { display: flex; justify-content: space-between; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+        .v-row .forgot { float: none; margin: 0; }
+        .v-tip { font-size: 12.5px; color: var(--text-muted); margin: 14px 0 0; }
+        @media (prefers-reduced-motion: reduce) { .v-ic { animation: none; } }
     </style>
     <link rel="stylesheet" href="monsoon.css?v=20261202b">
     <script src="monsoon.js?v=20261202b"></script>
@@ -177,12 +187,24 @@
                 <button type="submit" class="signin-btn" id="signUpBtn">Create My Account →</button>
             </form>
 
+            <!-- Confirm your email (email + password accounts) -->
+            <div id="verifyBox" class="verify hidden" aria-live="polite">
+                <div class="v-ic" aria-hidden="true">📧</div>
+                <p class="v-text">We sent a link to <b id="vEmail"></b>. Open it to confirm it’s really you, then come back here. This page moves on by itself once it’s confirmed.</p>
+                <button type="button" class="signin-btn" id="vDone">I’ve confirmed my email →</button>
+                <div class="v-row">
+                    <button type="button" class="forgot" id="vResend">Send the email again</button>
+                    <button type="button" class="forgot" id="vOther">Use a different email</button>
+                </div>
+                <p class="v-tip">Can’t find it? Look in Spam or Promotions. The email comes from Neutrix Health (noreply).</p>
+            </div>
+
             <div id="loginFeedback"></div>
             <p class="signin-foot">Your reports and plans are saved to your account, so you can open them on any device.<br>Neutrix organizes and explains medical information. It does not replace your doctor.</p>
         </div>
     </main>
 
-    <script src="signin.js?v=20261125a"></script>
+    <script src="signin.js?v=20261202a"></script>
     <script src="feedback.js?v=20261030c"></script>
 </body>
 </html>

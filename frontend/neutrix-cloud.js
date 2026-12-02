@@ -253,6 +253,24 @@
         return 'signin.html?next=' + encodeURIComponent(here);
     }
 
+    // ---------- Email verification ----------
+    // Email + password accounts made from 2 Dec 2026 must confirm their email before using Neutrix.
+    // Google accounts are already verified by Google. Older accounts keep working as before.
+    const VERIFY_FROM = Date.parse('2026-12-02T07:00:00Z');
+    function needsVerify(user) {
+        if (!user || user.emailVerified) return false;
+        const passwordOnly = (user.providerData || []).every(p => p && p.providerId === 'password');
+        if (!passwordOnly) return false;
+        const made = Date.parse((user.metadata && user.metadata.creationTime) || '') || Date.now();
+        return made >= VERIFY_FROM;
+    }
+    async function sendVerify(user) {
+        const url = /^https?:/.test(location.origin) && !/localhost|127\.0\.0\.1/.test(location.hostname)
+            ? location.origin + '/signin.html?verified=1' : null;
+        try { await user.sendEmailVerification(url ? { url, handleCodeInApp: false } : undefined); }
+        catch (e) { if (url && /continue|domain|url/i.test(String(e && (e.code || e.message)))) await user.sendEmailVerification(); else throw e; }
+    }
+
     // ---------- After signing in (used by signin.js) ----------
     async function afterSignIn(user, displayName) {
         const previousUid = rawGet.call(localStorage, 'neutrixCloudUid');
@@ -447,8 +465,8 @@
         const isPublic = /(^\/$|home\.html$|signin\.html$)/.test(location.pathname);
         if (isPublic) return;
         currentUser().then(async user => {
-            if (!user) {
-                // Signed out (or signed in on another device only): back to sign in
+            if (!user || needsVerify(user)) {
+                // Signed out (or signed in on another device only, or email not confirmed yet): back to sign in
                 rawRemove.call(localStorage, 'neutrix_authenticated');
                 location.replace(signInUrl());
                 return;
@@ -501,7 +519,10 @@
         currentUser,
         flush,
         pull,
-        afterSignIn,        signOut,
+        afterSignIn,
+        needsVerify,
+        sendVerify,
+        signOut,
         forgetDevice,
         saveProfile,
         cachedProfile,
