@@ -77,9 +77,11 @@ class _StartSheetState extends State<_StartSheet> {
   bool busy = false;
   String msg = '';
   final emails = TextEditingController();
+  final pid = Distress.newId(); // the live map link exists before starting, so it can be sent at once
 
-  Future<void> go() async {
-    if (!toContact && !toFamily && emails.text.trim().isEmpty) {
+  Future<void> go({bool viaLink = false}) async {
+    if (busy) return;
+    if (!viaLink && !toContact && !toFamily && emails.text.trim().isEmpty) {
       setState(() => msg = Data.L('Choose at least one, or type a Gmail.', 'ഒന്നെങ്കിലും തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ ജിമെയിൽ ടൈപ്പ് ചെയ്യുക.'));
       return;
     }
@@ -88,7 +90,7 @@ class _StartSheetState extends State<_StartSheet> {
       msg = Data.L('Finding where you are…', 'നിങ്ങൾ എവിടെയാണെന്ന് കണ്ടെത്തുന്നു…');
     });
     try {
-      await Distress.start(toContact: toContact, toFamily: toFamily);
+      await Distress.start(toContact: toContact, toFamily: toFamily, id: pid);
       HapticFeedback.heavyImpact();
       if (!mounted) return;
       final nav = Navigator.of(context);
@@ -173,6 +175,25 @@ class _StartSheetState extends State<_StartSheet> {
           ),
         ),
         if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(msg, textAlign: TextAlign.center, style: const TextStyle(color: _red, fontWeight: FontWeight.w600))),
+        const SizedBox(height: 12),
+        Text(Data.L('Or start and send the live map link straight away:', 'അല്ലെങ്കിൽ തുടങ്ങി ലൈവ് മാപ്പ് ലിങ്ക് ഉടനെ അയയ്ക്കുക:'), style: TextStyle(color: m.muted, fontSize: 13)),
+        const SizedBox(height: 6),
+        Row(children: [
+          Expanded(child: _btn('🟢 ${Data.L('Start + WhatsApp', 'തുടങ്ങി + WhatsApp')}', () {
+            launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(Distress.message(pid))}'), mode: LaunchMode.externalApplication);
+            go(viaLink: true);
+          }, outline: true)),
+          const SizedBox(width: 8),
+          Expanded(child: _btn('📧 ${Data.L('Start + Gmail', 'തുടങ്ങി + ജിമെയിൽ')}', () {
+            launchUrl(Uri.parse('mailto:?subject=${Uri.encodeComponent(Data.L('🆘 ${Distress.myName()} needs help: live location', '🆘 ${Distress.myName()}-ന് സഹായം വേണം'))}&body=${Uri.encodeComponent(Distress.message(pid))}'));
+            go(viaLink: true);
+          }, outline: true)),
+        ]),
+        const SizedBox(height: 8),
+        _btn('🔗 ${Data.L('Start + share / copy link', 'തുടങ്ങി + ലിങ്ക് ഷെയർ')}', () {
+          Share.share(Distress.message(pid));
+          go(viaLink: true);
+        }, outline: true),
         const SizedBox(height: 10),
         Row(children: [
           Expanded(child: _btn('🆘 ${Data.L('Call 112', '112 വിളിക്കുക')}', () => launchUrl(Uri.parse('tel:112')), bg: _dark)),

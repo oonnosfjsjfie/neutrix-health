@@ -47,6 +47,7 @@ class Distress {
 
   static String link(String id) => '$kServer/distress.html?id=$id';
 
+  static String newId() => _newId();
   static String _newId() {
     const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
     final r = Random.secure();
@@ -82,7 +83,7 @@ class Distress {
   static bool _sending = false;
 
   /// Throws 'signin' | 'denied' | 'off' | 'nofix'.
-  static Future<void> start({required bool toContact, required bool toFamily}) async {
+  static Future<void> start({required bool toContact, required bool toFamily, String? id}) async {
     final u = Cloud.i.user;
     if (u == null) throw 'signin';
     if (!await Geolocator.isLocationServiceEnabled()) throw 'off';
@@ -96,18 +97,18 @@ class Distress {
       throw 'nofix';
     }
     _last = p;
-    final id = _newId();
+    final did = id ?? _newId();
     final now = DateTime.now().millisecondsSinceEpoch;
     final until = now + hours * 3600000;
     final pt = {'a': _r(p.latitude), 'o': _r(p.longitude), 't': now};
-    await _doc(id).set({
+    await _doc(did).set({
       'owner': u.uid, 'name': myName(), 'active': true, 'startedAt': FieldValue.serverTimestamp(), 'updatedAt': FieldValue.serverTimestamp(),
       'until': Timestamp.fromMillisecondsSinceEpoch(until),
       'lat': _r(p.latitude), 'lng': _r(p.longitude), 'acc': p.accuracy.round(), 'trail': [pt],
       'to': {'contact': toContact, 'family': toFamily},
     });
     _sentAt = now;
-    _save({'id': id, 'active': true, 'startedAt': now, 'until': until, 'contact': toContact, 'family': toFamily, 'trail': [pt], 'sentAt': now});
+    _save({'id': did, 'active': true, 'startedAt': now, 'until': until, 'contact': toContact, 'family': toFamily, 'trail': [pt], 'sentAt': now});
     if (toFamily) {
       final sh = Family.share();
       if (sh != null) {

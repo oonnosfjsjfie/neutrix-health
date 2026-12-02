@@ -102,11 +102,11 @@
     }
 
     // ---------- Start / stop ----------
-    async function start(opts) {
+    async function start(opts, presetId) {
         const { db, user } = await cloud();
         const p = await firstFix();
         lastPos = pt(p);
-        const id = newId(), now = Date.now();
+        const id = presetId || newId(), now = Date.now();
         await db.collection('distress').doc(id).set({
             owner: user.uid, name: myName(), active: true, startedAt: ts(), updatedAt: ts(),
             until: firebase.firestore.Timestamp.fromMillis(now + HOURS * 3600000),
@@ -365,6 +365,7 @@
     function open() {
         const s = load();
         if (s && s.active) return openLive();
+        const pid = newId();   // the live map link exists before starting, so it can be sent at once
         const c = contact(), sh = sharing();
         sheet(box => {
             box.innerHTML = `<button type="button" class="nx-dz-x" aria-label="${esc(L('Close', 'അടയ്ക്കുക'))}">✕</button>
@@ -380,16 +381,24 @@
                     <small>${esc(L('Type their Gmail. Neutrix users get a loud alarm in the app; others get an email with the link.', 'അവരുടെ ജിമെയിൽ ടൈപ്പ് ചെയ്യുക. Neutrix ഉപയോഗിക്കുന്നവർക്ക് ആപ്പിൽ അലാറം; മറ്റുള്ളവർക്ക് ലിങ്കുള്ള ഇമെയിൽ.'))}</small>
                     <div class="nx-dz-in"><input type="email" class="pe0" placeholder="name@gmail.com, …" autocomplete="email" inputmode="email"></div></div>
                 <button type="button" class="nx-dz-go">🔴 ${esc(L('Start sharing live location', 'ലൈവ് ലൊക്കേഷൻ പങ്കിടാൻ തുടങ്ങുക'))}</button>
+                <p style="margin:12px 0 0;font-size:13px">${esc(L('Or start and send the live map link straight away:', 'അല്ലെങ്കിൽ തുടങ്ങി ലൈവ് മാപ്പ് ലിങ്ക് ഉടനെ അയയ്ക്കുക:'))}</p>
+                <div class="nx-dz-row" style="margin-top:6px">
+                    <a class="sw" href="https://wa.me/?text=${encodeURIComponent(message(pid))}" target="_blank" rel="noopener">🟢 ${esc(L('Start + WhatsApp', 'തുടങ്ങി + WhatsApp'))}</a>
+                    <a class="sm" href="mailto:?subject=${encodeURIComponent(L(`🆘 ${myName()} needs help: live location`, `🆘 ${myName()}-ന് സഹായം വേണം`))}&body=${encodeURIComponent(message(pid))}">📧 ${esc(L('Start + Gmail', 'തുടങ്ങി + ജിമെയിൽ'))}</a>
+                    <button type="button" class="sc wide">🔗 ${esc(L('Start + copy link', 'തുടങ്ങി + ലിങ്ക് കോപ്പി'))}</button>
+                </div>
                 <div class="nx-dz-msg" aria-live="polite"></div>
                 <div class="nx-dz-row"><a class="dark" href="tel:112">🆘 ${esc(L('Call 112', '112 വിളിക്കുക'))}</a><a href="tel:108">🚑 ${esc(L('Call 108', '108 വിളിക്കുക'))}</a></div>`;
             const go = box.querySelector('.nx-dz-go'), msg = box.querySelector('.nx-dz-msg');
-            go.onclick = async () => {
+            let starting = false;
+            const begin = async (viaLink) => {
+                if (starting) return;
                 const toContact = box.querySelector('.o-contact').checked, toFamily = box.querySelector('.o-family').checked;
                 const emails = box.querySelector('.pe0').value.trim();
-                if (!toContact && !toFamily && !emails) { msg.textContent = L('Choose at least one, or type a Gmail.', 'ഒന്നെങ്കിലും തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ ജിമെയിൽ ടൈപ്പ് ചെയ്യുക.'); return; }
-                go.disabled = true; msg.textContent = L('Finding where you are…', 'നിങ്ങൾ എവിടെയാണെന്ന് കണ്ടെത്തുന്നു…');
+                if (!viaLink && !toContact && !toFamily && !emails) { msg.textContent = L('Choose at least one, or type a Gmail.', 'ഒന്നെങ്കിലും തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ ജിമെയിൽ ടൈപ്പ് ചെയ്യുക.'); return; }
+                starting = true; go.disabled = true; msg.textContent = L('Finding where you are…', 'നിങ്ങൾ എവിടെയാണെന്ന് കണ്ടെത്തുന്നു…');
                 try {
-                    await start({ contact: toContact, family: toFamily });
+                    await start({ contact: toContact, family: toFamily }, pid);
                     box._close();
                     openLive(true);
                     if (emails) {
@@ -398,14 +407,28 @@
                         if (lb) sendToEmails(emails, load(), lb);
                     }
                 } catch (e) {
-                    go.disabled = false;
+                    go.disabled = false; starting = false;
+                    if (viaLink) msg.textContent = '';
                     const m = String(e && e.message);
                     msg.textContent = m === 'signin' ? L('Please sign in first.', 'ആദ്യം സൈൻ ഇൻ ചെയ്യുക.')
                         : m === 'denied' ? L('Location is blocked. Allow location for this app/site in your phone or browser settings.', 'ലൊക്കേഷൻ തടഞ്ഞിരിക്കുന്നു. ഫോൺ/ബ്രൗസർ സെറ്റിങ്സിൽ അനുവദിക്കുക.')
                         : m === 'nofix' || m === 'nogeo' ? L('Could not find your location. Turn on GPS and try again.', 'ലൊക്കേഷൻ കിട്ടിയില്ല. GPS ഓണാക്കി വീണ്ടും ശ്രമിക്കുക.')
                         : L('Could not start. Check the internet and try again.', 'തുടങ്ങാനായില്ല. ഇന്റർനെറ്റ് നോക്കി വീണ്ടും ശ്രമിക്കുക.');
+                    if (viaLink) msg.textContent += ' ' + L('The link you sent will work once it starts.', 'തുടങ്ങിയാൽ അയച്ച ലിങ്ക് പ്രവർത്തിക്കും.');
                 }
             };
+            go.onclick = () => begin(false);
+            // the link is ready before starting (same id), so it can go out at once while location is found
+            box.querySelector('.sw').addEventListener('click', () => begin(true));
+            box.querySelector('.sm').addEventListener('click', () => begin(true));
+            box.querySelector('.sc').addEventListener('click', async e => {
+                const text = message(pid), b = e.currentTarget;
+                try {
+                    if (navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent)) navigator.share({ text }).catch(() => {});
+                    else { await navigator.clipboard.writeText(text); b.textContent = '✓ ' + L('Link copied', 'ലിങ്ക് കോപ്പി ചെയ്തു'); }
+                } catch (x) {}
+                begin(true);
+            });
         });
     }
 
