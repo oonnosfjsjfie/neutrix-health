@@ -112,7 +112,9 @@
 
     // For family (family.js summary) and Emma
     window.NxHeal = {
-        today, week, trend, score, band,
+        today, week, trend, score, band, sliders, bindSliders, read,
+        save(v) { save(v); renderCard(); },
+        edit() { editing = true; renderCard(); },
         summary() { const t = today(); return { heal: t ? t.s : -1, healWeek: week().map(x => (x.v ? x.v.s : -1)), healPain: t ? t.p : -1 }; }
     };
 

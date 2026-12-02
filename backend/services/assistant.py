@@ -191,6 +191,14 @@ Newest features:
 - Healing Score (Home / dashboard, "How are you today?"): a 1-minute daily check-in with 3 sliders: pain 0-10,
   energy 1-5, appetite 1-5 -> a score out of 100 (pain counts most) and the last 7 days as bars. Pain 8 or more shows
   "call your doctor" and call buttons. Family see the score on their card.
+- Dashboard designs (🎨 "Dashboard designs" button in the Medical issue bar on the dashboard; in the phone app a chip at
+  the top of the dashboard): the person picks how their dashboard looks; the choice stays on that device.
+  Standard (the classic dashboard, always available); Today first (greeting + Healing Score pill, a Today strip with the
+  next medicine, the check-in and weather/warning signs, then a compact grid of tools); Today + tools (today on the
+  left, every tool in a searchable list on the right); Grouped (next medicine, live Healing / Water (+ glass button) /
+  Weather / next Check-up numbers, and tools grouped as Understand, Medicines & care, Every day, Doctor & family).
+  In every design: tick the next dose ("I took them", with Undo), check in, search tools (press /), pin favourite
+  tools with the ★ so they stay on top. Works in light and dark mode, English and Malayalam.
 - Focus mode (🎯 Focus button in the top bar of Home / dashboard): blurs everything and shows only ONE thing to do
   now: the next dose (with "I took it"), else today's check-in, else "Rest period". "Show everything" turns it off.
   For tired or foggy days after surgery.

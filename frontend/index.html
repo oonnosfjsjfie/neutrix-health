@@ -186,7 +186,8 @@
     <script src="nx-care.js?v=20261127c"></script>
     <script src="nx-env.js?v=20261201a"></script>
     <script src="family.js?v=20261201j"></script>
-    <script src="nx-recovery.js?v=20261201a"></script>
+    <script src="nx-recovery.js?v=20261202a"></script>
+    <script src="dash-layouts.js?v=20261202a"></script>
     <script>
         // Things that need attention: worrying readings, medicine safety, refills, warning signs
         (function dashAlerts() {
@@ -312,6 +313,13 @@
             return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
         }
 
+        // for dash-layouts.js (the other dashboard designs)
+        window.NX_TILES = TILES;
+        window.NX_UNLOCKED = () => ({
+            report: !!storeGet('neutrixReport'),
+            progress: (storeGet('neutrixFollowups') || []).some(f => f.comparison),
+            exercise: !!((exerciseInfo() || {}).exercises || []).length
+        });
         function renderTiles(containerId, tiles) {
             const box = document.getElementById(containerId);
             box.innerHTML = '';
