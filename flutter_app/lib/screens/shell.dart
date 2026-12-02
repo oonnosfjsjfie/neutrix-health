@@ -100,7 +100,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   }
 
   /// My issues is on show (no issue picked since the app opened), like the main app's issues page with the dock.
-  static bool get onIssues => Data.active() == null || !IssuesScreen.picked.value;
+  static bool get _receive => '${Data.currentPerson()['link']}' == 'receive';   // looking after someone's own account
+  static bool get onIssues => _receive || Data.active() == null || !IssuesScreen.picked.value;
 
   void go(int i) {
     HapticFeedback.selectionClick();
@@ -110,7 +111,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     }
     if (onIssues) {
       // Like the main app: Home / Medicines / Tracker need a medical issue
-      if (Data.active() == null) {
+      if (Data.active() == null || _receive) {
         if (i != 0) {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()

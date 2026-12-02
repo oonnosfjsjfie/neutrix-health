@@ -136,13 +136,16 @@ function issueData(key, id) {
 }
 
 // ---------- Rendering ----------
+function applyWelcome() {
+    const name = localStorage.getItem('neutrix_patient_name') || 'User';
+    document.getElementById('welcomeLine').innerHTML = tt('welcome', { name: esc(name) });
+}
 function applyPageTexts() {
     document.querySelectorAll('[data-it]').forEach(el => { el.textContent = tt(el.dataset.it); });
     document.querySelectorAll('[data-itp]').forEach(el => { el.placeholder = tt(el.dataset.itp); });
     document.title = tt('pageTitle');
 
-    const name = localStorage.getItem('neutrix_patient_name') || 'User';
-    document.getElementById('welcomeLine').innerHTML = tt('welcome', { name: esc(name) });
+    applyWelcome();
 
     // Category options
     const select = document.getElementById('fCategory');
@@ -315,6 +318,27 @@ function personModal(p = null) {
 function renderIssues() {
     renderPeople();
     const grid = document.getElementById('issueGrid');
+    // Someone who shares with you from their OWN account: their issues live in their account, not here.
+    // You can't add issues for them; you see their doses, reports and alerts live instead.
+    const cur = window.NxPeople && NxPeople.current();
+    const addBtn = document.getElementById('addIssueBtn');
+    if (cur && cur.link === 'receive') {
+        const ml = localStorage.getItem('neutrixLang') === 'Malayalam';
+        const who = esc(cur.name || (ml ? 'ഇവർ' : 'They'));
+        addBtn.hidden = true;
+        document.getElementById('issueCountBadge').textContent = '';
+        document.getElementById('welcomeLine').innerHTML = ml
+            ? `നിങ്ങൾ <span class="welcome-name">${who}</span>-നെ പരിചരിക്കുന്നു. അവരുടെ മെഡിക്കൽ പ്രശ്നങ്ങൾ അവരുടെ സ്വന്തം അക്കൗണ്ടിലാണ്.`
+            : `You're looking after <span class="welcome-name">${who}</span>. Their medical issues stay in their own account.`;
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+            <div class="empty-icon">📥</div>
+            <h2>${esc(ml ? `${cur.name || 'ഇവർ'} അവരുടെ അക്കൗണ്ടിൽ നിന്ന് പങ്കിടുന്നു` : `${cur.name || 'They'} share from their own account`)}</h2>
+            <p>${esc(ml ? 'അവരുടെ റിപ്പോർട്ടുകളും മരുന്നുകളും അവർ തന്നെ ചേർക്കുന്നു. ഇവിടെ നിങ്ങൾക്ക് അവരുടെ ഡോസുകളും റിപ്പോർട്ടുകളും അലേർട്ടുകളും തത്സമയം കാണാം.' : 'They add their own reports and medicines. Here you see their doses, reports and alerts live.')}</p>
+            <a class="btn-success" href="caregiver.html" style="display:inline-block;text-decoration:none">🟢 ${esc(ml ? 'അവരുടെ ഡോസുകൾ, റിപ്പോർട്ടുകൾ (തത്സമയം)' : 'Their doses, reports and alerts (live)')}</a></div>`;
+        return;
+    }
+    addBtn.hidden = false;
+    applyWelcome();
     const issues = loadIssues().filter(i => (i.person || 'me') === personId()).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
     const activeId = localStorage.getItem(ACTIVE_KEY);
     const today = dayKey(new Date());
@@ -449,6 +473,7 @@ const form = document.getElementById('issueForm');
 let editingId = null;
 
 function openModal(issue = null) {
+    if (!issue && window.NxPeople && (NxPeople.current() || {}).link === 'receive') return;   // their issues are in their own account
     editingId = issue ? issue.id : null;
     document.getElementById('modalTitle').textContent = tt(issue ? 'modalEdit' : 'modalAdd');
     document.getElementById('saveBtn').textContent = tt(issue ? 'saveEdit' : 'save');

@@ -37,6 +37,8 @@ class IssuesScreen extends StatelessWidget {
         final list = Data.issuesOf(who)..sort((a, b) => '${b.raw['createdAt'] ?? ''}'.compareTo('${a.raw['createdAt'] ?? ''}'));
         final activeId = KV.i.get('neutrixActiveIssue');
         final name = '${Data.currentPerson()['name'] ?? ''}'.trim();
+        // Someone who shares with you from their OWN account: their issues live there, so none can be added here
+        final receive = '${Data.currentPerson()['link']}' == 'receive';
         return Scaffold(
           appBar: NxAppBar(title: Data.L('My issues', 'എന്റെ പ്രശ്നങ്ങൾ'), subtitle: '', sos: true, back: !root),
           body: RefreshIndicator(
@@ -53,6 +55,14 @@ class IssuesScreen extends StatelessWidget {
                 ),
               ]),
               const SizedBox(height: 8),
+              if (receive)
+                Text.rich(
+                  TextSpan(children: Data.malayalam
+                      ? [const TextSpan(text: 'നിങ്ങൾ '), TextSpan(text: name, style: const TextStyle(fontWeight: FontWeight.w800)), const TextSpan(text: '-നെ പരിചരിക്കുന്നു. അവരുടെ മെഡിക്കൽ പ്രശ്നങ്ങൾ അവരുടെ സ്വന്തം അക്കൗണ്ടിലാണ്.')]
+                      : [const TextSpan(text: "You're looking after "), TextSpan(text: name, style: const TextStyle(fontWeight: FontWeight.w800)), const TextSpan(text: '. Their medical issues stay in their own account.')]),
+                  style: TextStyle(color: m.text.withValues(alpha: .85), fontSize: 15.5, height: 1.45),
+                )
+              else
               Text.rich(
                 TextSpan(children: [
                   TextSpan(text: Data.L('Welcome back, ', 'വീണ്ടും സ്വാഗതം, ')),
@@ -65,13 +75,17 @@ class IssuesScreen extends StatelessWidget {
               Text(Data.L('Each issue keeps its own reports, summary, medicine schedule and chat.', 'ഓരോ പ്രശ്നത്തിനും സ്വന്തം റിപ്പോർട്ടുകളും സംഗ്രഹവും മരുന്ന് ഷെഡ്യൂളും.'),
                   style: TextStyle(color: m.muted, fontSize: 13.5, height: 1.4)),
               const SizedBox(height: 18),
-              FilledButton(onPressed: () => _edit(context, null), child: Text('+  ${Data.L('Add Medical Issue', 'മെഡിക്കൽ പ്രശ്നം ചേർക്കുക')}')),
+              if (!receive) ...[
+                FilledButton(onPressed: () => _edit(context, null), child: Text('+  ${Data.L('Add Medical Issue', 'മെഡിക്കൽ പ്രശ്നം ചേർക്കുക')}')),
+              ],
               const SizedBox(height: 22),
               const _PeopleBar(),
               const SizedBox(height: 18),
               if (Cloud.i.syncing && list.isEmpty)
                 Padding(padding: const EdgeInsets.all(24), child: Center(child: Text('Getting your data…', style: TextStyle(color: m.muted)))),
               // No issues yet: the main app's empty state (🗂, title, text, orange button)
+              if (receive) _receiveCard(context, m, name)
+              else ...[
               if (list.isEmpty && !Cloud.i.syncing) _empty(context, m),
               for (var n = 0; n < list.length; n++)
                 Padding(padding: const EdgeInsets.only(bottom: 16), child: Rise(index: n, child: _card(context, m, list[n], list[n].id == activeId))),
@@ -101,6 +115,7 @@ class IssuesScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+              ],
               _how(m),
             ]),
           ),
@@ -111,6 +126,25 @@ class IssuesScreen extends StatelessWidget {
 
   // the main app's --text-secondary
   static Color _sec(MX m) => m.bg.computeLuminance() < .5 ? const Color(0xFFB4CFCC) : const Color(0xFF3C5E5F);
+
+  Widget _receiveCard(BuildContext context, MX m, String name) => Padding(
+        padding: const EdgeInsets.fromLTRB(10, 36, 10, 36),
+        child: Column(children: [
+          const Text('📥', style: TextStyle(fontSize: 48, height: 1.6)),
+          const SizedBox(height: 12),
+          Text(Data.L('${name.isEmpty ? 'They' : name} shares from their own account', '$name അവരുടെ അക്കൗണ്ടിൽ നിന്ന് പങ്കിടുന്നു'), textAlign: TextAlign.center,
+              style: display(23, m.text).copyWith(fontWeight: FontWeight.w800, height: 1.15)),
+          const SizedBox(height: 4),
+          Text(Data.L('They add their own reports and medicines. Here you see their doses, reports and alerts live.', 'അവരുടെ റിപ്പോർട്ടുകളും മരുന്നുകളും അവർ തന്നെ ചേർക്കുന്നു. ഇവിടെ നിങ്ങൾക്ക് അവരുടെ ഡോസുകളും റിപ്പോർട്ടുകളും അലേർട്ടുകളും തത്സമയം കാണാം.'),
+              textAlign: TextAlign.center, style: TextStyle(color: _sec(m), fontSize: 16, height: 1.55)),
+          const SizedBox(height: 20),
+          FilledButton(
+            onPressed: () => openPage(context, 'caregiver.html?code=${Data.currentPerson()['code'] ?? ''}', Data.L('Looking after', 'പരിചരിക്കുന്നവർ')),
+            style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 13), textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+            child: Text('🟢 ${Data.L('Their doses, reports and alerts (live)', 'അവരുടെ ഡോസുകൾ, റിപ്പോർട്ടുകൾ (തത്സമയം)')}'),
+          ),
+        ]),
+      );
 
   Widget _empty(BuildContext context, MX m) => Padding(
         padding: const EdgeInsets.fromLTRB(10, 36, 10, 36),
