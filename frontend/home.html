@@ -12,12 +12,14 @@
     <link rel="apple-touch-icon" href="assets/neutrix-icon.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Neutrix Health | Getting Started & Product Hub</title>
-    <link rel="stylesheet" href="home.css?v=20261128a">
+    <link rel="stylesheet" href="home.css?v=20261202a">
     <!-- Accounts: shows Sign In or the profile picture in the top right -->
     <script src="firebase-config.js?v=20261128t"></script>
     <script src="neutrix-cloud.js?v=20261201b"></script>
     <script src="person-scope.js?v=20261201c"></script>
     <script src="nx-extras.js?v=20261201d"></script>
+    <link rel="stylesheet" href="monsoon.css?v=20261202a">
+    <script src="monsoon.js?v=20261202a"></script>
 </head>
 <body>
 
@@ -218,9 +220,9 @@
                     </div>
 
                     <div class="metric-card scroll-reveal">
-                        <div class="metric-number"><span class="counter" data-target="9">0</span></div>
+                        <div class="metric-number"><span class="counter" data-target="33">0</span></div>
                         <h4>Recovery Tools</h4>
-                        <p>One upload powers your summary, reports portal, medicine schedule, check-ups, improvements, exercise coach, tracker, Ask Doctor and overall progress report.</p>
+                        <p>One upload powers your summary, medicine schedule, check-ups, 3D View, Food Checker, exercise coach, tracker and doctor reports, plus daily helpers like the Healing Score, Focus mode and the Distress button.</p>
                     </div>
                 </div>
             </div>
@@ -266,28 +268,52 @@
                     </div>
                 </div>
 
-                <!-- Everything else in the app -->
-                <div class="px-more-grid margin-top-lg">
-                    <div class="px-more-card scroll-reveal"><span class="px-more-ic">🫀</span><h4>3D View</h4><p>Your body in 3D. A short scan builds the nerves, body and organs, then lights up in red the areas your report talks about. Tap a red area to see what happened, what may have caused it and what the report says to do. Real anatomy from BodyParts3D, about 80% medically accurate, and the body matches the gender in your profile. A picture to help you understand, not a medical scan.</p></div>
-                    <div class="px-more-card scroll-reveal"><span class="px-more-ic">🛡️</span><h4>Safety first</h4><p>Tap “Where it says this” to see the exact line in your own report. A medicine safety check flags unusual doses, the same medicine twice and risky combinations. Warning signs for your condition come with one-tap calls to 108 and 112.</p></div>
-                    <div class="px-more-card scroll-reveal"><span class="px-more-ic">💊</span><h4>Stay on track</h4><p>Help with missed doses, refill reminders before you run out, your week at a glance, a symptom diary, and a photo check that reads a medicine strip and tells you if it matches your schedule.</p></div>
-                    <div class="px-more-card scroll-reveal"><span class="px-more-ic">🪪</span><h4>Doctor Card & family</h4><p>One page for any doctor, as a PDF or QR code. Share how the medicines are going with family using a private code, and see your home readings and test results as charts.</p></div>
-                    <div class="px-more-card scroll-reveal"><span class="px-more-ic">🕘</span><h4>Full medical history</h4><p>Nothing is lost when a new report comes in. See what changed in your medicines and why, past medicines with dates, past check-ups (mark the ones you went to), every message sent to your doctor, earlier progress reports, and your test results over time as charts. In 3D View, pick an earlier report and compare.</p></div>
-                    <div class="px-more-card scroll-reveal"><span class="px-more-ic">✨</span><h4>Emma, your AI assistant</h4><p>Press Emma at the top of any page, or say “Hey Emma”. Talk or type, and she answers out loud in a natural British voice. She can use the website for you: open pages, read your screen, scroll, fill in forms and send a report. She asks before doing anything that can’t be undone.</p></div>
-                    <div class="px-more-card scroll-reveal"><span class="px-more-ic">📷</span><h4>Reports by photo</h4><p>No PDF? Take photos of each page. The AI checks every photo is clear and asks for a retake if it isn't.</p></div>
-                    <div class="px-more-card scroll-reveal"><span class="px-more-ic">🏃</span><h4>AI Exercise Coach</h4><p>Shows only when your reports advise exercises. Your camera tracks your joints, counts reps and corrects your form. The video never leaves your device.</p></div>
-                    <div class="px-more-card scroll-reveal"><span class="px-more-ic">📅</span><h4>Check-ups</h4><p>Follow-up visits and tests found in your reports, with dates. Add them to Google or iPhone Calendar with a reminder the day before.</p></div>
-                    <div class="px-more-card scroll-reveal"><span class="px-more-ic">🌱</span><h4>My Improvements</h4><p>Add a newer report and see what changed since the earlier one, value by value.</p></div>
-                    <div class="px-more-card scroll-reveal"><span class="px-more-ic">🧑‍⚕️</span><h4>Ask Doctor</h4><p>Write a clear update about symptoms and readings and email it straight to your doctor.</p></div>
-                    <div class="px-more-card scroll-reveal"><span class="px-more-ic">📈</span><h4>Recovery history</h4><p>Every reading and symptom from the Recovery Tracker, day by day, with a Recovery Report PDF for the doctor.</p></div>
-                    <div class="px-more-card scroll-reveal"><span class="px-more-ic">🖼</span><h4>Pictures from your reports</h4><p>X-rays, scans and ECGs inside your reports, shown with numbered labels and a simple AI explanation. The button appears only when a report has pictures.</p></div>
-                    <div class="px-more-card scroll-reveal"><span class="px-more-ic">📊</span><h4>Overall Progress Report</h4><p>One AI report for the doctor from everything you recorded: adherence, readings, symptoms, exercise and changes, as a PDF.</p></div>
-                    <div class="px-more-card scroll-reveal"><span class="px-more-ic">💬</span><h4>Ask Neutrix</h4><p>A chat that knows your reports, medicines and readings and how to use every page. It draws charts of your readings and shows the pictures from your reports.</p></div>
-                    <div class="px-more-card scroll-reveal"><span class="px-more-ic">⏰</span><h4>Calendar reminders</h4><p>Add daily medicine reminders and check-up dates to Google Calendar or your iPhone calendar, each with a link straight back to Neutrix.</p></div>
-                    <div class="px-more-card scroll-reveal"><span class="px-more-ic">👤</span><h4>Patient Profile</h4><p>Name, date of birth (your age updates by itself every birthday), contact details, medical baseline and an optional caregiver.</p></div>
-                    <div class="px-more-card scroll-reveal"><span class="px-more-ic">🚩</span><h4>Tell us what’s wrong</h4><p>A Report button on every page and a quick, skippable rating. The team reads every message and can reply by email.</p></div>
-                    <div class="px-more-card scroll-reveal nx-get-app"><span class="px-more-ic">📱</span><h4>Android app</h4><p>Install Neutrix on your Android phone: <a href="get-app.html">download the app</a>, open it and allow "Install unknown apps" if asked. It always shows the latest version of the website.</p></div>
-                    <div class="px-more-card scroll-reveal"><span class="px-more-ic">🔐</span><h4>Your account, any device</h4><p>Sign in with Google or email. Each medical issue keeps its own reports and plans, synced to your phone and computer.</p></div>
+                <!-- Everything else in the app: tabs + compact cards that open for details -->
+                <div class="fx margin-top-lg" id="fxHub">
+                    <div class="fx-head">
+                        <p class="fx-lead"><b>30 more tools</b> in every account. Pick a group, then tap any card for the details.</p>
+                        <button type="button" class="fx-all" id="fxExpand" aria-pressed="false">Open all</button>
+                    </div>
+                    <div class="fx-tabs" role="tablist" aria-label="Feature groups">
+                        <button type="button" role="tab" class="fx-tab active" data-cat="all" aria-selected="true">All <span class="fx-n">30</span></button>
+                        <button type="button" role="tab" class="fx-tab" data-cat="understand" aria-selected="false">Understand <span class="fx-n">6</span></button>
+                        <button type="button" role="tab" class="fx-tab" data-cat="meds" aria-selected="false">Medicines & safety <span class="fx-n">7</span></button>
+                        <button type="button" role="tab" class="fx-tab" data-cat="daily" aria-selected="false">Every day <span class="fx-n">5</span></button>
+                        <button type="button" role="tab" class="fx-tab" data-cat="people" aria-selected="false">Doctor & family <span class="fx-n">4</span></button>
+                        <button type="button" role="tab" class="fx-tab" data-cat="app" aria-selected="false">Emma & app <span class="fx-n">8</span></button>
+                    </div>
+                    <div class="fx-grid" id="fxGrid" aria-live="polite">
+                        <details class="fx-card" data-cat="understand"><summary><span class="fx-ic" aria-hidden="true">🫀</span><span class="fx-txt"><b>3D View</b><small>Your body in 3D, report areas lit up</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Your body in 3D. A short scan builds the nerves, body and organs, then lights up in red the areas your report talks about. Tap a red area to see what happened, what may have caused it and what the report says to do. Real anatomy from BodyParts3D, about 80% medically accurate, and the body matches the gender in your profile. A picture to help you understand, not a medical scan.</p></details>
+                        <details class="fx-card" data-cat="understand"><summary><span class="fx-ic" aria-hidden="true">🧭</span><span class="fx-txt"><b>My Recovery Path <i class="fx-new">New</i></b><small>Your doctor’s advice as steps in order</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>The discharge advice turned into steps, week by week, with “when to get help” branches. Tap any step to see the exact line in your report it came from.</p></details>
+                        <details class="fx-card" data-cat="understand"><summary><span class="fx-ic" aria-hidden="true">🖼</span><span class="fx-txt"><b>Pictures from your reports</b><small>X-rays, scans and ECGs, explained</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>X-rays, scans and ECGs inside your reports, shown with numbered labels and a simple AI explanation. The button appears only when a report has pictures.</p></details>
+                        <details class="fx-card" data-cat="understand"><summary><span class="fx-ic" aria-hidden="true">📷</span><span class="fx-txt"><b>Reports by photo</b><small>No PDF? Just take photos</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>No PDF? Take photos of each page. The AI checks every photo is clear and asks for a retake if it isn’t.</p></details>
+                        <details class="fx-card" data-cat="understand"><summary><span class="fx-ic" aria-hidden="true">🕘</span><span class="fx-txt"><b>Full medical history</b><small>Nothing is lost when a new report comes</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Nothing is lost when a new report comes in. See what changed in your medicines and why, past medicines with dates, past check-ups (mark the ones you went to), every message sent to your doctor, earlier progress reports, and your test results over time as charts. In 3D View, pick an earlier report and compare.</p></details>
+                        <details class="fx-card" data-cat="understand"><summary><span class="fx-ic" aria-hidden="true">🌱</span><span class="fx-txt"><b>My Improvements</b><small>Old vs new report, value by value</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Add a newer report and see what changed since the earlier one, value by value.</p></details>
+                        <details class="fx-card" data-cat="meds"><summary><span class="fx-ic" aria-hidden="true">🛡️</span><span class="fx-txt"><b>Safety first</b><small>Every answer linked to your own report</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Tap “Where it says this” to see the exact line in your own report. A medicine safety check flags unusual doses, the same medicine twice and risky combinations. Warning signs for your condition come with one-tap calls to 108 and 112.</p></details>
+                        <details class="fx-card" data-cat="meds"><summary><span class="fx-ic" aria-hidden="true">💊</span><span class="fx-txt"><b>Stay on track</b><small>Missed doses, refills, pill-strip photo check</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Help with missed doses, refill reminders before you run out, your week at a glance, a symptom diary, and a photo check that reads a medicine strip and tells you if it matches your schedule.</p></details>
+                        <details class="fx-card" data-cat="meds"><summary><span class="fx-ic" aria-hidden="true">📅</span><span class="fx-txt"><b>Check-up Schedule</b><small>Follow-ups and tests, with dates</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Follow-up visits and tests found in your reports, with dates. Add them to Google or iPhone Calendar with a reminder the day before.</p></details>
+                        <details class="fx-card" data-cat="meds"><summary><span class="fx-ic" aria-hidden="true">⏰</span><span class="fx-txt"><b>Calendar reminders</b><small>Doses and check-ups in your calendar</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Add daily medicine reminders and check-up dates to Google Calendar or your iPhone calendar, each with a link straight back to Neutrix.</p></details>
+                        <details class="fx-card" data-cat="meds"><summary><span class="fx-ic" aria-hidden="true">🍽️</span><span class="fx-txt"><b>Food Checker <i class="fx-new">New</i></b><small>“Can I eat this?” for your condition</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Type any food, from puttu to Thai green curry: about 700 foods are built in and anything else gets an AI estimate. Each one is Good, Fine, Small amount or Best avoided for <em>you</em>, from your diet orders, lab values and medicines. Add foods to Today’s plate to see salt, sugar, potassium and fluid against your limits. Extras: a Drinks today gauge against your fluid limit, a shopping list family can see, and “Make it safe for me”, which tells the cook how to change a family dish so you can eat it too.</p></details>
+                        <details class="fx-card" data-cat="meds"><summary><span class="fx-ic" aria-hidden="true">🆘</span><span class="fx-txt"><b>Distress button <i class="fx-new">New</i></b><small>Live location on our own map, with a siren</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Sends your live location to your trusted person and family on Neutrix’s own live map, no other map app needed. Share it on WhatsApp, Gmail or as a link anyone can open, or send it to Neutrix users, whose phones play a loud distress siren. People coming to help can share their location back, so everyone sees them on the map. A red bar shows on every page while it is on, and you can stop any time.</p></details>
+                        <details class="fx-card" data-cat="meds"><summary><span class="fx-ic" aria-hidden="true">🚑</span><span class="fx-txt"><b>Emergency Card <i class="fx-new">New</i></b><small>A QR code for your lock screen and wallet</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Anyone who scans it sees your blood group, allergies, blood-thinner or implant alerts, medicines and who to call. Save it as a lock-screen picture, print a wallet card or share the link.</p></details>
+                        <details class="fx-card" data-cat="daily"><summary><span class="fx-ic" aria-hidden="true">💚</span><span class="fx-txt"><b>Healing Score <i class="fx-new">New</i></b><small>A 1-minute “How are you today?”</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Three sliders a day: pain, energy and appetite. They become a score out of 100 with the last 7 days as bars. High pain shows “call your doctor” with call buttons, and family see the score on their card.</p></details>
+                        <details class="fx-card" data-cat="daily"><summary><span class="fx-ic" aria-hidden="true">🎯</span><span class="fx-txt"><b>Focus mode <i class="fx-new">New</i></b><small>One thing to do now, everything else blurred</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>For tired or foggy days after surgery: everything blurs and only one thing to do now stays clear: the next dose, else today’s check-in, else rest. “Show everything” turns it off.</p></details>
+                        <details class="fx-card" data-cat="daily"><summary><span class="fx-ic" aria-hidden="true">🎨</span><span class="fx-txt"><b>Dashboard designs <i class="fx-new">New</i></b><small>Pick how your dashboard looks</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Standard, Today first, Today + tools, or Grouped. Every design lets you tick the next dose with Undo, check in, search tools and pin favourites. Works in light and dark mode, English and Malayalam.</p></details>
+                        <details class="fx-card" data-cat="daily"><summary><span class="fx-ic" aria-hidden="true">🏃</span><span class="fx-txt"><b>AI Exercise Coach</b><small>Camera-checked moves, video stays on device</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Shows only when your reports advise exercises. Your camera tracks your joints, counts reps and corrects your form. The video never leaves your device.</p></details>
+                        <details class="fx-card" data-cat="daily"><summary><span class="fx-ic" aria-hidden="true">📈</span><span class="fx-txt"><b>Recovery history</b><small>Every reading and symptom, day by day</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Every reading and symptom from the Recovery Tracker, day by day, with a Recovery Report PDF for the doctor.</p></details>
+                        <details class="fx-card" data-cat="people"><summary><span class="fx-ic" aria-hidden="true">🪪</span><span class="fx-txt"><b>Doctor Card</b><small>One page for any doctor, PDF or QR</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Your medicines, recent changes, test results, readings, symptoms and missed doses on one page. Print it, save it as a PDF or show the QR code.</p></details>
+                        <details class="fx-card" data-cat="people"><summary><span class="fx-ic" aria-hidden="true">👨‍👩‍👧</span><span class="fx-txt"><b>Family sharing & caregivers <i class="fx-new">New</i></b><small>Family help, with a spoken daily briefing</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Share how the medicines are going with family using a private code, and see readings and test results as charts. One login can look after several family members. A caregiver can play today’s 30-second briefing out loud (doses, next medicine, Healing Score, warnings, refills) and share it as text.</p></details>
+                        <details class="fx-card" data-cat="people"><summary><span class="fx-ic" aria-hidden="true">🧑‍⚕️</span><span class="fx-txt"><b>Ask Doctor</b><small>A clear update, emailed to your doctor</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Write a clear update about symptoms and readings and email it straight to your doctor. Every message you send is kept.</p></details>
+                        <details class="fx-card" data-cat="people"><summary><span class="fx-ic" aria-hidden="true">📊</span><span class="fx-txt"><b>Overall Progress Report</b><small>One AI report from everything you logged</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>One AI report for the doctor from everything you recorded: adherence, readings, symptoms, exercise and changes, as a PDF.</p></details>
+                        <details class="fx-card" data-cat="app"><summary><span class="fx-ic" aria-hidden="true">✨</span><span class="fx-txt"><b>Emma, your AI assistant</b><small>Say “Hey Emma” on any page</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Press Emma at the top of any page, or say “Hey Emma”. Talk or type, and she answers out loud in a natural British voice. She can use the website for you: open pages, read your screen, scroll, fill in forms and send a report. She asks before doing anything that can’t be undone.</p></details>
+                        <details class="fx-card" data-cat="app"><summary><span class="fx-ic" aria-hidden="true">💬</span><span class="fx-txt"><b>Ask Neutrix</b><small>A chat that knows your reports</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>A chat that knows your reports, medicines and readings and how to use every page. It draws charts of your readings and shows the pictures from your reports.</p></details>
+                        <details class="fx-card" data-cat="app"><summary><span class="fx-ic" aria-hidden="true">🌧️</span><span class="fx-txt"><b>Monsoon mode <i class="fx-new">New</i></b><small>A whole new look for the site, one tap</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Turn on Monsoon mode from your account menu for a rain-washed design in deep greens and misty skies, in light and dark. Switch back to Standard any time.</p></details>
+                        <details class="fx-card" data-cat="app"><summary><span class="fx-ic" aria-hidden="true">🔤</span><span class="fx-txt"><b>Easy reading & Malayalam</b><small>Bigger, clearer text, in two languages</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Easy reading switches to a dyslexia-friendly font with wider spacing. Every page works in English and Malayalam.</p></details>
+                        <details class="fx-card" data-cat="app"><summary><span class="fx-ic" aria-hidden="true">👤</span><span class="fx-txt"><b>Patient Profile</b><small>Your details, baseline and trusted person</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Name, date of birth (your age updates by itself every birthday), contact details, medical baseline, an optional caregiver and a trusted person for emergencies.</p></details>
+                        <details class="fx-card" data-cat="app"><summary><span class="fx-ic" aria-hidden="true">🔐</span><span class="fx-txt"><b>Your account, any device</b><small>Google or email sign-in, synced</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Sign in with Google or email. Each medical issue keeps its own reports and plans, synced to your phone and computer.</p></details>
+                        <details class="fx-card nx-get-app" data-cat="app"><summary><span class="fx-ic" aria-hidden="true">📱</span><span class="fx-txt"><b>Android app</b><small>Install Neutrix on your phone</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Install Neutrix on your Android phone: <a href="get-app.html">download the app</a>, open it and allow “Install unknown apps” if asked. It always shows the latest version of the website.</p></details>
+                        <details class="fx-card" data-cat="app"><summary><span class="fx-ic" aria-hidden="true">🚩</span><span class="fx-txt"><b>Tell us what’s wrong</b><small>A Report button on every page</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>A Report button on every page and a quick, skippable rating. The team reads every message and can reply by email.</p></details>
+                    </div>
                 </div>
 
                 <!-- Sample Comparison Drawer with Skeleton Loader -->
@@ -366,19 +392,19 @@
                         </div>
                         <div class="accordion-wrapper">
                             <div class="accordion-content">
-                                <p>Danger signs like chest pain, difficulty breathing, fainting or severe bleeding in the Recovery Tracker show an urgent warning to contact a doctor or go to the nearest hospital. The progress report flags them for the doctor too.</p>
+                                <p>Danger signs like chest pain, difficulty breathing, fainting or severe bleeding in the Recovery Tracker show an urgent warning to contact a doctor or go to the nearest hospital, and the progress report flags them for the doctor too. The SOS button calls 108 / 112 or your trusted person, the Distress button shares your live location on Neutrix’s own map with a siren alert to family, and the Emergency Card QR tells anyone who finds you your blood group, allergies and medicines.</p>
                             </div>
                         </div>
                     </div>
 
                     <div class="accordion-item">
                         <div class="accordion-header">
-                            <span>04. Malayalam & English Support</span>
+                            <span>04. Malayalam, English &amp; Easy Reading</span>
                             <span class="acc-icon">+</span>
                         </div>
                         <div class="accordion-wrapper">
                             <div class="accordion-content">
-                                <p>Bilingual translation allows family members to view instructions in their preferred local language.</p>
+                                <p>Every page works in English and Malayalam, so the whole family can follow the plan. Easy reading switches to a dyslexia-friendly font with wider spacing, Focus mode shows just one thing to do on tired days, and Emma can read anything out loud.</p>
                             </div>
                         </div>
                     </div>
@@ -446,7 +472,7 @@
                     <div class="tech-card scroll-reveal">
                         <small>FRONTEND & UI</small>
                         <h4>HTML, CSS &amp; JavaScript</h4>
-                        <p>Responsive web app for phone and computer, with MediaPipe body tracking running in the browser for the exercise coach.</p>
+                        <p>Responsive web app for phone and computer, with MediaPipe body tracking for the exercise coach and a Leaflet + OpenStreetMap live map for the Distress button. Android apps built with Capacitor and Flutter.</p>
                     </div>
                     <div class="tech-card scroll-reveal">
                         <small>BACKEND</small>
@@ -461,7 +487,7 @@
                     <div class="tech-card scroll-reveal">
                         <small>ACCOUNTS &amp; DATA</small>
                         <h4>Firebase &amp; GitHub</h4>
-                        <p>Firebase sign-in and Firestore keep each person’s data in their own account; security rules keep medical records private. Code on GitHub.</p>
+                        <p>Firebase sign-in and Firestore keep each person’s data in their own account; security rules keep medical records private. Firebase Cloud Messaging sends medicine and distress alerts even when the app is closed. Code on GitHub.</p>
                     </div>
                 </div>
             </div>
@@ -559,8 +585,8 @@
         </div>
     </footer>
 
-    <script src="home.js"></script>
-    <script src="account-menu.js?v=20261030e"></script>
+    <script src="home.js?v=20261202a"></script>
+    <script src="account-menu.js?v=20261202a"></script>
     <script src="feedback.js?v=20261030c"></script>
     <script>
         // Inside the installed app, don't offer to download the app

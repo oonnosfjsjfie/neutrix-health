@@ -199,6 +199,10 @@ Newest features:
   Weather / next Check-up numbers, and tools grouped as Understand, Medicines & care, Every day, Doctor & family).
   In every design: tick the next dose ("I took them", with Undo), check in, search tools (press /), pin favourite
   tools with the ★ so they stay on top. Works in light and dark mode, English and Malayalam.
+- Monsoon mode (account menu: tap the profile picture at the top right, then the "🌧️ Monsoon mode" switch): a second
+  design for the whole website and app pages: rain-washed Kerala greens, misty sky and soft falling rain, a ripple where
+  you tap. Works in light and dark mode. Tap the switch again (or "Switch back" on the toast) for the Standard design.
+  Saved on that device.
 - Focus mode (🎯 Focus button in the top bar of Home / dashboard): blurs everything and shows only ONE thing to do
   now: the next dose (with "I took it"), else today's check-in, else "Rest period". "Show everything" turns it off.
   For tired or foggy days after surgery.

@@ -1,0 +1,184 @@
+/* =====================================================
+   Monsoon mode: a second look for the whole site.
+   Everything is scoped under html.nx-monsoon, so Standard
+   (no class) is untouched. Works with light and dark mode.
+   Rain-washed Kerala greens, misty skies, wet-leaf accents.
+   ===================================================== */
+
+html.nx-monsoon {
+    --bg-page: #eaf2ee;
+    --bg-card: #f8fcfa;
+    --card-bg: #f8fcfa;
+    --bg-dark-section: #0b2621;
+    --bg-dark-card: #10302a;
+    --bg-workspace: #eaf2ee;
+    --input-bg: #ffffff;
+    --hospital-navy: #0b2621;
+    --hospital-indigo: #0f3b33;
+    --hospital-teal: #0f3b33;
+    --text-primary: #0f2d27;
+    --text-secondary: #46625b;
+    --text-muted: #7c958e;
+    --text-light: #f1faf6;
+    --text-light-muted: #9cc2b8;
+    --border-color: #cfe0d9;
+    --border-light: #dceae4;
+    --border-dark: #1f4a41;
+    --pill-bg: #dceae4;
+    --pill-hover: #cde0d8;
+    --accent-black: #0f2d27;
+    --accent-blue: #0e7490;
+    --success-green: #0f9d74;
+    --on-primary: #f1faf6;
+    --shadow-md: 0 6px 24px rgba(15, 61, 52, 0.08);
+    --mz-accent: #0f766e;
+    --mz-accent-2: #0e7490;
+    --mz-glow: rgba(20, 184, 166, 0.28);
+    --mz-rain: rgba(40, 96, 112, 0.10);
+    --mz-ring: linear-gradient(135deg, #34d399, #14b8a6, #0ea5e9, #6366f1);
+    --mz-nav: rgba(234, 242, 238, 0.82);
+    color-scheme: light;
+}
+
+html.nx-monsoon[data-theme="dark"] {
+    --bg-page: #06140f;
+    --bg-card: #0c1f1a;
+    --card-bg: #0c1f1a;
+    --bg-dark-section: #030d0a;
+    --bg-dark-card: #0a1c17;
+    --bg-workspace: #081813;
+    --input-bg: #081813;
+    --hospital-navy: #030d0a;
+    --hospital-indigo: #e7f6f0;
+    --hospital-teal: #e7f6f0;
+    --text-primary: #e7f6f0;
+    --text-secondary: #9ebdb4;
+    --text-muted: #5f7f76;
+    --border-color: #18352d;
+    --border-light: #132b25;
+    --border-dark: #1d3d35;
+    --pill-bg: #12291f;
+    --pill-hover: #183529;
+    --accent-black: #e7f6f0;
+    --on-primary: #06140f;
+    --shadow-md: 0 6px 24px rgba(0, 0, 0, 0.45);
+    --mz-accent: #2dd4bf;
+    --mz-accent-2: #38bdf8;
+    --mz-glow: rgba(45, 212, 191, 0.22);
+    --mz-rain: rgba(160, 220, 230, 0.07);
+    --mz-nav: rgba(6, 20, 15, 0.82);
+    color-scheme: dark;
+}
+
+/* ---------- Sky + rain behind everything ---------- */
+html.nx-monsoon body {
+    background-color: var(--bg-page);
+    background-image:
+        radial-gradient(1100px 520px at 12% -12%, rgba(52, 211, 153, 0.16), transparent 62%),
+        radial-gradient(900px 480px at 92% -8%, rgba(14, 165, 233, 0.14), transparent 60%),
+        linear-gradient(180deg, rgba(120, 160, 170, 0.10), transparent 420px);
+    background-attachment: fixed;
+}
+html.nx-monsoon[data-theme="dark"] body {
+    background-image:
+        radial-gradient(1100px 520px at 12% -12%, rgba(45, 212, 191, 0.10), transparent 62%),
+        radial-gradient(900px 480px at 92% -8%, rgba(56, 189, 248, 0.08), transparent 60%),
+        linear-gradient(180deg, rgba(40, 80, 90, 0.18), transparent 420px);
+}
+html.nx-monsoon body::before,
+html.nx-monsoon body::after {
+    content: ""; position: fixed; inset: -50% -10%; z-index: -1; pointer-events: none;
+    background-image: repeating-linear-gradient(104deg, transparent 0 22px, var(--mz-rain) 22px 23px, transparent 23px 61px);
+    animation: mzRain 0.9s linear infinite;
+}
+html.nx-monsoon body::after {
+    background-image: repeating-linear-gradient(101deg, transparent 0 37px, var(--mz-rain) 37px 38px, transparent 38px 97px);
+    animation-duration: 1.5s; opacity: .8;
+}
+@keyframes mzRain { from { transform: translate3d(0, -120px, 0); } to { transform: translate3d(-26px, 0, 0); } }
+
+/* ---------- Bars ---------- */
+html.nx-monsoon .ehr-navbar,
+html.nx-monsoon .px-nav { background: var(--mz-nav) !important; backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); }
+html.nx-monsoon .nx-side { background: color-mix(in srgb, var(--bg-page) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+html.nx-monsoon .nx-side-item.active { box-shadow: inset 3px 0 0 var(--mz-accent); }
+html.nx-monsoon .top-scroll-progress,
+html.nx-monsoon .nx-scroll-progress { background: linear-gradient(90deg, var(--mz-accent), var(--mz-accent-2)) !important; box-shadow: 0 0 10px var(--mz-glow); }
+
+/* ---------- Cards: frosted, softer, wet-leaf edge on hover ---------- */
+html.nx-monsoon .ehr-card,
+html.nx-monsoon .px-feature-card,
+html.nx-monsoon .feature-tile,
+html.nx-monsoon .nxdl-card {
+    border-radius: 20px;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, var(--shadow-md);
+}
+html.nx-monsoon[data-theme="dark"] .ehr-card { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, var(--shadow-md); }
+html.nx-monsoon .ehr-card:hover { border-color: color-mix(in srgb, var(--mz-accent) 35%, var(--border-color)); }
+
+/* Headings: keep the serif, give the italic word the monsoon colour */
+html.nx-monsoon .serif-heading i,
+html.nx-monsoon .serif-heading em,
+html.nx-monsoon h1 i, html.nx-monsoon h1 em { color: var(--mz-accent); }
+html.nx-monsoon .section-label { color: var(--mz-accent); }
+html.nx-monsoon .doc-block.dark-bg .section-label { color: #5eead4; }
+
+/* Gradient rings (tool icons, avatar) become rain-forest colours */
+html.nx-monsoon .px-more-ic,
+html.nx-monsoon .nx-acct-avatar,
+html.nx-monsoon .tile-icon,
+html.nx-monsoon .nxdl-ic {
+    background: linear-gradient(var(--bg-card), var(--bg-card)) padding-box, var(--mz-ring) border-box !important;
+}
+html.nx-monsoon .fx-ic { background: linear-gradient(var(--bg-dark-card), var(--bg-dark-card)) padding-box, var(--mz-ring) border-box; }
+
+/* Links and focus */
+html.nx-monsoon a:not([class]) { color: var(--mz-accent); }
+html.nx-monsoon :focus-visible { outline-color: var(--mz-accent) !important; }
+
+/* Primary buttons use the text colour as background in Standard; here a deep teal gradient */
+html.nx-monsoon .btn-primary,
+html.nx-monsoon .btn-hero-primary,
+html.nx-monsoon .btn-pill.dark {
+    background: linear-gradient(135deg, var(--mz-accent), var(--mz-accent-2)) !important;
+    color: #fff !important; border-color: transparent !important;
+    box-shadow: 0 8px 22px var(--mz-glow);
+}
+html.nx-monsoon[data-theme="dark"] .btn-primary,
+html.nx-monsoon[data-theme="dark"] .btn-hero-primary,
+html.nx-monsoon[data-theme="dark"] .btn-pill.dark { color: #04110d !important; }
+
+/* Chat button and panel header */
+html.nx-monsoon .chat-fab { background: linear-gradient(135deg, var(--mz-accent), var(--mz-accent-2)) !important; color: #fff !important; }
+html.nx-monsoon .chat-panel-header { background: #0b2621; border-bottom-color: #1f4a41; }
+html.nx-monsoon .cross-icon { background: #0b2621; }
+
+/* Homepage feature hub on the dark band */
+html.nx-monsoon .fx { --fx-card: rgba(94, 234, 212, .04); --fx-card-h: rgba(94, 234, 212, .08); --fx-line: #1f4a41; --fx-sub: #9cc2b8; --fx-pill: rgba(94, 234, 212, .06); }
+html.nx-monsoon .fx-tab.active { background: #5eead4; border-color: #5eead4; color: #04211b; }
+html.nx-monsoon .fx-tab.active .fx-n { background: #04211b; color: #5eead4; }
+html.nx-monsoon .fx-card:hover, html.nx-monsoon .fx-card[open] { border-color: rgba(94, 234, 212, .55); }
+html.nx-monsoon .fx-new { background: linear-gradient(135deg, #14b8a6, #0ea5e9); }
+html.nx-monsoon .px-more-card:hover, html.nx-monsoon .px-feature-card:hover { border-color: rgba(20, 184, 166, .5); box-shadow: 0 14px 34px var(--mz-glow); }
+
+/* Raindrop ripple where you tap (added by monsoon.js) */
+.mz-drop { position: fixed; z-index: 99999; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; pointer-events: none;
+    border: 2px solid var(--mz-accent); opacity: .7; animation: mzDrop .6s ease-out forwards; }
+@keyframes mzDrop { to { transform: scale(7); opacity: 0; border-width: 1px; } }
+
+/* The switch toast */
+.mz-toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 100000; display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px 12px 18px; border-radius: 999px; background: #0b2621; color: #e7f6f0; font: 600 14px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, .3); animation: mzToast .3s ease both; max-width: calc(100vw - 32px); }
+.mz-toast button { border: 1px solid #2f6b5d; background: transparent; color: #5eead4; border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+html:not(.nx-monsoon) .mz-toast { background: #191919; color: #fff; }
+html:not(.nx-monsoon) .mz-toast button { border-color: #444; color: #fff; }
+@keyframes mzToast { from { opacity: 0; transform: translate(-50%, 12px); } }
+
+@media (prefers-reduced-motion: reduce) {
+    html.nx-monsoon body::before, html.nx-monsoon body::after { animation: none; }
+    .mz-drop { display: none; }
+}
+@media print {
+    html.nx-monsoon body::before, html.nx-monsoon body::after { display: none; }
+}

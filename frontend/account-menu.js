@@ -16,8 +16,8 @@
     const herePage = (location.pathname.split('/').pop() || 'home.html') + location.search;
 
     const TEXT = {
-        English: { signIn: 'Sign In', dashboard: '🗂 My Dashboard', profile: '🩺 My Patient Profile', admin: '🛡 Admin Access', signOut: '🚪 Sign Out', signingOut: 'Signing out…', account: 'Your account', signedIn: 'Signed in' },
-        Malayalam: { signIn: 'സൈൻ ഇൻ', dashboard: '🗂 എന്റെ ഡാഷ്ബോർഡ്', profile: '🩺 എന്റെ രോഗി പ്രൊഫൈൽ', admin: '🛡 അഡ്മിൻ ആക്സസ്', signOut: '🚪 സൈൻ ഔട്ട്', signingOut: 'സൈൻ ഔട്ട് ചെയ്യുന്നു…', account: 'നിങ്ങളുടെ അക്കൗണ്ട്', signedIn: 'സൈൻ ഇൻ ചെയ്തു' }
+        English: { signIn: 'Sign In', dashboard: '🗂 My Dashboard', profile: '🩺 My Patient Profile', admin: '🛡 Admin Access', monsoon: '🌧️ Monsoon mode', mzOn: 'On', mzOff: 'Off', mzHint: 'Standard design is on', mzHintOn: 'Tap to go back to Standard', signOut: '🚪 Sign Out', signingOut: 'Signing out…', account: 'Your account', signedIn: 'Signed in' },
+        Malayalam: { signIn: 'സൈൻ ഇൻ', dashboard: '🗂 എന്റെ ഡാഷ്ബോർഡ്', profile: '🩺 എന്റെ രോഗി പ്രൊഫൈൽ', admin: '🛡 അഡ്മിൻ ആക്സസ്', monsoon: '🌧️ മൺസൂൺ മോഡ്', mzOn: 'ഓൺ', mzOff: 'ഓഫ്', mzHint: 'ഇപ്പോൾ സ്റ്റാൻഡേർഡ് ഡിസൈൻ', mzHintOn: 'സ്റ്റാൻഡേർഡിലേക്ക് മാറാൻ ടാപ്പ് ചെയ്യുക', signOut: '🚪 സൈൻ ഔട്ട്', signingOut: 'സൈൻ ഔട്ട് ചെയ്യുന്നു…', account: 'നിങ്ങളുടെ അക്കൗണ്ട്', signedIn: 'സൈൻ ഇൻ ചെയ്തു' }
     };
     function tx(key) {
         const lang = window.neutrixLang || (localStorage.getItem('neutrixLang') === 'Malayalam' ? 'Malayalam' : 'English');
@@ -63,6 +63,14 @@
         }
         .nx-acct-item:hover { background: rgba(127, 127, 127, 0.12); }
         .nx-acct-item.danger { color: #dc2626; }
+        .nx-acct-mz { display: flex !important; align-items: center; gap: 10px; }
+        .nx-acct-mz .mz-l { flex: 1; min-width: 0; }
+        .nx-acct-mz small { display: block; font-size: 11.5px; font-weight: 500; color: var(--text-secondary, #666); margin-top: 2px; }
+        .nx-acct-mz .mz-sw { position: relative; width: 38px; height: 22px; border-radius: 999px; background: rgba(127,127,127,.35); flex: none; transition: background .2s; }
+        .nx-acct-mz .mz-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+        .nx-acct-mz[aria-checked="true"] .mz-sw { background: linear-gradient(135deg, #14b8a6, #0ea5e9); }
+        .nx-acct-mz[aria-checked="true"] .mz-sw::after { transform: translateX(16px); }
+        .nx-acct-mz-sep { height: 1px; background: var(--border-color, #e5e3df); margin: 6px 4px; }
         .nx-acct-item.admin { color: #7c3aed; }
         [data-theme="dark"] .nx-acct-item.admin { color: #c4b5fd; }
         [data-theme="dark"] .nx-acct-item.danger { color: #f87171; }
@@ -97,6 +105,9 @@
                     <a class="nx-acct-item" data-a="dash" href="issues.html"></a>
                     <a class="nx-acct-item" data-a="prof"></a>
                     <a class="nx-acct-item admin" data-a="admin" href="admin.html" hidden></a>
+                    <div class="nx-acct-mz-sep"></div>
+                    <button type="button" class="nx-acct-item nx-acct-mz" data-a="mz" role="switch" aria-checked="false"><span class="mz-l"><span data-a="mzT"></span><small data-a="mzS"></small></span><span class="mz-sw" aria-hidden="true"></span></button>
+                    <div class="nx-acct-mz-sep"></div>
                     <button type="button" class="nx-acct-item danger" data-a="out"></button>
                 </div>
             </div>`;
@@ -111,6 +122,8 @@
 
     const el = build();
     if (!el) return;
+    el.mz.addEventListener('click', () => { if (window.NxLook) { NxLook.toggle(); texts(); } });
+    document.addEventListener('neutrix:look', () => texts());
     let profile = null;
 
     function texts() {
@@ -118,6 +131,11 @@
         el.dash.textContent = tx('dashboard');
         el.prof.textContent = tx('profile');
         el.admin.textContent = tx('admin');
+        const mz = !!(window.NxLook && NxLook.get() === 'monsoon');
+        el.mzT.textContent = tx('monsoon');
+        el.mzS.textContent = mz ? tx('mzHintOn') : tx('mzHint');
+        el.mz.setAttribute('aria-checked', mz);
+        el.mz.title = tx('monsoon') + ': ' + (mz ? tx('mzOn') : tx('mzOff'));
         el.admin.hidden = !(profile && profile.admin);
         if (!el.out.disabled) el.out.textContent = tx('signOut');
         el.avatar.title = (profile && (profile.name || profile.email)) || tx('account');

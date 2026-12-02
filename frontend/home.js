@@ -250,3 +250,43 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 });
+
+// ---------- Section 03: feature tabs + "Open all" ----------
+(function () {
+    const hub = document.getElementById('fxHub');
+    if (!hub) return;
+    const tabs = [...hub.querySelectorAll('.fx-tab')];
+    const cards = [...hub.querySelectorAll('.fx-card')];
+    const allBtn = document.getElementById('fxExpand');
+    const show = cat => {
+        tabs.forEach(t => { const on = t.dataset.cat === cat; t.classList.toggle('active', on); t.setAttribute('aria-selected', on); });
+        cards.forEach(c => {
+            const vis = cat === 'all' || c.dataset.cat === cat;
+            c.hidden = !vis;
+            if (vis) { c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; }
+        });
+    };
+    const swap = cat => document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? document.startViewTransition(() => show(cat)) : show(cat);
+    tabs.forEach(t => t.addEventListener('click', () => { swap(t.dataset.cat); t.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); }));
+    hub.querySelector('.fx-tabs').addEventListener('keydown', e => {
+        const i = tabs.indexOf(document.activeElement);
+        if (i < 0 || !['ArrowRight', 'ArrowLeft'].includes(e.key)) return;
+        const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+        n.focus(); n.click(); e.preventDefault();
+    });
+    const sync = () => {
+        const vis = cards.filter(c => !c.hidden);
+        const allOpen = vis.length && vis.every(c => c.open);
+        allBtn.textContent = allOpen ? 'Close all' : 'Open all';
+        allBtn.setAttribute('aria-pressed', allOpen);
+    };
+    allBtn.addEventListener('click', () => {
+        const vis = cards.filter(c => !c.hidden);
+        const open = !vis.every(c => c.open);
+        vis.forEach(c => { c.open = open; });
+        sync();
+    });
+    cards.forEach(c => c.addEventListener('toggle', sync));
+    tabs.forEach(t => t.addEventListener('click', sync));
+})();
