@@ -1,172 +1,441 @@
 /* =====================================================
-   Monsoon mode: a second look for the whole site.
-   Everything is scoped under html.nx-monsoon, so Standard
-   (no class) is untouched. Works with light and dark mode.
-   Rain-washed Kerala greens, misty skies, wet-leaf accents.
+   MONSOON MODE: a complete second design for Neutrix.
+   Scoped under html.nx-monsoon; Standard (no class) is untouched.
+   Light = grey-green monsoon morning, gentle drizzle.
+   Dark  = storm night, heavy rain, lightning.
+   The living sky (clouds, rain canvas, lightning, fog) is built by monsoon.js.
    ===================================================== */
 
 html.nx-monsoon {
-    --bg-page: #eaf2ee;
-    --bg-card: #f8fcfa;
-    --card-bg: #f8fcfa;
-    --bg-dark-section: #0b2621;
-    --bg-dark-card: #10302a;
-    --bg-workspace: #eaf2ee;
-    --input-bg: #ffffff;
-    --hospital-navy: #0b2621;
-    --hospital-indigo: #0f3b33;
-    --hospital-teal: #0f3b33;
-    --text-primary: #0f2d27;
-    --text-secondary: #46625b;
-    --text-muted: #7c958e;
-    --text-light: #f1faf6;
-    --text-light-muted: #9cc2b8;
-    --border-color: #cfe0d9;
-    --border-light: #dceae4;
-    --border-dark: #1f4a41;
-    --pill-bg: #dceae4;
-    --pill-hover: #cde0d8;
-    --accent-black: #0f2d27;
+    --mz-font: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --mz-display: "Fraunces", Georgia, "Times New Roman", serif;
+
+    --bg-page: #dfeae6;
+    --bg-card: rgba(250, 254, 252, 0.62);
+    --card-bg: rgba(250, 254, 252, 0.62);
+    --bg-dark-section: #082420;
+    --bg-dark-card: rgba(18, 58, 50, 0.55);
+    --bg-workspace: #dfeae6;
+    --input-bg: rgba(255, 255, 255, 0.72);
+    --hospital-navy: #082420;
+    --hospital-indigo: #0c3a32;
+    --hospital-teal: #0c3a32;
+    --text-primary: #0a2a24;
+    --text-secondary: #3e5d55;
+    --text-muted: #6f8d85;
+    --text-light: #effaf6;
+    --text-light-muted: #9ccabe;
+    --border-color: rgba(10, 60, 50, 0.13);
+    --border-light: rgba(10, 60, 50, 0.08);
+    --border-dark: rgba(120, 230, 210, 0.14);
+    --pill-bg: rgba(15, 118, 110, 0.09);
+    --pill-hover: rgba(15, 118, 110, 0.16);
+    --accent-black: #0a2a24;
     --accent-blue: #0e7490;
     --success-green: #0f9d74;
-    --on-primary: #f1faf6;
-    --shadow-md: 0 6px 24px rgba(15, 61, 52, 0.08);
-    --mz-accent: #0f766e;
-    --mz-accent-2: #0e7490;
-    --mz-glow: rgba(20, 184, 166, 0.28);
-    --mz-rain: rgba(40, 96, 112, 0.10);
-    --mz-ring: linear-gradient(135deg, #34d399, #14b8a6, #0ea5e9, #6366f1);
-    --mz-nav: rgba(234, 242, 238, 0.82);
+    --on-primary: #effaf6;
+    --radius-lg: 24px;
+    --radius-md: 18px;
+    --shadow-md: 0 10px 40px -12px rgba(8, 48, 40, 0.28);
+
+    --mz-a: #0d9488;
+    --mz-b: #0284c7;
+    --mz-c: #34d399;
+    --mz-glow: rgba(20, 184, 166, 0.35);
+    --mz-glass: rgba(250, 254, 252, 0.58);
+    --mz-glass-strong: rgba(250, 254, 252, 0.82);
+    --mz-glass-line: rgba(255, 255, 255, 0.75);
+    --mz-glass-edge: rgba(10, 70, 60, 0.12);
+    --mz-text-grad: linear-gradient(100deg, #0a3d35 0%, #0d9488 45%, #0284c7 80%, #0a3d35 100%);
+    --mz-ring: conic-gradient(from 210deg, #34d399, #14b8a6, #0ea5e9, #6366f1, #34d399);
+    --mz-nav: rgba(236, 245, 242, 0.62);
     color-scheme: light;
 }
 
 html.nx-monsoon[data-theme="dark"] {
-    --bg-page: #06140f;
-    --bg-card: #0c1f1a;
-    --card-bg: #0c1f1a;
-    --bg-dark-section: #030d0a;
-    --bg-dark-card: #0a1c17;
-    --bg-workspace: #081813;
-    --input-bg: #081813;
-    --hospital-navy: #030d0a;
-    --hospital-indigo: #e7f6f0;
-    --hospital-teal: #e7f6f0;
-    --text-primary: #e7f6f0;
-    --text-secondary: #9ebdb4;
-    --text-muted: #5f7f76;
-    --border-color: #18352d;
-    --border-light: #132b25;
-    --border-dark: #1d3d35;
-    --pill-bg: #12291f;
-    --pill-hover: #183529;
-    --accent-black: #e7f6f0;
-    --on-primary: #06140f;
-    --shadow-md: 0 6px 24px rgba(0, 0, 0, 0.45);
-    --mz-accent: #2dd4bf;
-    --mz-accent-2: #38bdf8;
-    --mz-glow: rgba(45, 212, 191, 0.22);
-    --mz-rain: rgba(160, 220, 230, 0.07);
-    --mz-nav: rgba(6, 20, 15, 0.82);
+    --bg-page: #040e0d;
+    --bg-card: rgba(10, 32, 30, 0.55);
+    --card-bg: rgba(10, 32, 30, 0.55);
+    --bg-dark-section: #02090a;
+    --bg-dark-card: rgba(12, 40, 36, 0.5);
+    --bg-workspace: #040e0d;
+    --input-bg: rgba(4, 18, 16, 0.7);
+    --hospital-navy: #02090a;
+    --hospital-indigo: #e4f7f1;
+    --hospital-teal: #e4f7f1;
+    --text-primary: #e4f7f1;
+    --text-secondary: #98bdb3;
+    --text-muted: #5d8178;
+    --border-color: rgba(140, 240, 220, 0.11);
+    --border-light: rgba(140, 240, 220, 0.07);
+    --pill-bg: rgba(45, 212, 191, 0.08);
+    --pill-hover: rgba(45, 212, 191, 0.15);
+    --accent-black: #e4f7f1;
+    --on-primary: #03110e;
+    --shadow-md: 0 14px 44px -14px rgba(0, 0, 0, 0.8);
+
+    --mz-a: #2dd4bf;
+    --mz-b: #38bdf8;
+    --mz-c: #6ee7b7;
+    --mz-glow: rgba(45, 212, 191, 0.3);
+    --mz-glass: rgba(8, 30, 28, 0.5);
+    --mz-glass-strong: rgba(6, 24, 22, 0.82);
+    --mz-glass-line: rgba(160, 255, 235, 0.14);
+    --mz-glass-edge: rgba(0, 0, 0, 0.4);
+    --mz-text-grad: linear-gradient(100deg, #e4f7f1 0%, #5eead4 40%, #7dd3fc 75%, #e4f7f1 100%);
+    --mz-nav: rgba(4, 16, 15, 0.55);
     color-scheme: dark;
 }
 
-/* ---------- Sky + rain behind everything ---------- */
+/* ================= Base ================= */
 html.nx-monsoon body {
-    background-color: var(--bg-page);
-    background-image:
-        radial-gradient(1100px 520px at 12% -12%, rgba(52, 211, 153, 0.16), transparent 62%),
-        radial-gradient(900px 480px at 92% -8%, rgba(14, 165, 233, 0.14), transparent 60%),
-        linear-gradient(180deg, rgba(120, 160, 170, 0.10), transparent 420px);
-    background-attachment: fixed;
+    font-family: var(--mz-font);
+    background: var(--bg-page);
+    letter-spacing: 0.005em;
 }
-html.nx-monsoon[data-theme="dark"] body {
-    background-image:
-        radial-gradient(1100px 520px at 12% -12%, rgba(45, 212, 191, 0.10), transparent 62%),
-        radial-gradient(900px 480px at 92% -8%, rgba(56, 189, 248, 0.08), transparent 60%),
-        linear-gradient(180deg, rgba(40, 80, 90, 0.18), transparent 420px);
-}
-html.nx-monsoon body::before,
-html.nx-monsoon body::after {
-    content: ""; position: fixed; inset: -50% -10%; z-index: -1; pointer-events: none;
-    background-image: repeating-linear-gradient(104deg, transparent 0 22px, var(--mz-rain) 22px 23px, transparent 23px 61px);
-    animation: mzRain 0.9s linear infinite;
-}
-html.nx-monsoon body::after {
-    background-image: repeating-linear-gradient(101deg, transparent 0 37px, var(--mz-rain) 37px 38px, transparent 38px 97px);
-    animation-duration: 1.5s; opacity: .8;
-}
-@keyframes mzRain { from { transform: translate3d(0, -120px, 0); } to { transform: translate3d(-26px, 0, 0); } }
+html.nx-monsoon ::selection { background: rgba(45, 212, 191, 0.35); }
+html.nx-monsoon { scrollbar-color: var(--mz-a) transparent; }
+html.nx-monsoon ::-webkit-scrollbar { width: 10px; height: 10px; }
+html.nx-monsoon ::-webkit-scrollbar-thumb { background: linear-gradient(var(--mz-a), var(--mz-b)); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
+html.nx-monsoon ::-webkit-scrollbar-track { background: transparent; }
+html.nx-monsoon :focus-visible { outline: 2px solid var(--mz-a) !important; outline-offset: 3px; }
+html.nx-monsoon a:not([class]) { color: var(--mz-a); text-decoration-color: color-mix(in srgb, var(--mz-a) 40%, transparent); text-underline-offset: 3px; }
 
-/* ---------- Bars ---------- */
-html.nx-monsoon .ehr-navbar,
-html.nx-monsoon .px-nav { background: var(--mz-nav) !important; backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); }
-html.nx-monsoon .nx-side { background: color-mix(in srgb, var(--bg-page) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
-html.nx-monsoon .nx-side-item.active { box-shadow: inset 3px 0 0 var(--mz-accent); }
-html.nx-monsoon .top-scroll-progress,
-html.nx-monsoon .nx-scroll-progress { background: linear-gradient(90deg, var(--mz-accent), var(--mz-accent-2)) !important; box-shadow: 0 0 10px var(--mz-glow); }
+/* ================= The living sky (built by monsoon.js) ================= */
+#mzScene { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; display: none; }
+html.nx-monsoon #mzScene { display: block; }
+#mzScene .mz-sky { position: absolute; inset: 0;
+    background:
+        radial-gradient(120% 70% at 50% -10%, #f3faf7 0%, transparent 60%),
+        linear-gradient(180deg, #c9dcd6 0%, #dbe8e3 38%, #e4eeea 100%); }
+html.nx-monsoon[data-theme="dark"] #mzScene .mz-sky {
+    background:
+        radial-gradient(90% 60% at 70% -10%, #12333a 0%, transparent 60%),
+        radial-gradient(70% 50% at 10% 0%, #0b2a26 0%, transparent 60%),
+        linear-gradient(180deg, #061615 0%, #040e0d 55%, #030a09 100%); }
+#mzScene .mz-cloud { position: absolute; left: -30%; width: 160%; height: 340px; opacity: .75; filter: blur(28px);
+    background:
+        radial-gradient(closest-side at 12% 60%, rgba(255,255,255,.9), transparent),
+        radial-gradient(closest-side at 30% 40%, rgba(240,248,245,.95), transparent),
+        radial-gradient(closest-side at 52% 65%, rgba(255,255,255,.85), transparent),
+        radial-gradient(closest-side at 74% 45%, rgba(236,246,242,.9), transparent),
+        radial-gradient(closest-side at 92% 60%, rgba(255,255,255,.85), transparent);
+    background-size: 50% 100%, 45% 90%, 55% 100%, 48% 95%, 50% 100%; background-repeat: no-repeat;
+    animation: mzDrift 90s linear infinite; }
+#mzScene .mz-cloud.c1 { top: -120px; }
+#mzScene .mz-cloud.c2 { top: -40px; opacity: .45; animation-duration: 140s; animation-direction: reverse; transform: scaleY(.7); }
+#mzScene .mz-cloud.c3 { top: 30px; opacity: .25; animation-duration: 200s; }
+html.nx-monsoon[data-theme="dark"] #mzScene .mz-cloud { opacity: .55; filter: blur(34px);
+    background:
+        radial-gradient(closest-side at 12% 60%, rgba(30,60,64,.95), transparent),
+        radial-gradient(closest-side at 30% 40%, rgba(22,48,52,.95), transparent),
+        radial-gradient(closest-side at 52% 65%, rgba(34,66,70,.9), transparent),
+        radial-gradient(closest-side at 74% 45%, rgba(20,46,50,.95), transparent),
+        radial-gradient(closest-side at 92% 60%, rgba(30,60,64,.9), transparent);
+    background-size: 50% 100%, 45% 90%, 55% 100%, 48% 95%, 50% 100%; background-repeat: no-repeat; }
+@keyframes mzDrift { from { transform: translateX(0); } to { transform: translateX(-30%); } }
+#mzScene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#mzScene .mz-fog { position: absolute; left: -10%; right: -10%; bottom: -60px; height: 260px; filter: blur(30px); opacity: .7;
+    background: radial-gradient(closest-side, rgba(255,255,255,.85), transparent) 0 0 / 40% 100% repeat-x; animation: mzDrift 70s linear infinite; }
+html.nx-monsoon[data-theme="dark"] #mzScene .mz-fog { opacity: .35; background-image: radial-gradient(closest-side, rgba(60,120,120,.5), transparent); }
+#mzScene .mz-flash { position: absolute; inset: 0; background: radial-gradient(80% 60% at var(--fx, 60%) 0%, rgba(210, 240, 255, .55), rgba(180, 220, 255, .12) 60%, transparent); opacity: 0; }
+#mzScene .mz-flash.go { animation: mzFlash 1.1s ease-out; }
+@keyframes mzFlash { 0% { opacity: 0; } 4% { opacity: 1; } 10% { opacity: .15; } 16% { opacity: .85; } 40% { opacity: .1; } 100% { opacity: 0; } }
+#mzScene svg.mz-bolt { position: absolute; top: 0; height: 55vh; width: 160px; opacity: 0; filter: drop-shadow(0 0 8px #bfe9ff) drop-shadow(0 0 22px #7dd3fc); }
+#mzScene svg.mz-bolt.go { animation: mzBolt .55s ease-out; }
+@keyframes mzBolt { 0% { opacity: 0; } 5% { opacity: 1; } 12% { opacity: .2; } 20% { opacity: 1; } 100% { opacity: 0; } }
 
-/* ---------- Cards: frosted, softer, wet-leaf edge on hover ---------- */
+/* Big soft Malayalam watermark "മഴ" (rain) behind hero titles */
+html.nx-monsoon .hero-section::before,
+html.nx-monsoon .nx-hero::before {
+    content: "മഴ"; position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 0; pointer-events: none;
+    font: 700 clamp(160px, 30vw, 380px)/1 var(--mz-display); letter-spacing: -0.04em; white-space: nowrap;
+    color: transparent; -webkit-text-stroke: 1.5px color-mix(in srgb, var(--mz-a) 22%, transparent);
+    opacity: .55; animation: mzBreath 9s ease-in-out infinite;
+}
+html.nx-monsoon .nx-hero { position: relative; }
+html.nx-monsoon .nx-hero > * { position: relative; z-index: 1; }
+@keyframes mzBreath { 50% { transform: translate(-50%, -52%) scale(1.03); opacity: .35; } }
+
+/* ================= Typography ================= */
+html.nx-monsoon .hero-title,
+html.nx-monsoon .nx-hero-title,
+html.nx-monsoon .dash-title,
+html.nx-monsoon .serif-heading,
+html.nx-monsoon h1 {
+    font-family: var(--mz-display) !important;
+    font-optical-sizing: auto; font-variation-settings: "SOFT" 100, "WONK" 1;
+    font-weight: 500; letter-spacing: -0.035em;
+}
+html.nx-monsoon .hero-title,
+html.nx-monsoon .nx-hero-title,
+html.nx-monsoon .nx-hero .dash-title {
+    background: var(--mz-text-grad); background-size: 220% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: mzShine 10s ease-in-out infinite; padding-bottom: .08em;
+}
+html.nx-monsoon .hero-title { font-size: clamp(46px, 8vw, 92px); line-height: 1; }
+html.nx-monsoon .nx-hero-title, html.nx-monsoon .nx-hero .dash-title { font-size: clamp(40px, 6.4vw, 72px); line-height: 1.02; }
+html.nx-monsoon .hero-title i, html.nx-monsoon .nx-hero-title i, html.nx-monsoon .dash-title i, html.nx-monsoon h1 i { font-style: italic; font-weight: 400; }
+@keyframes mzShine { 50% { background-position: 100% 0; } }
+html.nx-monsoon .doc-block.dark-bg .serif-heading { color: #effaf6; }
+html.nx-monsoon h2, html.nx-monsoon h3, html.nx-monsoon h4, html.nx-monsoon .section-title { letter-spacing: -0.015em; }
+html.nx-monsoon .section-title { font-family: var(--mz-display); font-weight: 600; }
+
+/* Eyebrows become glass chips with a rain-drop */
+html.nx-monsoon .hero-eyebrow,
+html.nx-monsoon .nx-eyebrow,
+html.nx-monsoon .section-label {
+    display: inline-flex !important; align-items: center; gap: 8px; width: auto;
+    padding: 7px 14px 7px 10px; border-radius: 999px; letter-spacing: .16em;
+    color: var(--mz-a) !important; background: var(--mz-glass); border: 1px solid var(--mz-glass-line);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    box-shadow: 0 6px 20px -10px var(--mz-glow);
+}
+html.nx-monsoon .hero-eyebrow::before,
+html.nx-monsoon .nx-eyebrow::before,
+html.nx-monsoon .section-label::before {
+    content: ""; width: 9px; height: 12px; flex: none; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+    background: linear-gradient(160deg, var(--mz-c), var(--mz-b)); transform: rotate(0deg);
+    box-shadow: 0 0 10px var(--mz-glow); animation: mzDrip 2.6s ease-in-out infinite;
+}
+@keyframes mzDrip { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(2px); } }
+html.nx-monsoon .doc-block.dark-bg .section-label { color: #5eead4 !important; background: rgba(94, 234, 212, .06); border-color: rgba(94, 234, 212, .2); }
+html.nx-monsoon .tagline-rotating { color: var(--text-primary); }
+
+/* ================= Glass surfaces ================= */
 html.nx-monsoon .ehr-card,
+html.nx-monsoon .hero-card.tilt-card,
+html.nx-monsoon .metric-card,
+html.nx-monsoon .tech-card,
+html.nx-monsoon .px-team-card,
 html.nx-monsoon .px-feature-card,
-html.nx-monsoon .feature-tile,
-html.nx-monsoon .nxdl-card {
-    border-radius: 20px;
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, var(--shadow-md);
+html.nx-monsoon .nxdl-card,
+html.nx-monsoon .nx-consent-card,
+html.nx-monsoon .nxn-panel,
+html.nx-monsoon .nx-acct-menu,
+html.nx-monsoon .chat-panel,
+html.nx-monsoon .accordion-image-card {
+    background:
+        radial-gradient(3px 4px at 14% 18%, rgba(255,255,255,.55), transparent 70%),
+        radial-gradient(2px 3px at 82% 12%, rgba(255,255,255,.45), transparent 70%),
+        radial-gradient(4px 5px at 91% 64%, rgba(255,255,255,.35), transparent 70%),
+        radial-gradient(2px 3px at 8% 82%, rgba(255,255,255,.4), transparent 70%),
+        linear-gradient(160deg, rgba(255,255,255,.18), transparent 40%),
+        var(--mz-glass) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(1.5);
+    backdrop-filter: blur(22px) saturate(1.5);
+    border: 1px solid var(--mz-glass-line) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 var(--mz-glass-edge), var(--shadow-md) !important;
+    border-radius: var(--radius-lg);
 }
-html.nx-monsoon[data-theme="dark"] .ehr-card { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, var(--shadow-md); }
-html.nx-monsoon .ehr-card:hover { border-color: color-mix(in srgb, var(--mz-accent) 35%, var(--border-color)); }
-
-/* Headings: keep the serif, give the italic word the monsoon colour */
-html.nx-monsoon .serif-heading i,
-html.nx-monsoon .serif-heading em,
-html.nx-monsoon h1 i, html.nx-monsoon h1 em { color: var(--mz-accent); }
-html.nx-monsoon .section-label { color: var(--mz-accent); }
-html.nx-monsoon .doc-block.dark-bg .section-label { color: #5eead4; }
-
-/* Gradient rings (tool icons, avatar) become rain-forest colours */
-html.nx-monsoon .px-more-ic,
-html.nx-monsoon .nx-acct-avatar,
-html.nx-monsoon .tile-icon,
-html.nx-monsoon .nxdl-ic {
-    background: linear-gradient(var(--bg-card), var(--bg-card)) padding-box, var(--mz-ring) border-box !important;
+html.nx-monsoon[data-theme="dark"] .ehr-card,
+html.nx-monsoon[data-theme="dark"] .hero-card.tilt-card,
+html.nx-monsoon[data-theme="dark"] .metric-card,
+html.nx-monsoon[data-theme="dark"] .tech-card,
+html.nx-monsoon[data-theme="dark"] .px-team-card,
+html.nx-monsoon[data-theme="dark"] .px-feature-card,
+html.nx-monsoon[data-theme="dark"] .nxdl-card,
+html.nx-monsoon[data-theme="dark"] .nx-consent-card,
+html.nx-monsoon[data-theme="dark"] .nxn-panel,
+html.nx-monsoon[data-theme="dark"] .nx-acct-menu,
+html.nx-monsoon[data-theme="dark"] .chat-panel,
+html.nx-monsoon[data-theme="dark"] .accordion-image-card {
+    background:
+        radial-gradient(3px 4px at 14% 18%, rgba(170,255,240,.18), transparent 70%),
+        radial-gradient(2px 3px at 82% 12%, rgba(170,255,240,.14), transparent 70%),
+        radial-gradient(4px 5px at 91% 64%, rgba(170,255,240,.12), transparent 70%),
+        linear-gradient(160deg, rgba(120,255,230,.05), transparent 40%),
+        var(--mz-glass) !important;
+    box-shadow: inset 0 1px 0 rgba(160,255,235,.10), var(--shadow-md) !important;
 }
-html.nx-monsoon .fx-ic { background: linear-gradient(var(--bg-dark-card), var(--bg-dark-card)) padding-box, var(--mz-ring) border-box; }
+html.nx-monsoon .ehr-card { animation: mzMist .9s cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes mzMist { from { opacity: 0; filter: blur(10px); transform: translateY(18px) scale(.985); } to { opacity: 1; filter: none; transform: none; } }
+html.nx-monsoon .ehr-card:hover,
+html.nx-monsoon .metric-card:hover,
+html.nx-monsoon .tech-card:hover,
+html.nx-monsoon .hero-card.tilt-card:hover { border-color: color-mix(in srgb, var(--mz-a) 45%, transparent) !important; }
+html.nx-monsoon .metric-number {
+    font-family: var(--mz-display); font-weight: 600;
+    background: var(--mz-text-grad); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+}
 
-/* Links and focus */
-html.nx-monsoon a:not([class]) { color: var(--mz-accent); }
-html.nx-monsoon :focus-visible { outline-color: var(--mz-accent) !important; }
+/* Inputs: frosted, glow on focus */
+html.nx-monsoon input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.nx-monsoon select,
+html.nx-monsoon textarea {
+    background-color: var(--input-bg) !important; border-radius: 14px;
+    border-color: var(--border-color); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    transition: box-shadow .2s, border-color .2s;
+}
+html.nx-monsoon input:focus, html.nx-monsoon select:focus, html.nx-monsoon textarea:focus {
+    border-color: var(--mz-a) !important; box-shadow: 0 0 0 4px color-mix(in srgb, var(--mz-a) 20%, transparent) !important; outline: none;
+}
+html.nx-monsoon input[type="range"], html.nx-monsoon input[type="checkbox"], html.nx-monsoon input[type="radio"] { accent-color: var(--mz-a); }
 
-/* Primary buttons use the text colour as background in Standard; here a deep teal gradient */
+/* ================= Buttons: liquid pills with a sheen ================= */
 html.nx-monsoon .btn-primary,
+html.nx-monsoon .btn-success,
 html.nx-monsoon .btn-hero-primary,
-html.nx-monsoon .btn-pill.dark {
-    background: linear-gradient(135deg, var(--mz-accent), var(--mz-accent-2)) !important;
-    color: #fff !important; border-color: transparent !important;
-    box-shadow: 0 8px 22px var(--mz-glow);
+html.nx-monsoon .btn-pill.dark,
+html.nx-monsoon .nxdl-btn,
+html.nx-monsoon .chat-fab {
+    position: relative; overflow: hidden; isolation: isolate;
+    background: linear-gradient(120deg, var(--mz-a), var(--mz-b) 70%, #6366f1) !important;
+    background-size: 160% 100% !important;
+    color: #fff !important; border: 0 !important; border-radius: 999px !important;
+    box-shadow: 0 10px 28px -8px var(--mz-glow), inset 0 1px 0 rgba(255,255,255,.35) !important;
+    transition: background-position .5s ease, transform .2s ease, box-shadow .2s ease !important;
 }
 html.nx-monsoon[data-theme="dark"] .btn-primary,
+html.nx-monsoon[data-theme="dark"] .btn-success,
 html.nx-monsoon[data-theme="dark"] .btn-hero-primary,
-html.nx-monsoon[data-theme="dark"] .btn-pill.dark { color: #04110d !important; }
+html.nx-monsoon[data-theme="dark"] .btn-pill.dark,
+html.nx-monsoon[data-theme="dark"] .chat-fab { color: #021411 !important; }
+html.nx-monsoon .btn-primary::after,
+html.nx-monsoon .btn-success::after,
+html.nx-monsoon .btn-hero-primary::after,
+html.nx-monsoon .btn-pill.dark::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,.45) 48%, transparent 66%);
+    transform: translateX(-120%); transition: transform .8s ease;
+}
+html.nx-monsoon .btn-primary:hover::after,
+html.nx-monsoon .btn-success:hover::after,
+html.nx-monsoon .btn-hero-primary:hover::after,
+html.nx-monsoon .btn-pill.dark:hover::after { transform: translateX(120%); }
+html.nx-monsoon .btn-primary:hover,
+html.nx-monsoon .btn-success:hover,
+html.nx-monsoon .btn-hero-primary:hover,
+html.nx-monsoon .btn-pill.dark:hover { background-position: 100% 0 !important; transform: translateY(-2px); box-shadow: 0 16px 36px -10px var(--mz-glow) !important; }
+html.nx-monsoon .btn-hero-secondary,
+html.nx-monsoon .ctrl-btn,
+html.nx-monsoon .btn-secondary {
+    background: var(--mz-glass) !important; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    border: 1px solid var(--mz-glass-line) !important; border-radius: 999px;
+}
+html.nx-monsoon .glow-pulse { animation: none; }
 
-/* Chat button and panel header */
-html.nx-monsoon .chat-fab { background: linear-gradient(135deg, var(--mz-accent), var(--mz-accent-2)) !important; color: #fff !important; }
-html.nx-monsoon .chat-panel-header { background: #0b2621; border-bottom-color: #1f4a41; }
-html.nx-monsoon .cross-icon { background: #0b2621; }
+/* ================= Bars: floating glass ================= */
+html.nx-monsoon .px-nav,
+html.nx-monsoon .ehr-navbar {
+    top: 10px !important; margin: 10px 14px 0; border-radius: 22px;
+    background: var(--mz-nav) !important; border: 1px solid var(--mz-glass-line) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6);
+    box-shadow: 0 12px 34px -16px rgba(5, 40, 34, .45), inset 0 1px 0 rgba(255,255,255,.4);
+}
+html.nx-monsoon[data-theme="dark"] .px-nav,
+html.nx-monsoon[data-theme="dark"] .ehr-navbar { box-shadow: 0 12px 34px -12px rgba(0,0,0,.7), inset 0 1px 0 rgba(160,255,235,.08); }
+html.nx-monsoon .nav-links { background: var(--pill-bg) !important; }
+html.nx-monsoon .nav-links a.active, html.nx-monsoon .nav-links .active { background: linear-gradient(120deg, var(--mz-a), var(--mz-b)) !important; color: #fff !important; }
+html.nx-monsoon #nxIssueBar { background: transparent !important; border-color: transparent !important; }
 
-/* Homepage feature hub on the dark band */
-html.nx-monsoon .fx { --fx-card: rgba(94, 234, 212, .04); --fx-card-h: rgba(94, 234, 212, .08); --fx-line: #1f4a41; --fx-sub: #9cc2b8; --fx-pill: rgba(94, 234, 212, .06); }
-html.nx-monsoon .fx-tab.active { background: #5eead4; border-color: #5eead4; color: #04211b; }
-html.nx-monsoon .fx-tab.active .fx-n { background: #04211b; color: #5eead4; }
-html.nx-monsoon .fx-card:hover, html.nx-monsoon .fx-card[open] { border-color: rgba(94, 234, 212, .55); }
-html.nx-monsoon .fx-new { background: linear-gradient(135deg, #14b8a6, #0ea5e9); }
-html.nx-monsoon .px-more-card:hover, html.nx-monsoon .px-feature-card:hover { border-color: rgba(20, 184, 166, .5); box-shadow: 0 14px 34px var(--mz-glow); }
+@media (min-width: 901px) {
+    html.nx-monsoon .nx-side {
+        top: 10px; bottom: 10px; left: 10px; width: calc(var(--side-w) - 14px); border-radius: 24px;
+        background: var(--mz-nav); border: 1px solid var(--mz-glass-line);
+        -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6);
+        box-shadow: 0 20px 50px -24px rgba(5, 40, 34, .5);
+    }
+    html.nx-monsoon .nx-side-item { border-radius: 14px; padding-left: 8px; padding-right: 8px; gap: 8px; font-size: 13.5px; }
+    html.nx-monsoon.nx-side-mini .nx-side-item, html.nx-monsoon .nx-side-mini .nx-side-item { padding-left: 0; padding-right: 0; }
+    html.nx-monsoon .nx-side-item.active {
+        background: linear-gradient(120deg, color-mix(in srgb, var(--mz-a) 22%, transparent), color-mix(in srgb, var(--mz-b) 14%, transparent));
+        box-shadow: inset 3px 0 0 var(--mz-a);
+    }
+    html.nx-monsoon .nx-side-item:hover { background: var(--pill-hover); }
+    html.nx-monsoon .nx-side-grp { color: var(--mz-a); opacity: .8; }
+}
+html.nx-monsoon .nx-scroll-progress,
+html.nx-monsoon .top-scroll-progress { height: 3px; background: linear-gradient(90deg, var(--mz-c), var(--mz-a), var(--mz-b)) !important; box-shadow: 0 0 14px var(--mz-glow) !important; }
+html.nx-monsoon .bottom-blur-overlay { display: none; }
 
-/* Raindrop ripple where you tap (added by monsoon.js) */
-.mz-drop { position: fixed; z-index: 99999; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; pointer-events: none;
-    border: 2px solid var(--mz-accent); opacity: .7; animation: mzDrop .6s ease-out forwards; }
-@keyframes mzDrop { to { transform: scale(7); opacity: 0; border-width: 1px; } }
+/* ================= Icons ================= */
+html.nx-monsoon .px-more-ic,
+html.nx-monsoon .tile-icon,
+html.nx-monsoon .nxdl-ic,
+html.nx-monsoon .fx-ic,
+html.nx-monsoon .nx-acct-avatar {
+    background: linear-gradient(var(--mz-glass-strong), var(--mz-glass-strong)) padding-box, var(--mz-ring) border-box !important;
+}
+html.nx-monsoon .fx-ic { background: linear-gradient(#0a2622, #0a2622) padding-box, var(--mz-ring) border-box !important; }
+html.nx-monsoon .tile-icon, html.nx-monsoon .nxdl-ic { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+html.nx-monsoon a:hover .tile-icon, html.nx-monsoon a:hover .nxdl-ic { transform: translateY(-3px) rotate(-6deg) scale(1.06); }
 
-/* The switch toast */
+/* ================= Homepage ================= */
+html.nx-monsoon .doc-block:not(.dark-bg),
+html.nx-monsoon .hero-section { background: transparent !important; border-top-color: transparent; }
+html.nx-monsoon .doc-block.dark-bg {
+    position: relative; background:
+        radial-gradient(70% 50% at 20% 0%, rgba(45, 212, 191, .12), transparent 60%),
+        radial-gradient(60% 50% at 90% 100%, rgba(56, 189, 248, .10), transparent 60%),
+        linear-gradient(180deg, rgba(5, 30, 27, .94), rgba(3, 16, 15, .97)) !important;
+    border: 0; border-radius: 44px; margin: 30px 14px;
+    box-shadow: 0 40px 80px -40px rgba(3, 30, 26, .8), inset 0 1px 0 rgba(160, 255, 235, .08);
+}
+html.nx-monsoon .doc-block.dark-bg::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 60px; border-radius: 44px 44px 0 0; pointer-events: none; opacity: .5;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'%3E%3Cpath d='M0 30 Q150 0 300 30 T600 30 T900 30 T1200 30' fill='none' stroke='%235eead4' stroke-opacity='.35' stroke-width='1.5'/%3E%3Cpath d='M0 42 Q150 14 300 42 T600 42 T900 42 T1200 42' fill='none' stroke='%237dd3fc' stroke-opacity='.2' stroke-width='1'/%3E%3C/svg%3E") 0 0 / 1200px 60px repeat-x;
+    animation: mzWave 18s linear infinite;
+}
+@keyframes mzWave { to { background-position: 1200px 0; } }
+html.nx-monsoon .feature-tile { background: rgba(94, 234, 212, .04) !important; border-color: rgba(94, 234, 212, .14) !important; border-radius: 24px; }
+html.nx-monsoon .px-feature-card { border-radius: 28px; }
+html.nx-monsoon[data-theme="light"] .doc-block.dark-bg .px-feature-card,
+html.nx-monsoon:not([data-theme="dark"]) .doc-block.dark-bg .px-feature-card {
+    background: rgba(94, 234, 212, .05) !important; border-color: rgba(94, 234, 212, .16) !important; box-shadow: none !important;
+}
+html.nx-monsoon:not([data-theme="dark"]) .doc-block.dark-bg .px-feature-card h4 { color: #effaf6; }
+html.nx-monsoon:not([data-theme="dark"]) .doc-block.dark-bg .px-feature-card p { color: #a9cfc5; }
+html.nx-monsoon .card-media-box, html.nx-monsoon .tile-image-box { border-radius: 18px; overflow: hidden; }
+html.nx-monsoon .hero-card.tilt-card { border-radius: 26px; }
+html.nx-monsoon .accordion-item { border-bottom-color: var(--border-color) !important; }
+html.nx-monsoon .accordion-item.active .accordion-header { color: var(--mz-a); }
+html.nx-monsoon .pipeline-node .node-icon { background: rgba(94, 234, 212, .08) !important; border-color: rgba(94, 234, 212, .3) !important; box-shadow: 0 0 30px -6px var(--mz-glow); }
+html.nx-monsoon .pulse-dot { background: #5eead4 !important; box-shadow: 0 0 12px #5eead4; }
+html.nx-monsoon .px-footer { background: transparent !important; border-top-color: transparent; }
+html.nx-monsoon .footer-watermark { color: color-mix(in srgb, var(--mz-a) 12%, transparent) !important; -webkit-text-stroke: 0; }
+html.nx-monsoon .member-photo { box-shadow: 0 0 0 3px var(--mz-glass-strong), 0 0 0 5px var(--mz-a); }
+
+/* Feature hub on the river band */
+html.nx-monsoon .fx { --fx-card: rgba(94, 234, 212, .045); --fx-card-h: rgba(94, 234, 212, .09); --fx-line: rgba(94, 234, 212, .16); --fx-sub: #9cc8bd; --fx-pill: rgba(94, 234, 212, .06); }
+html.nx-monsoon .fx-card { border-radius: 20px; }
+html.nx-monsoon .fx-tab.active { background: linear-gradient(120deg, #5eead4, #7dd3fc); border-color: transparent; color: #02211c; box-shadow: 0 8px 24px -8px rgba(94, 234, 212, .6); }
+html.nx-monsoon .fx-tab.active .fx-n { background: #02211c; color: #5eead4; }
+html.nx-monsoon .fx-card:hover, html.nx-monsoon .fx-card[open] { border-color: rgba(94, 234, 212, .55); box-shadow: 0 0 0 1px rgba(94, 234, 212, .15), 0 18px 40px -20px rgba(45, 212, 191, .6); }
+html.nx-monsoon .fx-new { background: linear-gradient(120deg, #14b8a6, #0ea5e9); }
+html.nx-monsoon .fx-card p a { color: #5eead4; }
+
+/* ================= App bits ================= */
+html.nx-monsoon .chat-panel-header { background: linear-gradient(120deg, #0b3a33, #0b2f3f) !important; border-bottom-color: rgba(94, 234, 212, .2) !important; }
+html.nx-monsoon .cross-icon { background: linear-gradient(135deg, #0d9488, #0284c7); }
+html.nx-monsoon .nx-top-btn, html.nx-monsoon .back-to-top-btn { background: var(--mz-glass-strong) !important; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid var(--mz-glass-line) !important; color: var(--text-primary) !important; }
+html.nx-monsoon .nx-footer { background: transparent !important; }
+html.nx-monsoon .dose-row, html.nx-monsoon .history-item, html.nx-monsoon .saved-item { border-radius: 16px; }
+html.nx-monsoon .nxdl-card { border-radius: 24px; }
+
+/* ================= Monsoon extras (added by monsoon.js) ================= */
+.mz-drop { position: fixed; z-index: 99999; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; pointer-events: none;
+    border: 2px solid var(--mz-a); opacity: .8; animation: mzDropRing .7s ease-out forwards; }
+.mz-drop.r2 { animation-delay: .12s; opacity: 0; animation-name: mzDropRing2; }
+@keyframes mzDropRing { to { transform: scale(7); opacity: 0; border-width: 1px; } }
+@keyframes mzDropRing2 { 0% { opacity: .6; } to { transform: scale(4.5); opacity: 0; border-width: 1px; } }
+
+.mz-sound { position: fixed; left: 16px; bottom: 16px; z-index: 900; display: none; align-items: center; gap: 8px;
+    padding: 9px 14px 9px 11px; border-radius: 999px; cursor: pointer;
+    font: 700 12.5px/1 var(--mz-font); color: var(--text-primary);
+    background: var(--mz-glass-strong); border: 1px solid var(--mz-glass-line);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 10px 30px -12px rgba(0,0,0,.4); }
+html.nx-monsoon .mz-sound { display: inline-flex; }
+body.nx-has-side .mz-sound { left: calc(var(--side-w, 0px) + 16px); }
+html.nx-app-ui .mz-sound { bottom: 92px; }
+.mz-sound .mz-eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 12px; }
+.mz-sound .mz-eq i { width: 3px; height: 4px; border-radius: 2px; background: var(--mz-a); }
+.mz-sound[aria-pressed="true"] .mz-eq i { animation: mzEq .9s ease-in-out infinite; }
+.mz-sound[aria-pressed="true"] .mz-eq i:nth-child(2) { animation-delay: .2s; }
+.mz-sound[aria-pressed="true"] .mz-eq i:nth-child(3) { animation-delay: .4s; }
+@keyframes mzEq { 50% { height: 12px; } }
+
 .mz-toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 100000; display: flex; align-items: center; gap: 12px;
     padding: 12px 14px 12px 18px; border-radius: 999px; background: #0b2621; color: #e7f6f0; font: 600 14px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     box-shadow: 0 14px 40px rgba(0, 0, 0, .3); animation: mzToast .3s ease both; max-width: calc(100vw - 32px); }
@@ -175,10 +444,29 @@ html:not(.nx-monsoon) .mz-toast { background: #191919; color: #fff; }
 html:not(.nx-monsoon) .mz-toast button { border-color: #444; color: #fff; }
 @keyframes mzToast { from { opacity: 0; transform: translate(-50%, 12px); } }
 
+/* Switching: the new look washes in from the top like a rain curtain */
+html.mz-wash::view-transition-new(root) { animation: mzWash .9s cubic-bezier(.65, 0, .35, 1) both; }
+html.mz-wash::view-transition-old(root) { animation: none; }
+@keyframes mzWash {
+    from { clip-path: polygon(0 0, 100% 0, 100% 0, 0 0); filter: blur(6px); }
+    to   { clip-path: polygon(0 0, 100% 0, 100% 115%, 0 100%); filter: none; }
+}
+
+/* ================= Accessibility / print ================= */
 @media (prefers-reduced-motion: reduce) {
-    html.nx-monsoon body::before, html.nx-monsoon body::after { animation: none; }
+    #mzScene .mz-cloud, #mzScene .mz-fog, html.nx-monsoon .hero-section::before, html.nx-monsoon .nx-hero::before,
+    html.nx-monsoon .hero-title, html.nx-monsoon .nx-hero-title, html.nx-monsoon .doc-block.dark-bg::before,
+    html.nx-monsoon .section-label::before, html.nx-monsoon .ehr-card { animation: none !important; }
     .mz-drop { display: none; }
 }
+html.nx-reduce-fx #mzScene canvas, html.nx-reduce-fx #mzScene .mz-bolt { display: none; }
 @media print {
-    html.nx-monsoon body::before, html.nx-monsoon body::after { display: none; }
+    #mzScene, .mz-sound { display: none !important; }
+    html.nx-monsoon .ehr-card { background: #fff !important; box-shadow: none !important; }
+}
+/* Phones: lighter blur so it stays smooth */
+@media (max-width: 700px) {
+    html.nx-monsoon .ehr-card, html.nx-monsoon .metric-card, html.nx-monsoon .tech-card, html.nx-monsoon .hero-card.tilt-card { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+    html.nx-monsoon .doc-block.dark-bg { border-radius: 30px; margin: 20px 8px; }
+    html.nx-monsoon .px-nav, html.nx-monsoon .ehr-navbar { margin: 8px 8px 0; border-radius: 18px; }
 }
