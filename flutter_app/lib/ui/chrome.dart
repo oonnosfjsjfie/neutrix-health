@@ -81,7 +81,7 @@ class NxAppBar extends StatelessWidget implements PreferredSizeWidget {
                   ]),
                 ),
                 ...actions,
-                if (home || sos) const Padding(padding: EdgeInsets.only(right: 6), child: DistressPill()),
+                const Padding(padding: EdgeInsets.only(right: 6), child: DistressPill()),
                 if (home || sos) Padding(padding: const EdgeInsets.only(right: 8), child: SosPill(onTap: () => openSOS(context))),
                 _Bell(count: alerts.length),
                 const SizedBox(width: 8),

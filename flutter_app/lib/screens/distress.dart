@@ -76,10 +76,11 @@ class _StartSheetState extends State<_StartSheet> {
   late bool toContact = c.phone.isNotEmpty, toFamily = hasFamily;
   bool busy = false;
   String msg = '';
+  final emails = TextEditingController();
 
   Future<void> go() async {
-    if (!toContact && !toFamily) {
-      setState(() => msg = Data.L('Choose at least one.', 'ഒന്നെങ്കിലും തിരഞ്ഞെടുക്കുക.'));
+    if (!toContact && !toFamily && emails.text.trim().isEmpty) {
+      setState(() => msg = Data.L('Choose at least one, or type a Gmail.', 'ഒന്നെങ്കിലും തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ ജിമെയിൽ ടൈപ്പ് ചെയ്യുക.'));
       return;
     }
     setState(() {
@@ -92,7 +93,8 @@ class _StartSheetState extends State<_StartSheet> {
       if (!mounted) return;
       final nav = Navigator.of(context);
       nav.pop();
-      showModalBottomSheet(context: nav.context, isScrollControlled: true, showDragHandle: true, useSafeArea: true, builder: (_) => const _LiveSheet(justStarted: true));
+      final to = emails.text.trim();
+      showModalBottomSheet(context: nav.context, isScrollControlled: true, showDragHandle: true, useSafeArea: true, builder: (_) => _LiveSheet(justStarted: true, emails: to));
     } catch (e) {
       setState(() {
         busy = false;
@@ -143,7 +145,24 @@ class _StartSheetState extends State<_StartSheet> {
             }),
         opt(hasFamily, toFamily, (v) => setState(() => toFamily = v), Data.L('People you share your info with', 'നിങ്ങളുടെ വിവരങ്ങൾ പങ്കിടുന്നവർ'),
             hasFamily ? Data.L('Everyone in Family Sharing sees it at once, with a phone alert.', 'ഫാമിലി ഷെയറിങ്ങിലെ എല്ലാവർക്കും ഉടനെ കാണാം, ഫോൺ അലേർട്ടോടെ.') : Data.L('You are not sharing with anyone yet.', 'ആരുമായും പങ്കിടുന്നില്ല.')),
-        const SizedBox(height: 4),
+        Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: m.line, width: 1.5)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(Data.L('Also send to (optional)', 'ഇവർക്കും അയയ്ക്കുക (ഐച്ഛികം)'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 2),
+            Text(Data.L('Type their Gmail. Neutrix users get a loud alarm in the app; others get an email with the link.', 'അവരുടെ ജിമെയിൽ ടൈപ്പ് ചെയ്യുക. Neutrix ഉപയോഗിക്കുന്നവർക്ക് അലാറം; മറ്റുള്ളവർക്ക് ഇമെയിൽ.'),
+                style: TextStyle(color: m.muted, fontSize: 12.5)),
+            const SizedBox(height: 8),
+            TextField(
+              controller: emails,
+              keyboardType: TextInputType.emailAddress,
+              autocorrect: false,
+              decoration: InputDecoration(hintText: 'name@gmail.com, …', isDense: true, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+            ),
+          ]),
+        ),
         SizedBox(
           height: 58,
           child: FilledButton.icon(
@@ -167,7 +186,8 @@ class _StartSheetState extends State<_StartSheet> {
 
 class _LiveSheet extends StatelessWidget {
   final bool justStarted;
-  const _LiveSheet({this.justStarted = false});
+  final String emails;
+  const _LiveSheet({this.justStarted = false, this.emails = ''});
 
   @override
   Widget build(BuildContext context) {
@@ -229,7 +249,7 @@ class _LiveSheet extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(child: _btn('🆘 ${Data.L('Call 112', '112 വിളിക്കുക')}', () => launchUrl(Uri.parse('tel:112')), outline: true)),
             ]),
-            _PeopleBox(id: id),
+            _PeopleBox(id: id, auto: emails),
             const SizedBox(height: 8),
             _btn('■ ${Data.L('Stop sharing', 'പങ്കിടൽ നിർത്തുക')}', () async {
               final nav = Navigator.of(context);
@@ -392,8 +412,8 @@ void showIncomingDistress(String name, String dz) {
 
 /// "Send to more people": Neutrix users get the alarm + an in-app alert; others get a Gmail with the link.
 class _PeopleBox extends StatefulWidget {
-  final String id;
-  const _PeopleBox({required this.id});
+  final String id, auto;
+  const _PeopleBox({required this.id, this.auto = ''});
   @override
   State<_PeopleBox> createState() => _PeopleBoxState();
 }
@@ -402,6 +422,16 @@ class _PeopleBoxState extends State<_PeopleBox> {
   final c = TextEditingController();
   bool busy = false;
   String msg = '';
+
+  @override
+  void initState() {
+    super.initState();
+    // emails typed before pressing Start: send them now
+    if (widget.auto.isNotEmpty) {
+      c.text = widget.auto;
+      WidgetsBinding.instance.addPostFrameCallback((_) => send());
+    }
+  }
 
   Future<void> send() async {
     if (c.text.trim().isEmpty) return;

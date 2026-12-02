@@ -217,19 +217,29 @@
     function buttons() {
         const s = load(), on = !!(s && s.active);
         const label = on ? L('Distress: live', 'ഡിസ്ട്രസ്: ലൈവ്') : L('Distress button', 'ഡിസ്ട്രസ് ബട്ടൺ');
-        const sos = document.querySelector('.system-controls .nx-sos-btn');
-        if (sos) {
-            let b = sos.parentNode.querySelector('.nx-distress-btn');
-            if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'nx-distress-btn'; b.addEventListener('click', open); sos.after(b); }
+        // on every page's top bar: next to Emergency Card, else before the മലയാളം / English button
+        const bar = document.querySelector('.system-controls');
+        if (bar) {
+            const sos = bar.querySelector('.nx-sos-btn'), lang = bar.querySelector('#langToggle');
+            let b = bar.querySelector('.nx-distress-btn');
+            if (!b) {
+                b = document.createElement('button'); b.type = 'button'; b.className = 'nx-distress-btn'; b.addEventListener('click', open);
+                if (sos) sos.after(b); else if (lang) lang.before(b); else bar.prepend(b);
+            } else if (sos && b.previousElementSibling !== sos) sos.after(b);
             b.classList.toggle('on', on);
             b.innerHTML = '<span class="nx-dz-dot" aria-hidden="true"></span><span class="nx-dz-lbl"></span>';
             b.querySelector('.nx-dz-lbl').textContent = label;
             b.title = label; b.setAttribute('aria-label', label);
         }
-        const asos = document.querySelector('.nx-appbar .nx-ab-sos');
-        if (asos) {
-            let b = asos.parentNode.querySelector('.nx-ab-distress');
-            if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'nx-ab-distress'; b.addEventListener('click', open); asos.before(b); }
+        const ab = document.querySelector('.nx-appbar');
+        if (ab) {
+            const asos = ab.querySelector('.nx-ab-sos');
+            let b = ab.querySelector('.nx-ab-distress');
+            if (!b) {
+                b = document.createElement('button'); b.type = 'button'; b.className = 'nx-ab-distress'; b.addEventListener('click', open);
+                const at = asos || ab.querySelector('.nx-ab-me, .nx-ab-avatar') || null;
+                if (at) at.before(b); else ab.appendChild(b);
+            }
             b.classList.toggle('on', on);
             b.innerHTML = '<span class="nx-dz-dot" aria-hidden="true"></span>';
             b.title = label; b.setAttribute('aria-label', label);
@@ -366,18 +376,27 @@
                 <label class="nx-dz-opt${sh ? '' : ' off'}"><input type="checkbox" class="o-family" ${sh ? 'checked' : 'disabled'}>
                     <div><b>${esc(L('People you share your info with', 'നിങ്ങളുടെ വിവരങ്ങൾ പങ്കിടുന്നവർ'))}</b>
                     <span>${sh ? esc(L('Everyone in Family Sharing sees it at once, with a phone alert.', 'ഫാമിലി ഷെയറിങ്ങിലെ എല്ലാവർക്കും ഉടനെ കാണാം, ഫോൺ അലേർട്ടോടെ.')) : `${esc(L('You are not sharing with anyone.', 'ആരുമായും പങ്കിടുന്നില്ല.'))} <a href="family.html">${esc(L('Family Sharing', 'ഫാമിലി ഷെയറിങ്'))}</a>`}</span></div></label>
+                <div class="nx-dz-people" style="margin:0 0 10px"><b>${esc(L('Also send to (optional)', 'ഇവർക്കും അയയ്ക്കുക (ഐച്ഛികം)'))}</b>
+                    <small>${esc(L('Type their Gmail. Neutrix users get a loud alarm in the app; others get an email with the link.', 'അവരുടെ ജിമെയിൽ ടൈപ്പ് ചെയ്യുക. Neutrix ഉപയോഗിക്കുന്നവർക്ക് ആപ്പിൽ അലാറം; മറ്റുള്ളവർക്ക് ലിങ്കുള്ള ഇമെയിൽ.'))}</small>
+                    <div class="nx-dz-in"><input type="email" class="pe0" placeholder="name@gmail.com, …" autocomplete="email" inputmode="email"></div></div>
                 <button type="button" class="nx-dz-go">🔴 ${esc(L('Start sharing live location', 'ലൈവ് ലൊക്കേഷൻ പങ്കിടാൻ തുടങ്ങുക'))}</button>
                 <div class="nx-dz-msg" aria-live="polite"></div>
                 <div class="nx-dz-row"><a class="dark" href="tel:112">🆘 ${esc(L('Call 112', '112 വിളിക്കുക'))}</a><a href="tel:108">🚑 ${esc(L('Call 108', '108 വിളിക്കുക'))}</a></div>`;
             const go = box.querySelector('.nx-dz-go'), msg = box.querySelector('.nx-dz-msg');
             go.onclick = async () => {
                 const toContact = box.querySelector('.o-contact').checked, toFamily = box.querySelector('.o-family').checked;
-                if (!toContact && !toFamily) { msg.textContent = L('Choose at least one.', 'ഒന്നെങ്കിലും തിരഞ്ഞെടുക്കുക.'); return; }
+                const emails = box.querySelector('.pe0').value.trim();
+                if (!toContact && !toFamily && !emails) { msg.textContent = L('Choose at least one, or type a Gmail.', 'ഒന്നെങ്കിലും തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ ജിമെയിൽ ടൈപ്പ് ചെയ്യുക.'); return; }
                 go.disabled = true; msg.textContent = L('Finding where you are…', 'നിങ്ങൾ എവിടെയാണെന്ന് കണ്ടെത്തുന്നു…');
                 try {
                     await start({ contact: toContact, family: toFamily });
                     box._close();
                     openLive(true);
+                    if (emails) {
+                        const lb = document.querySelector('.nx-dz .pr'), inp = document.querySelector('.nx-dz .pe');
+                        if (inp) inp.value = emails;
+                        if (lb) sendToEmails(emails, load(), lb);
+                    }
                 } catch (e) {
                     go.disabled = false;
                     const m = String(e && e.message);
