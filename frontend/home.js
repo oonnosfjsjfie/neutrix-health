@@ -302,6 +302,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let i = 0, timer = 0, paused = calm, visible = false, hover = false;
     tour.style.setProperty('--hx-t', MS + 'ms');
+    // Screens match the site: light shots in light mode, dark shots in dark mode
+    function themeShots() {
+        const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+        imgs.forEach(im => {
+            const want = im.getAttribute('src').replace(/(-dark)?\.jpg/, dark ? '-dark.jpg' : '.jpg');
+            if (want !== im.getAttribute('src')) im.setAttribute('src', want);
+        });
+    }
+    themeShots();
+    new MutationObserver(themeShots).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     function show(n) {
         i = (n + steps.length) % steps.length;
         steps.forEach((s, k) => {
