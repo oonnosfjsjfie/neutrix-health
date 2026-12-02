@@ -116,7 +116,7 @@
         (document.head || document.documentElement).appendChild(css);
     }
 
-    window.NxNative = { isApp, bundled, googleIdToken, embed, shell };
+    window.NxNative = { isApp, bundled, googleIdToken, embed, shell, savePushToken: t => savePushToken(t) };
     if (shell) flutterShell();
     if (!isApp) return;
 

@@ -325,6 +325,8 @@
         }
         await flush();
         syncContact(user).catch(e => console.warn('[cloud] contact card', e));
+        // the phone app: this phone's notifications now go to this account
+        try { const tok = rawGet.call(localStorage, 'nxPushToken'); if (tok && window.NxNative && NxNative.savePushToken) NxNative.savePushToken(tok); } catch (e) {}
     }
 
     async function signOut() {
@@ -332,6 +334,12 @@
         try {
             await Promise.race([flush(), new Promise(r => setTimeout(r, 6000))]);
         } catch (e) { console.warn('[cloud] last upload failed', e); }
+        // the phone app: this phone stops getting this account's notifications
+        try {
+            const tok = rawGet.call(localStorage, 'nxPushToken');
+            const { auth, db } = await init();
+            if (tok && auth.currentUser) await Promise.race([db.collection('pushTokens').doc(auth.currentUser.uid).set({ tokens: firebase.firestore.FieldValue.arrayRemove(tok), updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }), new Promise(r => setTimeout(r, 5000))]);
+        } catch (e) { console.warn('[cloud] push token', e); }
         try {
             const { auth } = await init();
             await auth.signOut();

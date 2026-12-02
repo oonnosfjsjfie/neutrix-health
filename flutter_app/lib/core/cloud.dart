@@ -12,6 +12,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 
 import 'kv.dart';
+import 'push.dart';
 
 const String kServer = 'https://neutrix-health.onrender.com';
 const int kChunk = 250000; // characters per Firestore document, same as the website
@@ -236,6 +237,10 @@ class Cloud extends ChangeNotifier {
   Future<void> signOut() async {
     try {
       await flush();
+    } catch (_) {}
+    // this phone stops getting this account's notifications
+    try {
+      await Push.stop();
     } catch (_) {}
     await FirebaseAuth.instance.signOut();
     try {

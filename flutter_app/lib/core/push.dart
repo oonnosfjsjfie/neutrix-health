@@ -19,6 +19,25 @@ class Push {
 
   static bool get on => KV.i.get('nxPushOn') == '1';
 
+  static bool _listening = false;
+
+  /// Signing out: this phone stops getting that account's notifications (its token leaves the account,
+  /// and a fresh token is made for whoever signs in next).
+  static Future<void> stop() async {
+    final u = Cloud.i.user;
+    try {
+      final m = FirebaseMessaging.instance;
+      final t = await m.getToken();
+      if (u != null && t != null) {
+        await FirebaseFirestore.instance.collection('pushTokens').doc(u.uid).set(
+            {'tokens': FieldValue.arrayRemove([t]), 'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true)).timeout(const Duration(seconds: 6));
+      }
+      await m.deleteToken();
+    } catch (_) {}
+    _started = false;
+    KV.i.remove('nxPushOn');
+  }
+
   static Future<void> start() async {
     final u = Cloud.i.user;
     if (_started || u == null) return;
@@ -34,7 +53,17 @@ class Push {
         KV.i.set('nxPushOn', '1');
       }
 
+      // A different account than last time on this phone: make a fresh token, so the old account's copy stops working
+      final last = KV.i.get('nxPushUid');
+      if (last != null && last != u.uid) {
+        try {
+          await m.deleteToken();
+        } catch (_) {}
+      }
+      KV.i.set('nxPushUid', u.uid);
       await save(await m.getToken());
+      if (_listening) return;   // the listeners stay from the first sign-in (no double notifications)
+      _listening = true;
       m.onTokenRefresh.listen(save);
       FirebaseMessaging.onMessage.listen((r) {
         final d = r.data;
