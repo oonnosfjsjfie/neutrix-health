@@ -4,8 +4,10 @@
 // minute. Stops by itself after 4 hours; stopping clears the trail and keeps only the last point, marked "stopped".
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
+import 'package:battery_plus/battery_plus.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
@@ -83,7 +85,27 @@ class Distress {
   static bool _sending = false;
 
   /// Throws 'signin' | 'denied' | 'off' | 'nofix'.
-  static Future<void> start({required bool toContact, required bool toFamily, String? id}) async {
+  static int _bat = -1;
+  static Future<int> _battery() async {
+    try {
+      _bat = await Battery().batteryLevel;
+    } catch (_) {}
+    return _bat;
+  }
+
+  /// Blood group, age and allergies, for whoever comes to help (only if the person chose to show it).
+  static String medLine() {
+    final p = Data.profile(), out = <String>[];
+    final bg = '${p['bloodGroup'] ?? ''}'.trim(), age = '${p['age'] ?? ''}'.trim(), al = '${p['allergies'] ?? ''}'.trim(), co = '${p['conditions'] ?? ''}'.trim();
+    if (bg.isNotEmpty && bg != 'Not provided') out.add('Blood $bg');
+    if (age.isNotEmpty) out.add('$age yrs');
+    if (al.isNotEmpty && !RegExp(r'^(none|no|nil|not provided)$', caseSensitive: false).hasMatch(al)) out.add('Allergies: $al');
+    if (co.isNotEmpty) out.add(co);
+    final t = out.join(' · ');
+    return t.length > 300 ? t.substring(0, 300) : t;
+  }
+
+  static Future<void> start({required bool toContact, required bool toFamily, String? id, bool med = false}) async {
     final u = Cloud.i.user;
     if (u == null) throw 'signin';
     if (!await Geolocator.isLocationServiceEnabled()) throw 'off';
@@ -92,7 +114,7 @@ class Distress {
     if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) throw 'denied';
     final Position p;
     try {
-      p = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 25)));
+      p = await _bestFix();
     } catch (_) {
       throw 'nofix';
     }
@@ -106,6 +128,8 @@ class Distress {
       'until': Timestamp.fromMillisecondsSinceEpoch(until),
       'lat': _r(p.latitude), 'lng': _r(p.longitude), 'acc': p.accuracy.round(), 'trail': [pt],
       'to': {'contact': toContact, 'family': toFamily},
+      'bat': await _battery(),
+      if (med && medLine().isNotEmpty) 'med': medLine(),
     });
     _sentAt = now;
     _save({'id': did, 'active': true, 'startedAt': now, 'until': until, 'contact': toContact, 'family': toFamily, 'trail': [pt], 'sentAt': now});
@@ -134,11 +158,11 @@ class Distress {
     try {
       final trail = [for (final x in (s['trail'] as List? ?? [])) (x as Map).cast<String, dynamic>()];
       final last = trail.isEmpty ? null : trail.last;
-      if (last == null || _dist((last['a'] as num).toDouble(), (last['o'] as num).toDouble(), p.latitude, p.longitude) > 15) {
+      if (last == null || _dist((last['a'] as num).toDouble(), (last['o'] as num).toDouble(), p.latitude, p.longitude) > (p.accuracy / 2).clamp(5, 15)) {
         trail.add({'a': _r(p.latitude), 'o': _r(p.longitude), 't': DateTime.now().millisecondsSinceEpoch});
       }
-      final keep = trail.length > 80 ? trail.sublist(trail.length - 80) : trail;
-      await _doc('${s['id']}').update({'lat': _r(p.latitude), 'lng': _r(p.longitude), 'acc': p.accuracy.round(), 'trail': keep, 'active': true, 'updatedAt': FieldValue.serverTimestamp()});
+      final keep = trail.length > 150 ? trail.sublist(trail.length - 150) : trail;
+      await _doc('${s['id']}').update({'lat': _r(p.latitude), 'lng': _r(p.longitude), 'acc': p.accuracy.round(), 'spd': double.parse(p.speed.clamp(0, 99).toStringAsFixed(1)), 'hdg': p.heading.isFinite ? p.heading.round() : 0, 'bat': await _battery(), 'trail': keep, 'active': true, 'updatedAt': FieldValue.serverTimestamp()});
       _sentAt = DateTime.now().millisecondsSinceEpoch;
       _save({...s, 'trail': keep, 'sentAt': _sentAt});
     } catch (e) {
@@ -147,11 +171,104 @@ class Distress {
     _sending = false;
   }
 
+  /// The most accurate GPS settings; on Android a foreground service keeps it going with the app in the background.
+  static LocationSettings _settings() {
+    if (Platform.isAndroid) {
+      return AndroidSettings(
+        accuracy: LocationAccuracy.bestForNavigation,
+        distanceFilter: 0,
+        intervalDuration: const Duration(seconds: 4),
+        forceLocationManager: false,
+        foregroundNotificationConfig: ForegroundNotificationConfig(
+          notificationTitle: Data.L('Distress: sharing your live location', 'ഡിസ്ട്രസ്: ലൈവ് ലൊക്കേഷൻ പങ്കിടുന്നു'),
+          notificationText: Data.L('Your people can see where you are. Open Neutrix to stop.', 'നിങ്ങൾ എവിടെയാണെന്ന് അവർക്ക് കാണാം. നിർത്താൻ Neutrix തുറക്കുക.'),
+          enableWakeLock: true,
+          setOngoing: true,
+        ),
+      );
+    }
+    return const LocationSettings(accuracy: LocationAccuracy.bestForNavigation, distanceFilter: 0);
+  }
+
+  /// First fix: take readings for up to 8 seconds and keep the most accurate (stop early once within 20 m).
+  static Future<Position> _bestFix() async {
+    Position? best;
+    final done = Completer<Position>();
+    StreamSubscription<Position>? sub;
+    Timer? t;
+    void finish() {
+      sub?.cancel();
+      t?.cancel();
+      if (!done.isCompleted) best != null ? done.complete(best) : done.completeError('nofix');
+    }
+    sub = Geolocator.getPositionStream(locationSettings: const LocationSettings(accuracy: LocationAccuracy.bestForNavigation, distanceFilter: 0)).listen((p) {
+      if (best == null || p.accuracy < best!.accuracy) best = p;
+      if (p.accuracy <= 20) finish();
+    }, onError: (_) {});
+    t = Timer(const Duration(seconds: 8), () async {
+      if (best == null) {
+        try {
+          best = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 20)));
+        } catch (_) {}
+      }
+      finish();
+    });
+    return done.future;
+  }
+
+  /// Keep a fix only if it is good, or no better one came in the last 20 s (a bad indoor jump is ignored).
+  static bool _better(Position n) {
+    final o = _last;
+    if (o == null) return true;
+    final age = DateTime.now().difference(o.timestamp).inSeconds;
+    if (n.accuracy <= 30) return true;
+    if (n.accuracy <= o.accuracy * 1.5) return true;
+    return age > 20;
+  }
+
+  /// People who opened the link and share their place back ("coming to you").
+  static final helpers = ValueNotifier<List<({String name, double? km})>>([]);
+  static StreamSubscription? _help;
+  static void Function(String names)? onHelperJoined;
+  static void _watchHelpers() {
+    final s = state.value;
+    if (s == null || _help != null) return;
+    _help = _doc('${s['id']}').collection('helpers').snapshots().listen((q) {
+      final now = DateTime.now().millisecondsSinceEpoch, list = <({String name, double? km})>[];
+      for (final d in q.docs) {
+        final h = d.data();
+        final up = h['updatedAt'] is Timestamp ? (h['updatedAt'] as Timestamp).millisecondsSinceEpoch : now;
+        if (h['lat'] is! num || now - up > 15 * 60000) continue;
+        final p = _last;
+        list.add((name: '${h['name'] ?? 'Someone'}', km: p == null ? null : _dist(p.latitude, p.longitude, (h['lat'] as num).toDouble(), (h['lng'] as num).toDouble()) / 1000));
+      }
+      final fresh = list.where((x) => !helpers.value.any((y) => y.name == x.name)).map((x) => x.name).toList();
+      helpers.value = list;
+      if (fresh.isNotEmpty) onHelperJoined?.call(fresh.join(', '));
+    }, onError: (_) {});
+  }
+
+  static int? get accuracy => _last?.accuracy.round();
+
+  static String helpText() {
+    final l = helpers.value;
+    if (l.isEmpty) return '';
+    String d(double? k) => k == null ? '' : ' (${k < 1 ? '${(k * 1000).round()} m' : '${k.toStringAsFixed(1)} km'})';
+    return '👥 ${l.map((h) => '${h.name}${d(h.km)}').join(', ')} ${Data.L(l.length > 1 ? 'are coming' : 'is coming', 'വരുന്നു')}';
+  }
+
   static void _track() {
     if (_sub != null || !on) return;
-    _sub = Geolocator.getPositionStream(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 20)).listen((p) {
+    _watchHelpers();
+    _sub = Geolocator.getPositionStream(locationSettings: _settings()).listen((p) {
+      if (!_better(p)) return;
+      final o = _last;
+      final moved = o == null ? 999.0 : _dist(o.latitude, o.longitude, p.latitude, p.longitude);
+      final sharper = o != null && p.accuracy < o.accuracy * .7;
       _last = p;
-      if (DateTime.now().millisecondsSinceEpoch - _sentAt > 8000) _send();
+      final since = DateTime.now().millisecondsSinceEpoch - _sentAt;
+      // moving: every ~4 s; better accuracy: at once; standing still: the 1-minute beat below
+      if ((moved > (p.accuracy / 2).clamp(5, 25) && since > 3500) || (sharper && since > 2000)) _send();
     }, onError: (_) {});
     // even when they don't move: a fresh "updated" time every minute, so family know the phone is still on
     _beat = Timer.periodic(const Duration(seconds: 15), (_) async {
@@ -167,6 +284,9 @@ class Distress {
     final s = state.value;
     await _sub?.cancel();
     _sub = null;
+    await _help?.cancel();
+    _help = null;
+    helpers.value = [];
     _beat?.cancel();
     _beat = null;
     if (s == null) return;

@@ -55,14 +55,34 @@
     const dist = (a, b) => { const R = 6371000, r = Math.PI / 180, dl = (b.lat - a.lat) * r, dn = (b.lng - a.lng) * r;
         const x = Math.sin(dl / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
 
+    // First fix: watch for up to 8 s and keep the most accurate reading (stop early once within 20 m)
     function firstFix() {
         return new Promise((res, rej) => {
             if (!navigator.geolocation) return rej(new Error('nogeo'));
-            navigator.geolocation.getCurrentPosition(p => res(p), e => rej(new Error(e && e.code === 1 ? 'denied' : 'nofix')),
-                { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 });
+            let best = null, done = false, w = null;
+            const finish = () => { if (done) return; done = true; try { navigator.geolocation.clearWatch(w); } catch (e) {} best ? res(best) : rej(new Error('nofix')); };
+            w = navigator.geolocation.watchPosition(p => { if (!best || p.coords.accuracy < best.coords.accuracy) best = p; if (p.coords.accuracy <= 20) finish(); },
+                e => { if (e && e.code === 1) { done = true; rej(new Error('denied')); } }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+            setTimeout(() => { if (best) finish(); }, 8000);
+            setTimeout(finish, 25000);
         });
     }
-    const pt = p => ({ lat: +p.coords.latitude.toFixed(6), lng: +p.coords.longitude.toFixed(6), acc: Math.round(p.coords.accuracy || 0), t: Date.now() });
+    const pt = p => ({ lat: +p.coords.latitude.toFixed(6), lng: +p.coords.longitude.toFixed(6), acc: Math.round(p.coords.accuracy || 0), t: Date.now(),
+        spd: p.coords.speed != null && isFinite(p.coords.speed) ? Math.max(0, +p.coords.speed.toFixed(1)) : null,
+        hdg: p.coords.heading != null && isFinite(p.coords.heading) ? Math.round(p.coords.heading) : null });
+    // the phone's battery (so family know if it may die soon)
+    let battery = null;
+    try { navigator.getBattery && navigator.getBattery().then(b => { battery = b; }).catch(() => {}); } catch (e) {}
+    const bat = () => (battery ? Math.round(battery.level * 100) : -1);
+    // blood group and allergies, for whoever comes to help (only if they chose to show it)
+    function medLine() {
+        const p = profile(), out = [];
+        if (p.bloodGroup && p.bloodGroup !== 'Not provided') out.push('Blood ' + p.bloodGroup);
+        if (p.age) out.push(p.age + ' yrs');
+        if (p.allergies && !/^(none|no|nil|not provided)$/i.test(String(p.allergies).trim())) out.push('Allergies: ' + p.allergies);
+        if (p.conditions) out.push(String(p.conditions));
+        return out.join(' · ').slice(0, 300);
+    }
 
     async function send(force) {
         const s = load();
@@ -72,10 +92,14 @@
         try {
             const trail = (s.trail || []);
             const last = trail[trail.length - 1];
-            if (!last || dist({ lat: last.a, lng: last.o }, lastPos) > 15) trail.push({ a: lastPos.lat, o: lastPos.lng, t: lastPos.t });
-            s.trail = trail.slice(-80);
+            const step = Math.min(15, Math.max(5, (lastPos.acc || 10) / 2));
+            if (!last || dist({ lat: last.a, lng: last.o }, lastPos) > step) trail.push({ a: lastPos.lat, o: lastPos.lng, t: lastPos.t });
+            s.trail = trail.slice(-150);
             const { db } = await cloud();
-            await db.collection('distress').doc(s.id).update({ lat: lastPos.lat, lng: lastPos.lng, acc: lastPos.acc, trail: s.trail, active: true, updatedAt: ts() });
+            const upd = { lat: lastPos.lat, lng: lastPos.lng, acc: lastPos.acc, trail: s.trail, active: true, updatedAt: ts(), bat: bat() };
+            if (lastPos.spd != null) upd.spd = lastPos.spd;
+            if (lastPos.hdg != null) upd.hdg = lastPos.hdg;
+            await db.collection('distress').doc(s.id).update(upd);
             lastSent = Date.now();
             s.sentAt = lastSent;
             save(s);
@@ -84,21 +108,46 @@
         sending = false;
     }
 
+    // keep a fix only if it is good, or no better one came in the last 20 s (ignores bad indoor jumps)
+    const better = n => !lastPos || n.acc <= 30 || n.acc <= lastPos.acc * 1.5 || Date.now() - lastPos.t > 20000;
     function track() {
         const s = load();
         if (!s || !s.active || watchId != null || !navigator.geolocation) return;
         watchId = navigator.geolocation.watchPosition(p => {
             const n = pt(p);
-            const moved = !lastPos || dist(lastPos, n) > 20;
+            if (!better(n)) return;
+            const moved = !lastPos ? 999 : dist(lastPos, n), sharper = lastPos && n.acc < lastPos.acc * 0.7;
             lastPos = n;
-            if (moved && Date.now() - lastSent > 8000) send();
-        }, e => console.warn('[distress] gps', e && e.message), { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+            const since = Date.now() - lastSent;
+            // moving: every ~4 s; a sharper fix: at once; standing still: the 1-minute beat below
+            if ((moved > Math.min(25, Math.max(5, n.acc / 2)) && since > 3500) || (sharper && since > 2000)) send();
+        }, e => console.warn('[distress] gps', e && e.message), { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
         // even when they don't move: a fresh "updated" time every minute, so family know the phone is still on
         beat = setInterval(() => { if (Date.now() - lastSent > 55000) send(); paint(); }, 15000);
+        watchHelpers();
     }
+    // People who opened the link and are sharing their place back ("on the way")
+    let helpUnsub = null, helpers = [];
+    async function watchHelpers() {
+        const s = load(); if (!s || helpUnsub) return;
+        try {
+            const { db } = await cloud();
+            helpUnsub = db.collection('distress').doc(s.id).collection('helpers').onSnapshot(q => {
+                const now = Date.now(), list = [];
+                q.forEach(d => { const h = d.data(); const up = h.updatedAt && h.updatedAt.toMillis ? h.updatedAt.toMillis() : now;
+                    if (h.lat != null && now - up < 15 * 60000) list.push({ name: h.name, km: lastPos ? dist(lastPos, { lat: h.lat, lng: h.lng }) / 1000 : null }); });
+                const fresh = list.filter(x => !helpers.some(y => y.name === x.name));
+                helpers = list;
+                if (fresh.length) { buzz([60, 40, 60]); toast(L(`👋 ${fresh.map(x => x.name).join(', ')} is coming to you`, `👋 ${fresh.map(x => x.name).join(', ')} നിങ്ങളുടെ അടുത്തേക്ക് വരുന്നു`)); }
+                paint();
+            }, () => {});
+        } catch (e) {}
+    }
+    const helpText = () => helpers.length ? '👥 ' + helpers.map(h => h.name + (h.km != null ? ` (${h.km < 1 ? Math.round(h.km * 1000) + ' m' : h.km.toFixed(1) + ' km'})` : '')).join(', ') + ' ' + L(helpers.length > 1 ? 'are coming' : 'is coming', 'വരുന്നു') : '';
     function untrack() {
         if (watchId != null) { try { navigator.geolocation.clearWatch(watchId); } catch (e) {} }
         watchId = null; clearInterval(beat); beat = null;
+        if (helpUnsub) { try { helpUnsub(); } catch (e) {} } helpUnsub = null; helpers = [];
     }
 
     // ---------- Start / stop ----------
@@ -111,7 +160,8 @@
             owner: user.uid, name: myName(), active: true, startedAt: ts(), updatedAt: ts(),
             until: firebase.firestore.Timestamp.fromMillis(now + HOURS * 3600000),
             lat: lastPos.lat, lng: lastPos.lng, acc: lastPos.acc, trail: [{ a: lastPos.lat, o: lastPos.lng, t: lastPos.t }],
-            to: { contact: !!opts.contact, family: !!opts.family }
+            to: { contact: !!opts.contact, family: !!opts.family }, bat: bat(),
+            ...(opts.med && medLine() ? { med: medLine() } : {})
         });
         lastSent = Date.now();
         const s = { id, active: true, startedAt: now, until: now + HOURS * 3600000, contact: !!opts.contact, family: !!opts.family,
@@ -260,7 +310,7 @@
             b.querySelector('.t').addEventListener('click', open);
             document.body.appendChild(b);
         }
-        b.querySelector('.t').innerHTML = `${esc(L('Sharing live location', 'ലൈവ് ലൊക്കേഷൻ പങ്കിടുന്നു'))} <small>· ${esc(s.sentAt ? ago(s.sentAt) : '')}</small>`;
+        b.querySelector('.t').innerHTML = `${esc(L('Sharing live location', 'ലൈവ് ലൊക്കേഷൻ പങ്കിടുന്നു'))} <small>· ${esc(s.sentAt ? ago(s.sentAt) : '')}${lastPos ? ' · ±' + lastPos.acc + ' m' : ''}</small>${helpers.length ? `<br><small>${esc(helpText())}</small>` : ''}`;
         b.querySelector('.v').textContent = '🗺️ ' + L('View map', 'മാപ്പ് കാണുക');
         b.querySelector('.s').textContent = '■ ' + L('Stop', 'നിർത്തുക');
     }
@@ -377,6 +427,7 @@
                 <label class="nx-dz-opt${sh ? '' : ' off'}"><input type="checkbox" class="o-family" ${sh ? 'checked' : 'disabled'}>
                     <div><b>${esc(L('People you share your info with', 'നിങ്ങളുടെ വിവരങ്ങൾ പങ്കിടുന്നവർ'))}</b>
                     <span>${sh ? esc(L('Everyone in Family Sharing sees it at once, with a phone alert.', 'ഫാമിലി ഷെയറിങ്ങിലെ എല്ലാവർക്കും ഉടനെ കാണാം, ഫോൺ അലേർട്ടോടെ.')) : `${esc(L('You are not sharing with anyone.', 'ആരുമായും പങ്കിടുന്നില്ല.'))} <a href="family.html">${esc(L('Family Sharing', 'ഫാമിലി ഷെയറിങ്'))}</a>`}</span></div></label>
+                ${medLine() ? `<label class="nx-dz-opt"><input type="checkbox" class="o-med" checked><div><b>${esc(L('Show my blood group & allergies on the map', 'രക്തഗ്രൂപ്പും അലർജിയും മാപ്പിൽ കാണിക്കുക'))}</b><span>${esc(medLine())}</span></div></label>` : ''}
                 <div class="nx-dz-people" style="margin:0 0 10px"><b>${esc(L('Also send to (optional)', 'ഇവർക്കും അയയ്ക്കുക (ഐച്ഛികം)'))}</b>
                     <small>${esc(L('Type their Gmail. Neutrix users get a loud alarm in the app; others get an email with the link.', 'അവരുടെ ജിമെയിൽ ടൈപ്പ് ചെയ്യുക. Neutrix ഉപയോഗിക്കുന്നവർക്ക് ആപ്പിൽ അലാറം; മറ്റുള്ളവർക്ക് ലിങ്കുള്ള ഇമെയിൽ.'))}</small>
                     <div class="nx-dz-in"><input type="email" class="pe0" placeholder="name@gmail.com, …" autocomplete="email" inputmode="email"></div></div>
@@ -398,7 +449,8 @@
                 if (!viaLink && !toContact && !toFamily && !emails) { msg.textContent = L('Choose at least one, or type a Gmail.', 'ഒന്നെങ്കിലും തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ ജിമെയിൽ ടൈപ്പ് ചെയ്യുക.'); return; }
                 starting = true; go.disabled = true; msg.textContent = L('Finding where you are…', 'നിങ്ങൾ എവിടെയാണെന്ന് കണ്ടെത്തുന്നു…');
                 try {
-                    await start({ contact: toContact, family: toFamily }, pid);
+                    const om = box.querySelector('.o-med');
+                    await start({ contact: toContact, family: toFamily, med: !!(om && om.checked) }, pid);
                     box._close();
                     openLive(true);
                     if (emails) {
@@ -455,7 +507,7 @@
             box._refresh = () => {
                 const n = load();
                 const who = [n && n.contact ? L('trusted person', 'വിശ്വസ്ത വ്യക്തി') : '', n && n.family ? L('family', 'കുടുംബം') : ''].filter(Boolean).join(' + ');
-                box.querySelector('.lv').textContent = n && n.active ? `${L('Live to', 'ലൈവ്:')} ${who} · ${L('updated', 'പുതുക്കിയത്')} ${n.sentAt ? ago(n.sentAt) : '…'}` : L('Stopped', 'നിർത്തി');
+                box.querySelector('.lv').textContent = n && n.active ? `${L('Live to', 'ലൈവ്:')} ${who || L('people with the link', 'ലിങ്കുള്ളവർ')} · ${L('updated', 'പുതുക്കിയത്')} ${n.sentAt ? ago(n.sentAt) : '…'}${lastPos ? ' · ±' + lastPos.acc + ' m' : ''}${helpers.length ? ' · ' + helpText() : ''}` : L('Stopped', 'നിർത്തി');
             };
             box._refresh();
             const tick = setInterval(() => { if (!document.body.contains(box)) clearInterval(tick); else box._refresh(); }, 5000);

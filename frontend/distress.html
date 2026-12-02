@@ -57,7 +57,18 @@
         .them-pin.off { background: #6b7280; animation: none; }
         @keyframes ping { 70% { box-shadow: 0 0 0 22px rgba(220,38,38,0); } 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); } }
         .leaflet-control-attribution { font-size: 10px; }
-        .leaflet-top { top: 118px; }
+        .leaflet-top { top: 230px; }
+        .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0 22px; }
+        .chips span { font-size: 12.5px; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,.12); white-space: nowrap; }
+        .chips .good { background: rgba(16,185,129,.25); } .chips .mid { background: rgba(245,158,11,.25); } .chips .bad { background: rgba(239,68,68,.35); }
+        .addr { margin: 8px 0 0 22px; font-size: 13.5px; color: #fff; line-height: 1.35; }
+        .med { margin: 8px 0 0 22px; font-size: 13px; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.12); line-height: 1.4; }
+        .layers { display: flex; gap: 6px; margin: 10px 0 0 22px; }
+        .layers button { border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.25); color: #fff; border-radius: 10px; padding: 6px 10px; font: 700 13px Inter, system-ui, sans-serif; cursor: pointer; }
+        .layers button.on { background: #fff; color: #111; }
+        .bottom .dir { background: #065f46; border-color: #065f46; }
+        .them-wrap { position: relative; width: 26px; height: 26px; }
+        .them-arrow { position: absolute; left: 50%; top: 50%; width: 0; height: 0; margin-left: -7px; margin-top: -30px; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 14px solid #dc2626; transform-origin: 7px 30px; filter: drop-shadow(0 0 2px #fff); }
         .leaflet-bottom { bottom: calc(140px + var(--safe-b)); }
     </style>
 </head>
@@ -66,10 +77,15 @@
     <header class="top" id="top">
         <div class="row"><a class="back" id="back" href="index.html" aria-label="Back" hidden>‹</a><span class="dot" aria-hidden="true"></span><h1 id="title">Loading live location…</h1></div>
         <p class="sub" id="sub" aria-live="polite"></p>
+        <div class="chips" id="chips"></div>
+        <p class="addr" id="addr" hidden></p>
+        <div class="med" id="med" hidden></div>
+        <div class="layers"><button type="button" id="lyStreet" class="on">🗺️ <span>Map</span></button><button type="button" id="lySat">🛰️ <span>Satellite</span></button></div>
     </header>
     <nav class="bottom" id="actions">
         <button type="button" id="follow">🎯 <span>Centre on them</span></button>
         <button type="button" id="shareBtn">🔗 <span>Share link</span></button>
+        <a id="dirBtn" class="wide dir" href="#" target="_blank" rel="noopener" hidden>🧭 <span>Directions to them</span></a>
         <button type="button" id="meBtn" class="wide help">📍 <span>Share my location too</span></button>
         <a class="red" href="tel:112">🆘 Call 112</a>
         <a href="tel:108">🚑 Call 108</a>
@@ -79,7 +95,7 @@
     <script src="firebase-config.js?v=20261128t"></script>
     <script src="neutrix-cloud.js?v=20261201b"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-    <script src="distress.js?v=20261202b"></script>
+    <script src="distress.js?v=20261202c"></script>
     <script>
     (function () {
         const q = new URLSearchParams(location.search);
@@ -95,10 +111,45 @@
         if (!window.L || !window.NeutrixCloud) return fail(T('Could not load the map', 'മാപ്പ് തുറക്കാനായില്ല'), T('Check the internet and reload this page.', 'ഇന്റർനെറ്റ് നോക്കി പേജ് വീണ്ടും തുറക്കുക.'));
 
         // ---------- Map ----------
-        const map = L.map('map', { zoomControl: true, attributionControl: true }).setView([10.0, 76.3], 13);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, subdomains: 'abc', attribution: '© OpenStreetMap' }).addTo(map);
-        const pin = L.divIcon({ className: '', html: '<div class="them-pin"></div>', iconSize: [26, 26], iconAnchor: [13, 13] });
-        let marker = null, circle = null, line = null, me = null, meCircle = null, follow = true, first = true, data = null, myPos = null;
+        const map = L.map('map', { zoomControl: true, attributionControl: true, maxZoom: 20 }).setView([10.0, 76.3], 13);
+        const street = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 20, maxNativeZoom: 19, subdomains: 'abc', attribution: '© OpenStreetMap' }).addTo(map);
+        const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19, attribution: 'Imagery © Esri' });
+        const satLabels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19 });
+        $('lyStreet').onclick = () => { map.removeLayer(sat); map.removeLayer(satLabels); street.addTo(map); $('lyStreet').classList.add('on'); $('lySat').classList.remove('on'); };
+        $('lySat').onclick = () => { map.removeLayer(street); sat.addTo(map); satLabels.addTo(map); $('lySat').classList.add('on'); $('lyStreet').classList.remove('on'); };
+        let hdgNow = null;
+        const pinHtml = () => `<div class="them-wrap">${hdgNow != null ? `<i class="them-arrow" style="transform:rotate(${hdgNow}deg)"></i>` : ''}<div class="them-pin"></div></div>`;
+        const pinIcon = () => L.divIcon({ className: '', html: pinHtml(), iconSize: [26, 26], iconAnchor: [13, 13] });
+        const pin = pinIcon();
+        // glide the pin to its new place instead of jumping
+        let anim = null;
+        function glide(to) {
+            if (!marker) return;
+            const from = marker.getLatLng ? marker.getLatLng() : null;
+            if (!from || !from.lat) { marker.setLatLng(to); return; }
+            cancelAnimationFrame(anim); const t0 = performance.now(), D = 900;
+            const step = t => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3);
+                const p = [from.lat + (to[0] - from.lat) * e, from.lng + (to[1] - from.lng) * e];
+                marker.setLatLng(p); if (circle) circle.setLatLng(p); if (k < 1) anim = requestAnimationFrame(step); };
+            anim = requestAnimationFrame(step);
+        }
+        // the street address near them (OpenStreetMap), at most every 30 s and only when they moved
+        let addrAt = null, addrT = 0;
+        function address(lat, lng) {
+            if (addrAt && km(addrAt, [lat, lng]) < 0.04 && Date.now() - addrT < 5 * 60000) return;
+            if (Date.now() - addrT < 30000) return;
+            addrAt = [lat, lng]; addrT = Date.now();
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${lat}&lon=${lng}&accept-language=${ML ? 'ml,en' : 'en'}`)
+                .then(r => r.ok ? r.json() : null).then(j => {
+                    if (!j) return;
+                    const a = j.address || {};
+                    const line = [a.road || a.pedestrian || a.footway, a.neighbourhood || a.suburb || a.village || a.hamlet, a.city || a.town || a.county, a.postcode].filter(Boolean).join(', ');
+                    const near = j.name && j.name !== a.road ? j.name : '';
+                    $('addr').hidden = !(line || near);
+                    $('addr').textContent = '📍 ' + T('Near: ', 'സമീപം: ') + [near, line].filter(Boolean).join(' · ');
+                }).catch(() => {});
+        }
+        let marker = null, circle = null, line = null, startMark = null, me = null, meCircle = null, follow = true, first = true, data = null, myPos = null;
         map.on('dragstart', () => { follow = false; $('follow').style.opacity = '1'; });
         $('follow').onclick = () => { follow = true; if (data) map.setView([data.lat, data.lng], Math.max(map.getZoom(), 16)); };
 
@@ -122,9 +173,19 @@
             const parts = [];
             parts.push(on ? T(`Live · updated ${ago(up)}`, `ലൈവ് · ${ago(up)} പുതുക്കി`) : T(`Last seen here ${ago(up)}`, `അവസാനം ഇവിടെ: ${ago(up)}`));
             if (on && up && Date.now() - up > 3 * 60000) parts.push(T('their phone may be offline or the app closed', 'ഫോൺ ഓഫ്‌ലൈനോ ആപ്പ് അടച്ചതോ ആകാം'));
-            if (data.acc) parts.push(T(`accurate to about ${data.acc < 1000 ? data.acc + ' m' : (data.acc / 1000).toFixed(1) + ' km'}`, `ഏകദേശം ${data.acc} മീ. കൃത്യത`));
             if (myPos && data.lat != null) { const d = km(myPos, [data.lat, data.lng]); parts.push(T(`${d < 1 ? Math.round(d * 1000) + ' m' : d.toFixed(1) + ' km'} from you`, `നിങ്ങളിൽ നിന്ന് ${d < 1 ? Math.round(d * 1000) + ' മീ.' : d.toFixed(1) + ' കി.മീ.'}`)); }
             $('sub').textContent = parts.join(' · ');
+            // chips: accuracy, moving / still, battery, freshness
+            const chips = [];
+            if (data.acc) chips.push([data.acc <= 20 ? 'good' : data.acc <= 60 ? 'mid' : 'bad', (data.acc <= 20 ? '🎯 ' : '📡 ') + T(`±${data.acc} m`, `±${data.acc} മീ.`) + (data.acc <= 20 ? T(' · GPS', ' · GPS') : data.acc > 100 ? T(' · rough', ' · ഏകദേശം') : '')]);
+            if (on && data.spd != null) chips.push(['', data.spd > 1.2 ? (data.spd > 6 ? '🚗 ' : '🚶 ') + T(`moving ~${Math.round(data.spd * 3.6)} km/h`, `നീങ്ങുന്നു ~${Math.round(data.spd * 3.6)} കി.മീ/മ`) : '🧍 ' + T('not moving', 'നീങ്ങുന്നില്ല')]);
+            if (data.bat != null && data.bat >= 0) chips.push([data.bat <= 15 ? 'bad' : data.bat <= 30 ? 'mid' : '', (data.bat <= 15 ? '🪫 ' : '🔋 ') + data.bat + '%' + (data.bat <= 15 ? T(' · phone may die soon', ' · ഫോൺ ഓഫാകാം') : '')]);
+            if (on) chips.push([Date.now() - up < 90000 ? 'good' : Date.now() - up < 5 * 60000 ? 'mid' : 'bad', '⏱ ' + ago(up)]);
+            $('chips').innerHTML = chips.map(([c, t]) => `<span class="${c}"></span>`).join('');
+            [...$('chips').children].forEach((el, i) => el.textContent = chips[i][1]);
+            if (data.med && !$('med').dataset.set) { $('med').hidden = false; $('med').dataset.set = '1'; $('med').textContent = '🩸 ' + T('For responders: ', 'സഹായിക്കുന്നവർക്ക്: ') + data.med; }
+            if (!mine && data.lat != null && on) { const dir = $('dirBtn'); dir.hidden = false; dir.href = `https://www.google.com/maps/dir/?api=1&destination=${data.lat},${data.lng}&travelmode=driving`; }
+            else $('dirBtn').hidden = true;
             const st = $('stopBtn');
             if (mine && st) st.hidden = !on;
             if (!on && myHelp) stopHelping();
@@ -136,12 +197,19 @@
             data = d;
             if (d.lat == null) return header();
             const at = [d.lat, d.lng];
-            if (!marker) marker = L.marker(at, { icon: pin, keyboard: false }).addTo(map); else marker.setLatLng(at);
-            if (!circle) circle = L.circle(at, { radius: d.acc || 30, color: '#ef4444', weight: 1, fillOpacity: .12 }).addTo(map); else circle.setLatLng(at).setRadius(d.acc || 30);
+            const h = d.spd != null && d.spd > 1.2 && d.hdg != null ? d.hdg : null;
+            if (!marker) marker = L.marker(at, { icon: pinIcon(), keyboard: false, zIndexOffset: 1000 }).addTo(map);
+            if (h !== hdgNow) { hdgNow = h; marker.setIcon(pinIcon()); }
+            if (!circle) circle = L.circle(at, { radius: d.acc || 30, color: '#ef4444', weight: 1, fillOpacity: .12 }).addTo(map); else circle.setRadius(d.acc || 30);
+            if (first) { marker.setLatLng(at); circle.setLatLng(at); } else glide(at);
             const pts = (d.trail || []).filter(x => x && x.a != null).map(x => [x.a, x.o]);
-            if (pts.length > 1) { if (!line) line = L.polyline(pts, { color: '#ef4444', weight: 4, opacity: .7, dashArray: '6 8' }).addTo(map); else line.setLatLngs(pts); }
-            else if (line) { line.remove(); line = null; }
-            if (first) { map.setView(at, 16); first = false; } else if (follow) map.panTo(at);
+            if (pts.length > 1) {
+                if (!line) line = L.polyline(pts, { color: '#ef4444', weight: 5, opacity: .75, lineJoin: 'round' }).addTo(map); else line.setLatLngs(pts);
+                if (!startMark) startMark = L.circleMarker(pts[0], { radius: 6, color: '#fff', weight: 2, fillColor: '#7f1d1d', fillOpacity: 1 }).bindTooltip(T('Where it started', 'തുടങ്ങിയ സ്ഥലം')).addTo(map); else startMark.setLatLng(pts[0]);
+            } else if (line) { line.remove(); line = null; }
+            const z = d.acc && d.acc <= 25 ? 18 : d.acc && d.acc <= 80 ? 17 : 16;
+            if (first) { map.setView(at, z); first = false; } else if (follow) map.panTo(at, { animate: true, duration: .9 });
+            address(d.lat, d.lng);
             header();
         }
 

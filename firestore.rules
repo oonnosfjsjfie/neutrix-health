@@ -141,11 +141,12 @@ service cloud.firestore {
         && id.matches('^[A-Za-z0-9]{24}$')
         && request.resource.data.owner == request.auth.uid
         && (resource == null || resource.data.owner == request.auth.uid)
-        && request.resource.data.keys().hasOnly(['owner', 'name', 'active', 'startedAt', 'updatedAt', 'until', 'endedAt', 'lat', 'lng', 'acc', 'trail', 'to'])
+        && request.resource.data.keys().hasOnly(['owner', 'name', 'active', 'startedAt', 'updatedAt', 'until', 'endedAt', 'lat', 'lng', 'acc', 'trail', 'to', 'spd', 'hdg', 'bat', 'med'])
+        && (!('med' in request.resource.data) || (request.resource.data.med is string && request.resource.data.med.size() <= 300))
         && request.resource.data.name is string && request.resource.data.name.size() <= 40
         && request.resource.data.active is bool
         && request.resource.data.lat is number && request.resource.data.lng is number
-        && request.resource.data.trail is list && request.resource.data.trail.size() <= 80
+        && request.resource.data.trail is list && request.resource.data.trail.size() <= 150
         && request.resource.data.updatedAt == request.time;
       allow delete: if signedIn() && resource.data.owner == request.auth.uid;
 

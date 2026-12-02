@@ -74,6 +74,8 @@ class _StartSheetState extends State<_StartSheet> {
   late final c = Distress.contact();
   late final hasFamily = Family.share() != null;
   late bool toContact = c.phone.isNotEmpty, toFamily = hasFamily;
+  late final String med = Distress.medLine();
+  late bool showMed = med.isNotEmpty;
   bool busy = false;
   String msg = '';
   final emails = TextEditingController();
@@ -90,7 +92,7 @@ class _StartSheetState extends State<_StartSheet> {
       msg = Data.L('Finding where you are…', 'നിങ്ങൾ എവിടെയാണെന്ന് കണ്ടെത്തുന്നു…');
     });
     try {
-      await Distress.start(toContact: toContact, toFamily: toFamily, id: pid);
+      await Distress.start(toContact: toContact, toFamily: toFamily, id: pid, med: showMed);
       HapticFeedback.heavyImpact();
       if (!mounted) return;
       final nav = Navigator.of(context);
@@ -147,6 +149,7 @@ class _StartSheetState extends State<_StartSheet> {
             }),
         opt(hasFamily, toFamily, (v) => setState(() => toFamily = v), Data.L('People you share your info with', 'നിങ്ങളുടെ വിവരങ്ങൾ പങ്കിടുന്നവർ'),
             hasFamily ? Data.L('Everyone in Family Sharing sees it at once, with a phone alert.', 'ഫാമിലി ഷെയറിങ്ങിലെ എല്ലാവർക്കും ഉടനെ കാണാം, ഫോൺ അലേർട്ടോടെ.') : Data.L('You are not sharing with anyone yet.', 'ആരുമായും പങ്കിടുന്നില്ല.')),
+        if (med.isNotEmpty) opt(true, showMed, (v) => setState(() => showMed = v), Data.L('Show my blood group & allergies on the map', 'രക്തഗ്രൂപ്പും അലർജിയും മാപ്പിൽ കാണിക്കുക'), med),
         Container(
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.all(12),
@@ -234,7 +237,7 @@ class _LiveSheet extends StatelessWidget {
               child: Row(children: [
                 const _Blink(color: _red),
                 const SizedBox(width: 8),
-                Expanded(child: Text('${Data.L('Live to', 'ലൈവ്:')} $to · ${Data.L('updated', 'പുതുക്കിയത്')} ${_ago(((s['sentAt'] as num?) ?? 0).toInt())}', style: const TextStyle(color: _red, fontWeight: FontWeight.w700))),
+                Expanded(child: ValueListenableBuilder(valueListenable: Distress.helpers, builder: (_, __, ___) => Text('${Data.L('Live to', 'ലൈവ്:')} ${to.isEmpty ? Data.L('people with the link', 'ലിങ്കുള്ളവർ') : to} · ${Data.L('updated', 'പുതുക്കിയത്')} ${_ago(((s['sentAt'] as num?) ?? 0).toInt())}${Distress.accuracy != null ? ' · ±${Distress.accuracy} m' : ''}${Distress.helpText().isNotEmpty ? '\n${Distress.helpText()}' : ''}', style: const TextStyle(color: _red, fontWeight: FontWeight.w700)))),
               ]),
             ),
             const SizedBox(height: 10),
@@ -347,9 +350,10 @@ class DistressBar extends StatelessWidget {
   const DistressBar({super.key});
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder(
-      valueListenable: Distress.state,
-      builder: (context, s, _) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([Distress.state, Distress.helpers]),
+      builder: (context, _) {
+        final s = Distress.state.value;
         if (s == null || !Distress.on) return const SizedBox.shrink();
         final ctx = () => CrashReport.nav.currentContext;
         final pad = MediaQuery.of(context).padding.bottom;
@@ -371,7 +375,7 @@ class DistressBar extends StatelessWidget {
                   Flexible(
                     child: GestureDetector(
                       onTap: () { final c = ctx(); if (c != null) openDistress(c); },
-                      child: Text('${Data.L('Live location', 'ലൈവ് ലൊക്കേഷൻ')} · ${_ago(((s['sentAt'] as num?) ?? 0).toInt())}',
+                      child: Text('${Data.L('Live location', 'ലൈവ് ലൊക്കേഷൻ')} · ${_ago(((s['sentAt'] as num?) ?? 0).toInt())}${Distress.accuracy != null ? ' · ±${Distress.accuracy} m' : ''}${Distress.helpers.value.isNotEmpty ? ' · 👥 ${Distress.helpers.value.length}' : ''}',
                           maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5, decoration: TextDecoration.none)),
                     ),
                   ),

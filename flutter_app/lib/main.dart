@@ -64,6 +64,11 @@ Future<void> main() async {
   safe('distress', () {
     Distress.resume();
     Distress.onIncoming = showIncomingDistress;
+    Distress.onHelperJoined = (names) {
+      HapticFeedback.mediumImpact();
+      final c = CrashReport.nav.currentContext;
+      if (c != null) ScaffoldMessenger.maybeOf(c)?.showSnackBar(SnackBar(content: Text('👋 ${Data.L('$names is coming to you', '$names നിങ്ങളുടെ അടുത്തേക്ക് വരുന്നു')}')));
+    };
     Distress.listen();
   });
   CrashReport.check();
