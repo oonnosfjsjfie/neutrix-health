@@ -19,6 +19,8 @@
         if (!FA) throw { code: 'neutrix/google-not-ready' };
         let result;
         try {
+            // forget the last Google account so the phone always asks which account to use
+            try { await FA.signOut(); } catch (e) {}
             result = await FA.signInWithGoogle({ skipNativeAuth: true });
         } catch (e) {
             const msg = String((e && (e.message || e.code)) || e);

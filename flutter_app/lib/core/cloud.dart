@@ -202,6 +202,10 @@ class Cloud extends ChangeNotifier {
 
   /// Returns false when the person closed the account picker.
   Future<bool> signInGoogle() async {
+    // forget the last Google account first, so the phone always asks which account to use
+    try {
+      await _google.signOut();
+    } catch (_) {}
     final acc = await _google.signIn();
     if (acc == null) return false;
     final a = await acc.authentication;

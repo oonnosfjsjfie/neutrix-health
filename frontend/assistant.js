@@ -456,7 +456,7 @@
         if (NH) setTimeout(NH.layout, 0);
     }
     function close() {
-        if (isApp && prefs.mic) toggleMic();          // closing Emma in the app turns the mic off
+        if (isApp) micOffQuiet();                     // closing Emma in the app turns the mic off
         stopAll(true);
         state.open = false;
         state.pending = null;
@@ -750,7 +750,8 @@
     }
     addEventListener('online', () => { offlineMicSaid = false; if (prefs.mic) maybeListen(500); });
     // App in the background or the page hidden: the mic goes off (never listens when you can't see Emma)
-    document.addEventListener('visibilitychange', () => { if (document.hidden && isApp && prefs.mic) toggleMic(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && isApp) micOffQuiet(); });
+    function micOffQuiet() { if (!prefs.mic) return; prefs.mic = false; savePrefs(); try { liveStop(); } catch (e) {} discard = true; stopListening(); paint(); }
     addEventListener('offline', () => { if (prefs.mic && !isApp) { stopListening(); maybeListen(300); } });
 
     function maybeListen(delay) {

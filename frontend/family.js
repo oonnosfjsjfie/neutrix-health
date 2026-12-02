@@ -297,12 +297,35 @@
     }
 
     // ---------- the patient's side, on every page: someone new can see, or sent a reminder ----------
-    let mineUnsub = null;
-    async function watchMine() {
-        if (mineUnsub || !share()) return;
+    // every medical issue you share (not only the one open now): reminders reach you on any page
+    function allMyShares() {
+        const out = [];
         try {
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (!/^neutrixShare(::|$)/.test(k)) continue;
+                try { const v = JSON.parse(Storage.prototype.getItem.call(localStorage, k) || 'null'); if (v && v.id) out.push(v.id); } catch (e) {}
+            }
+        } catch (e) {}
+        const cur = share(); if (cur && cur.id) out.push(cur.id);
+        return [...new Set(out)];
+    }
+    const mineSubs = {};
+    async function watchMine() {
+        const ids = allMyShares();
+        if (!ids.length) return;
+        let d;
+        try { d = (await db()).db; } catch (e) { return; }
+        ids.filter(id => !mineSubs[id]).forEach(id => {
+            mineSubs[id] = d.collection('shares').doc(id).collection('viewers').onSnapshot(
+                q => onViewers(q.docs.map(x => ({ uid: x.id, ...x.data() }))), () => { delete mineSubs[id]; });
+        });
+    }
+    let mineUnsub = null;
+    function onViewers(listIn) {
+        {
             const known = (() => { try { return JSON.parse(localStorage.getItem('nxShareKnown') || '{}'); } catch (e) { return {}; } })();
-            mineUnsub = await viewers(list => {
+            (list => {
                 const name = v => v.name || v.email || L('A family member', 'ഒരു കുടുംബാംഗം');
                 list.forEach(v => {
                     const k = known[v.uid] || {};
@@ -312,8 +335,8 @@
                     known[v.uid] = { seen: 1, nudge: Math.max(at, k.nudge || 0) };
                 });
                 try { localStorage.setItem('nxShareKnown', JSON.stringify(known)); } catch (e) {}
-            });
-        } catch (e) {}
+            })(listIn);
+        }
     }
     const L = (en, m) => (window.neutrixLang === 'Malayalam' && m ? m : en);
 
@@ -344,7 +367,7 @@
     window.NxFamily = { update, start, stop, invite, cancelInvite, inviteStatus, viewers, removeViewer, setLevel, share, redeem, read, readMore, watch, seen, nudge, leave,
         more, summary, watching, setWatching, fmtCode, cleanCode, upgradeOld, pushAsk };
     // keep the shared copy fresh whenever a page with it opens, and hear about new viewers / reminders
-    setTimeout(() => { upgradeOld().catch(() => {}).finally(() => { if (share()) { update(); watchMine(); } }); }, 1500);
+    setTimeout(() => { upgradeOld().catch(() => {}).finally(() => { if (share()) update(); watchMine(); }); }, 1500);
     // keep it fresh: when the page comes back into view and every 30 minutes (a new day shows today's doses)
     document.addEventListener('visibilitychange', () => { if (!document.hidden && share()) update(); });
     setInterval(() => { if (share()) update(); }, 30 * 60000);

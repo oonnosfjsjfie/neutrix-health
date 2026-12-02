@@ -412,4 +412,6 @@ def assistant_turn(req: dict) -> dict:
         pool.shutdown(wait=False, cancel_futures=True)
     msg = " ".join(errors)
     say = QUOTA_MESSAGE if errors and all(is_quota_error(e) for e in errors) else BUSY_MESSAGE
-    return {"say": say, "show": "", "actions": [], "continue": False, "confirm": False, "error": True}
+    import re as _re
+    why = _re.sub(r"AIza[\w-]+|AQ\.[\w.-]+", "[key]", (errors[-1] if errors else "no model answered in time"))[:200]
+    return {"say": say, "show": "", "actions": [], "continue": False, "confirm": False, "error": True, "why": why}
