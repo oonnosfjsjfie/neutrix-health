@@ -88,7 +88,10 @@ class _WebFeatureState extends State<WebFeature> {
         onProgress: (p) {
           if (mounted) setState(() => progress = p);
         },
-        onPageFinished: (_) => _seeded(),
+        onPageFinished: (url) {
+          _track(url);
+          _seeded();
+        },
         onNavigationRequest: _navigate,
         onWebResourceError: (e) {
           if (e.isForMainFrame == true && mounted) setState(() => failed = true);
@@ -197,6 +200,19 @@ class _WebFeatureState extends State<WebFeature> {
     await c.loadRequest(Uri.parse(origin == kServer ? '$kServer/firebase-config.js' : '$origin/_nx_blank'));
   }
 
+  // The pages opened inside this screen (not the blank start page), so Back never lands on the blank page
+  final List<String> _pages = [];
+  bool _goingBack = false;
+  void _track(String url) {
+    if (url.endsWith('/_nx_blank') || url.contains('/firebase-config.js')) return;
+    if (_goingBack) {
+      _goingBack = false;
+      if (_pages.isNotEmpty) _pages.removeLast();
+      return;
+    }
+    if (_pages.isEmpty || _pages.last != url) _pages.add(url);
+  }
+
   Future<void> _seeded() async {
     if (seeded) return;
     seeded = true;
@@ -255,7 +271,9 @@ class _WebFeatureState extends State<WebFeature> {
       canPop: false,
       onPopInvokedWithResult: (did, _) async {
         if (did) return;
-        if (await c.canGoBack() && seeded) {
+        // back inside the page only if there is a real page before this one; otherwise close the screen
+        if (seeded && _pages.length >= 2 && await c.canGoBack()) {
+          _goingBack = true;
           await c.goBack();
         } else {
           await Voice.stop();
