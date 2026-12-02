@@ -290,3 +290,50 @@ document.addEventListener('DOMContentLoaded', () => {
     cards.forEach(c => c.addEventListener('toggle', sync));
     tabs.forEach(t => t.addEventListener('click', sync));
 })();
+
+// ---------- See it in action: real screens that play on their own ----------
+(function () {
+    const tour = document.getElementById('tour');
+    if (!tour) return;
+    const steps = [...tour.querySelectorAll('.hx-step')];
+    const imgs = [...tour.querySelectorAll('.hx-screens img')];
+    const playBtn = tour.querySelector('.hx-play');
+    const MS = 4500;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let i = 0, timer = 0, paused = calm, visible = false, hover = false;
+    tour.style.setProperty('--hx-t', MS + 'ms');
+    function show(n) {
+        i = (n + steps.length) % steps.length;
+        steps.forEach((s, k) => {
+            const on = k === i;
+            s.classList.toggle('on', on);
+            s.setAttribute('aria-pressed', on);
+            if (on) { const bar = s.querySelector('.hx-bar i'); bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }
+        });
+        imgs.forEach((im, k) => { im.classList.toggle('on', k === i); if (Math.abs(k - i) <= 1) im.loading = 'eager'; });
+        const s = steps[i];
+        if (s.parentElement.scrollWidth > s.parentElement.clientWidth) s.parentElement.scrollTo({ left: s.offsetLeft - 16, behavior: 'smooth' });
+        arm();
+    }
+    function running() { return !paused && !hover && visible && !document.hidden; }
+    function arm() {
+        clearTimeout(timer);
+        tour.classList.toggle('paused', !running());
+        if (running()) timer = setTimeout(() => show(i + 1), MS);
+    }
+    steps.forEach((s, k) => s.addEventListener('click', () => show(k)));
+    playBtn.addEventListener('click', () => {
+        paused = !paused;
+        playBtn.textContent = paused ? '▶' : '❚❚';
+        playBtn.setAttribute('aria-label', paused ? 'Play the tour' : 'Pause the tour');
+        if (!paused) show(i + 1); else arm();
+    });
+    if (calm) { playBtn.textContent = '▶'; playBtn.setAttribute('aria-label', 'Play the tour'); }
+    const frame = tour.querySelector('.hx-wrap');
+    frame.addEventListener('mouseenter', () => { hover = true; arm(); });
+    frame.addEventListener('mouseleave', () => { hover = false; show(i); });
+    frame.addEventListener('focusin', () => { hover = true; arm(); });
+    frame.addEventListener('focusout', () => { hover = false; arm(); });
+    document.addEventListener('visibilitychange', arm);
+    new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible) show(i); else arm(); }, { threshold: 0.35 }).observe(tour);
+})();

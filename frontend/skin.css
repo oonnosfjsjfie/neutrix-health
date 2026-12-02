@@ -413,7 +413,7 @@ body {
 .nx-site .ehr-workspace {
     max-width: 1200px;
     margin: 0 auto 90px;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     align-items: start;
 }
 
@@ -471,6 +471,7 @@ body {
 }
 [data-theme="dark"] .nx-footer .footer-watermark { color: rgba(255, 255, 255, 0.03); }
 .nx-site { padding-bottom: 0; }
+.nx-site .ehr-workspace > .ehr-card { min-width: 0; }
 
 @media (max-width: 1024px) {
     .nx-site .ehr-workspace { grid-template-columns: 1fr; margin: 0 16px 60px; }

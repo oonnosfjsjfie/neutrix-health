@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Neutrix demo</title>
+    <link rel="icon" type="image/png" href="assets/favicon.png">
+    <style>
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0c0c0c; color: #fff;
+            font: 600 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; text-align: center; }
+        .s { width: 38px; height: 38px; border-radius: 50%; border: 3px solid #333; border-top-color: #a855f7; margin: 0 auto 16px; animation: r .8s linear infinite; }
+        @keyframes r { to { transform: rotate(360deg); } }
+        p { color: #a0a0a0; font-weight: 500; margin: 4px 0 0; }
+    </style>
+</head>
+<body>
+    <div><div class="s"></div><div id="msg">Opening the demo…</div><p>Sample patient. Nothing is saved to any account.</p></div>
+<script>
+// Seeds a sample patient into THIS TAB ONLY (sessionStorage), then opens the dashboard.
+// demo-mode.js (first script on every page) makes the pages use this tab's storage while nxDemo is set.
+(function () {
+    const q = new URLSearchParams(location.search);
+    if (q.get('exit')) {
+        try { sessionStorage.clear(); } catch (e) {}
+        location.replace('home.html');
+        return;
+    }
+    const S = sessionStorage;
+    // keep the visitor's theme / language / look choices
+    let theme = 'light', lang = 'English';
+    try { theme = localStorage.getItem('neutrixTheme') || 'light'; lang = localStorage.getItem('neutrixLang') || 'English'; } catch (e) {}
+    S.clear();
+    S.setItem('nxDemo', '1');
+    S.setItem('neutrixTheme', theme);
+    S.setItem('neutrixLang', lang);
+
+    const pad = n => String(n).padStart(2, '0');
+    const dk = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const ago = n => { const d = new Date(); d.setDate(d.getDate() - n); return d; };
+    const ahead = n => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
+    const dmy = d => `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${d.getFullYear()}`;
+    const set = (k, v) => S.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+
+    const ISSUE = 'demo1';
+    const admitted = ago(14), discharged = ago(8);
+    const created = discharged.toISOString();
+
+    set('neutrix_authenticated', 'true');
+    set('neutrixConsent', { v: 1, at: new Date().toISOString(), demo: true });
+    set('neutrix_patient_name', 'Asha Menon');
+    set('neutrix_hospital_profile', {
+        patientName: 'Asha Menon', dob: '1967-03-12', age: String(ago(0).getFullYear() - 1967 - (ago(0) < new Date(ago(0).getFullYear(), 2, 12) ? 1 : 0)),
+        gender: 'Female', bloodGroup: 'B+', patientPhone: '', patientEmail: 'asha.demo@example.com',
+        trustedName: '', trustedPhone: '', caregiverEmail: '', condition: 'Heart', allergies: 'Penicillin (rash)',
+        medications: [], caregiverName: '', caregiverPhone: 'Not provided', language: lang, mrn: 'DEMO-0001'
+    });
+    set('neutrixIssues', [{ id: ISSUE, createdAt: created, person: 'me', title: 'Heart bypass surgery', category: 'heart', icon: '❤️',
+        startDate: dk(admitted), hospital: 'Sample Heart Hospital (demo)', notes: 'Sample data for the demo.' }]);
+    set('neutrixActiveIssue', ISSUE);
+
+    const reportText = `SAMPLE HEART HOSPITAL (DEMO DOCUMENT - NOT A REAL PATIENT)
+DISCHARGE SUMMARY
+Patient: Asha Menon   Age/Sex: 59/F   MRN: DEMO-0001   Blood group: B+
+Date of admission: ${dmy(admitted)}   Date of discharge: ${dmy(discharged)}
+Allergies: Penicillin (rash)
+
+Diagnosis: Coronary artery disease, triple vessel disease. Hypertension. Type 2 diabetes mellitus.
+Procedure: Coronary artery bypass grafting (CABG x3) on ${dmy(ago(12))}. Uneventful post-operative recovery.
+
+Investigations at discharge: Hb 11.2 g/dL. Creatinine 0.9 mg/dL. Potassium 4.3 mmol/L. HbA1c 7.6%. LDL 132 mg/dL. Echo: EF 50%.
+
+Medicines at discharge:
+1. Tab. Aspirin 75 mg - once daily after lunch - continue
+2. Tab. Clopidogrel 75 mg - once daily after breakfast - for 1 year
+3. Tab. Atorvastatin 40 mg - once daily at bedtime - continue
+4. Tab. Metoprolol 25 mg - twice daily after breakfast and after dinner - continue
+5. Tab. Metformin 500 mg - twice daily after breakfast and after dinner - continue
+6. Tab. Pantoprazole 40 mg - once daily before breakfast - for 4 weeks
+7. Tab. Paracetamol 500 mg - when needed for pain, up to three times a day - 5 days
+
+Diet: Low salt (less than 5 g a day), diabetic diet, limit fluids to 1.5 litres a day for 2 weeks. Avoid fried food.
+Activity: Walk 10 minutes twice daily, increase by 5 minutes each week. Deep breathing exercises with spirometer 10 times every hour while awake. Arm raises within comfort. Do not lift more than 2 kg for 6 weeks. No driving for 6 weeks.
+Wound care: Keep chest and leg wounds clean and dry. Shower from day 10.
+
+Follow-up:
+- Cardiology OPD review on ${dmy(ahead(5))} with ECG.
+- Suture removal at surgical OPD on ${dmy(ahead(2))}.
+- Fasting lipid profile and HbA1c after 3 months, on ${dmy(ahead(80))}.
+- Cardiac rehabilitation from ${dmy(ahead(12))}.
+
+Return to emergency if: chest pain, breathlessness, fever above 100.4 F, redness or discharge from the wound, fainting, sudden weight gain of more than 2 kg in 2 days, or swelling of legs.
+Doctor: Dr. A. Kumar (sample), Cardiothoracic Surgery.`;
+
+    const summary = `## What happened
+- You were admitted on ${dmy(admitted)} and had **heart bypass surgery (CABG x3)** on ${dmy(ago(12))}. The report describes narrowing in three heart arteries, which is consistent with **coronary artery disease**.
+- Recovery after the operation appears to have gone smoothly, and you went home on ${dmy(discharged)}.
+- The report also mentions **high blood pressure** and **type 2 diabetes**.
+
+## Your medicines
+- **Aspirin 75 mg**: once a day after lunch. Helps prevent blood clots.
+- **Clopidogrel 75 mg**: once a day after breakfast, for 1 year. Keeps the new grafts open.
+- **Atorvastatin 40 mg**: once at bedtime. Lowers cholesterol.
+- **Metoprolol 25 mg**: after breakfast and after dinner. Slows and protects the heart.
+- **Metformin 500 mg**: after breakfast and after dinner. Controls blood sugar.
+- **Pantoprazole 40 mg**: before breakfast, for 4 weeks. Protects the stomach.
+- **Paracetamol 500 mg**: only when needed for pain, up to three times a day, for 5 days.
+
+> ⚠️ Make sure to double-check the physical label to confirm accurate dosing details.
+
+## Home care
+- **Walking**: 10 minutes twice a day, adding 5 minutes each week.
+- **Breathing exercises** with the spirometer, 10 times every hour while awake.
+- **Food**: low salt (under 5 g a day), diabetic diet, and no more than **1.5 litres of fluid** a day for 2 weeks. Avoid fried food.
+- **Wounds**: keep the chest and leg wounds clean and dry. You can shower from day 10.
+- Do not lift more than **2 kg** or drive for **6 weeks**.
+
+## Follow-up
+- **Suture removal**: ${dmy(ahead(2))}, surgical OPD.
+- **Cardiology review with ECG**: ${dmy(ahead(5))}.
+- **Cardiac rehabilitation** starts ${dmy(ahead(12))}.
+- **Fasting lipid profile and HbA1c**: ${dmy(ahead(80))}.
+
+## Warning signs: go to emergency
+- Chest pain or breathlessness
+- Fever above 100.4 °F
+- Redness or discharge from a wound
+- Fainting
+- Weight gain of more than 2 kg in 2 days, or swollen legs`;
+
+    set('neutrixReport::' + ISSUE, {
+        summaries: { English: summary }, reportText, billText: '', language: 'English',
+        files: [{ name: 'Sample discharge summary.pdf', size: 0 }], bills: [],
+        dischargeName: 'Sample discharge summary.pdf', billName: '', createdAt: created,
+        firstSummary: { English: summary }, firstFiles: [{ name: 'Sample discharge summary.pdf', size: 0 }], firstBills: [],
+        updates: [], summaryHistory: [{ kind: 'first', createdAt: created, files: 'Sample discharge summary.pdf', summary: { English: summary } }]
+    });
+
+    const D = (medicine, strength, slot, en, ml, pen, pml, duration) => ({ medicine, strength, dose: '1 tablet', slot, timing_assumed: false,
+        instruction_en: en, instruction_ml: ml, purpose_en: pen, purpose_ml: pml, duration });
+    const doses = [
+        D('Tab. Pantoprazole', '40 mg', 'morning', 'Before breakfast', 'പ്രഭാതഭക്ഷണത്തിന് മുമ്പ്', 'Protects the stomach', 'വയറിനെ സംരക്ഷിക്കുന്നു', '4 weeks'),
+        D('Tab. Clopidogrel', '75 mg', 'morning', 'After breakfast', 'പ്രഭാതഭക്ഷണത്തിന് ശേഷം', 'Keeps the new grafts open', 'പുതിയ ഗ്രാഫ്റ്റുകൾ തുറന്നിരിക്കാൻ', '1 year'),
+        D('Tab. Metoprolol', '25 mg', 'morning', 'After breakfast', 'പ്രഭാതഭക്ഷണത്തിന് ശേഷം', 'Slows and protects the heart', 'ഹൃദയത്തെ സംരക്ഷിക്കുന്നു', 'Continue'),
+        D('Tab. Metformin', '500 mg', 'morning', 'After breakfast', 'പ്രഭാതഭക്ഷണത്തിന് ശേഷം', 'Controls blood sugar', 'രക്തത്തിലെ പഞ്ചസാര നിയന്ത്രിക്കുന്നു', 'Continue'),
+        D('Tab. Aspirin', '75 mg', 'afternoon', 'After lunch', 'ഉച്ചഭക്ഷണത്തിന് ശേഷം', 'Helps prevent blood clots', 'രക്തം കട്ടപിടിക്കുന്നത് തടയുന്നു', 'Continue'),
+        D('Tab. Metoprolol', '25 mg', 'night', 'After dinner', 'അത്താഴത്തിന് ശേഷം', 'Slows and protects the heart', 'ഹൃദയത്തെ സംരക്ഷിക്കുന്നു', 'Continue'),
+        D('Tab. Metformin', '500 mg', 'night', 'After dinner', 'അത്താഴത്തിന് ശേഷം', 'Controls blood sugar', 'രക്തത്തിലെ പഞ്ചസാര നിയന്ത്രിക്കുന്നു', 'Continue'),
+        D('Tab. Atorvastatin', '40 mg', 'night', 'At bedtime', 'ഉറങ്ങുന്നതിന് മുമ്പ്', 'Lowers cholesterol', 'കൊളസ്ട്രോൾ കുറയ്ക്കുന്നു', 'Continue')
+    ].map((d, i) => ({ ...d, id: 'v0d' + i }));
+    const start = dk(ago(7));
+    const ticks = {};
+    const at = (d, h) => { const x = new Date(d); x.setHours(h, 10 + Math.floor(Math.random() * 30), 0, 0); return x.toISOString(); };
+    for (let n = 7; n >= 1; n--) {
+        const day = ago(n), k = dk(day), t = {};
+        doses.forEach(d => {
+            if (n === 4 && d.slot === 'afternoon') return;          // one missed dose, for realism
+            t[d.id] = at(day, { morning: 8, afternoon: 13, evening: 18, night: 21 }[d.slot] || 9);
+        });
+        ticks[k] = t;
+    }
+    // today: the morning doses are done if it's past 9 am
+    const now = new Date(), tt = {};
+    if (now.getHours() >= 9) doses.filter(d => d.slot === 'morning').forEach(d => { tt[d.id] = at(now, 8); });
+    ticks[dk(now)] = tt;
+    set('neutrixSchedule::' + ISSUE, { reportId: created, version: `${created}|0`, createdAt: created, startDate: start,
+        versions: [{ from: start, at: created, doses }], ticks });
+
+    // a week of Healing Score check-ins, slowly getting better
+    const score = (p, e, a) => Math.round((10 - p) / 10 * 40 + (e - 1) / 4 * 30 + (a - 1) / 4 * 30);
+    const days = {};
+    [[6, 2, 2], [6, 2, 3], [5, 3, 3], [5, 3, 3], [4, 3, 3], [4, 3, 4], [3, 4, 4]].forEach(([p, e, a], i) => {
+        const d = ago(7 - i);
+        days[dk(d)] = { p, e, a, s: score(p, e, a), at: at(d, 10) };
+    });
+    set('neutrixHealing::' + ISSUE, { days });
+
+    // drinks today
+    const fl = {}; fl[dk(now)] = [{ k: 'water', ml: 250, t: at(now, 8) }, { k: 'tea', ml: 150, t: at(now, 9) }];
+    set('neutrixFluid::' + ISSUE, { days: fl });
+
+    location.replace('index.html');
+})();
+</script>
+</body>
+</html>

@@ -8,7 +8,7 @@
 //   when the internet comes back.
 // - Never cached: the AI (/api/...), sign-in and the database (Firebase) — they need the internet.
 // =====================================================
-const VERSION = 'neutrix-v62i';
+const VERSION = 'neutrix-v62j';
 const CACHE = VERSION;
 
 // Saved on the first visit, so every page works offline even if it was never opened before
@@ -18,7 +18,7 @@ const PAGES = [
     'progress.html', 'profile.html', 'body3d.html', 'care.html', 'doctor-card.html', 'family.html', 'caregiver.html', 'privacy.html', 'emergency.html', 'emergency-card.html', 'distress.html', 'careflow.html', 'foodcheck.html', 'privacy-policy.html', 'offline.html'
 ];
 const FILES = [
-    'common.js', 'issue-scope.js', 'neutrix-cloud.js', 'firebase-config.js', 'account-menu.js', 'monsoon.js', 'monsoon.css', 'feedback.js', 'chat.js',
+    'common.js', 'issue-scope.js', 'neutrix-cloud.js', 'firebase-config.js', 'account-menu.js', 'monsoon.js', 'monsoon.css', 'demo-mode.js', 'feedback.js', 'chat.js',
     'nx-charts.js', 'visuals.js', 'camera-capture.js', 'calendar-reminders.js', 'checkup-calendar.js', 'ai-sections.js', 'history.js',
     'summary.js', 'report.js', 'schedule.js', 'checkups.js', 'improvements.js', 'exercise.js', 'exercise-pose.js',
     'issues.js', 'profile.js', 'signin.js', 'home.js', 'tracker&briefing.js', 'pwa.js', 'native-app.js', 'app-shell.js', 'assistant.js', 'nx-care.js', 'care.js', 'doctor-card.js', 'emergency-card.js', 'nx-env.js', 'teachback.js', 'nx-notify.js', 'family.js', 'family-page.js', 'caregiver.js', 'privacy.js', 'symptoms.js', 'pill-photo.js', 'vendor/qrcode.js', 'body3d.js', 'body3d.css', 'assets/body/body.bin', 'careflow.js', 'person-scope.js', 'nx-extras.js', 'food-engine.js', 'foodcheck.js', 'foodcheck.css', 'assets/food/foods.json',

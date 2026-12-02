@@ -199,6 +199,9 @@ Newest features:
   Weather / next Check-up numbers, and tools grouped as Understand, Medicines & care, Every day, Doctor & family).
   In every design: tick the next dose ("I took them", with Undo), check in, search tools (press /), pin favourite
   tools with the ★ so they stay on top. Works in light and dark mode, English and Malayalam.
+- Live demo ("▶ Try the live demo" on the website, and "Try it yourself" under the app tour): opens the real app in a
+  new tab with a sample patient (Asha, after heart bypass surgery), no sign-in. Nothing is saved to any account and
+  nothing is emailed or sent; it disappears when the tab closes. "Exit demo" (orange bar at the bottom) goes back.
 - Monsoon mode (account menu: tap the profile picture at the top right, then the "🌧️ Monsoon mode" switch): a second
   design for the whole website and app pages: rain-washed Kerala greens, misty sky and soft falling rain, a ripple where
   you tap. Works in light and dark mode. Tap the switch again (or "Switch back" on the toast) for the Standard design.

@@ -183,7 +183,7 @@
     document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'fcxNew') { const b = document.querySelector('[data-fx-new]'); b && b.click(); } });
 
     const css = `
-    .fcx-tools { display: grid; gap: 10px; margin: 12px 0 14px; }
+    .fcx-tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 12px 0 14px; } .fcx-tools > * { min-width: 0; }
     .fcx-fluid { border: 1px solid var(--border-color, #e5e5e5); border-radius: 18px; padding: 12px 14px; }
     .fcx-fluid.near { border-color: #f59e0b; background: rgba(245,158,11,.06); } .fcx-fluid.over { border-color: #dc2626; background: rgba(220,38,38,.06); }
     .fcx-fl-top { display: flex; justify-content: space-between; font-size: 15px; } .fcx-fl-top span { font-weight: 800; }

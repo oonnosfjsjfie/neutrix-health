@@ -2,6 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
+    <script src="demo-mode.js?v=20261202a"></script>
     <link rel="icon" type="image/png" href="assets/favicon.png">
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#000000">
@@ -12,7 +13,7 @@
     <link rel="apple-touch-icon" href="assets/neutrix-icon.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Neutrix Health | Getting Started & Product Hub</title>
-    <link rel="stylesheet" href="home.css?v=20261202a">
+    <link rel="stylesheet" href="home.css?v=20261202b">
     <!-- Accounts: shows Sign In or the profile picture in the top right -->
     <script src="firebase-config.js?v=20261128t"></script>
     <script src="neutrix-cloud.js?v=20261201b"></script>
@@ -75,70 +76,112 @@
                 </span>
 
                 <h1 class="hero-title">Small signals.<br>Clear recovery.</h1>
-                <p class="hero-subtitle">Converting complex hospital discharge summaries and prescriptions into simple, clear, and actionable home recovery plans.</p>
+                <p class="hero-subtitle">Your hospital discharge papers, turned into a simple daily plan for getting better at home, in English or Malayalam.</p>
 
                 <div class="hero-cta-group">
                     <a href="issues.html" target="_blank" rel="noopener" class="btn-hero-primary glow-pulse">Launch Patient Portal →</a>
-                    <a href="#features" class="btn-hero-secondary">Explore Core Features</a>
+                    <a href="demo.html" target="_blank" rel="noopener" class="btn-hero-secondary hx-demo">▶ Try the live demo</a>
                     <a href="get-app.html" class="btn-hero-secondary nx-get-app">📱 Get the Android app</a>
                 </div>
 
-                <!-- Showcase Cards Grid -->
+                <!-- Showcase Cards Grid: the newest highlights -->
                 <div class="hero-cards-grid">
                     <div class="hero-card tilt-card scroll-reveal">
                         <div class="card-visual-header">
-                            <svg class="card-svg-graphic" viewBox="0 0 300 120" xmlns="http://www.w3.org/2000/svg">
+                            <svg class="card-svg-graphic" viewBox="0 0 300 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Live map with a moving location pin">
                                 <rect width="300" height="120" rx="8" fill="#121212"/>
-                                <rect x="20" y="25" width="180" height="12" rx="6" fill="#ffffff" class="glow-element" opacity="0.9"/>
-                                <rect x="20" y="48" width="120" height="8" rx="4" fill="#666666"/>
-                                <rect x="20" y="64" width="220" height="8" rx="4" fill="#333333"/>
-                                <rect x="20" y="80" width="90" height="18" rx="9" fill="#ffffff"/>
-                                <text x="35" y="93" font-size="9" font-weight="bold" fill="#000">AI SUMMARY</text>
+                                <path d="M0 40 H300 M0 82 H300 M70 0 V120 M150 0 V120 M232 0 V120" stroke="#222" stroke-width="7"/>
+                                <path d="M40 100 C80 90 100 60 150 60" stroke="#ef4444" stroke-width="3" fill="none" stroke-dasharray="5 5" opacity=".7"/>
+                                <circle cx="150" cy="60" r="22" fill="#ef4444" opacity=".15" class="glow-element"/>
+                                <circle cx="150" cy="60" r="8" fill="#ef4444"/>
+                                <circle cx="150" cy="60" r="3" fill="#fff"/>
+                                <circle cx="232" cy="30" r="6" fill="#10b981"/>
+                                <rect x="196" y="92" width="92" height="20" rx="10" fill="#2a0808" stroke="#7f1d1d"/>
+                                <text x="208" y="106" font-size="9.5" font-weight="bold" fill="#fca5a5">● LIVE · 6 m</text>
                             </svg>
                         </div>
                         <div class="card-tag">01</div>
-                        <h3>AI Discharge Explainer</h3>
-                        <p>Translates hospital summaries into plain Malayalam or English instructions.</p>
+                        <h3>Distress Button</h3>
+                        <p>Shares your live location on Neutrix’s own map. Family get a loud siren alert, and helpers can share where they are too.</p>
                     </div>
 
                     <div class="hero-card tilt-card scroll-reveal">
                         <div class="card-visual-header">
-                            <svg class="card-svg-graphic" viewBox="0 0 300 120" xmlns="http://www.w3.org/2000/svg">
+                            <svg class="card-svg-graphic" viewBox="0 0 300 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Healing score rising over a week">
                                 <rect width="300" height="120" rx="8" fill="#121212"/>
-                                <rect x="20" y="20" width="75" height="24" rx="12" fill="#222222" stroke="#444" stroke-width="1"/>
-                                <text x="32" y="35" font-size="9" fill="#fff" font-family="monospace">08:00 AM</text>
-                                <rect x="105" y="20" width="75" height="24" rx="12" fill="#222222" stroke="#444" stroke-width="1"/>
-                                <text x="117" y="35" font-size="9" fill="#fff" font-family="monospace">08:00 PM</text>
-                                <circle cx="210" cy="32" r="10" fill="#10b981" class="glow-element"/>
-                                <path d="M205 32 L208 35 L215 28" stroke="#fff" stroke-width="2" fill="none"/>
-                                <rect x="20" y="65" width="260" height="35" rx="6" fill="#1c1c1c"/>
-                                <text x="32" y="86" font-size="11" font-weight="bold" fill="#fff">Paracetamol 500mg • After Food</text>
+                                <circle cx="56" cy="60" r="34" fill="none" stroke="#222" stroke-width="8"/>
+                                <circle cx="56" cy="60" r="34" fill="none" stroke="#10b981" stroke-width="8" stroke-linecap="round" stroke-dasharray="152 214" transform="rotate(-90 56 60)" class="glow-element"/>
+                                <text x="56" y="67" font-size="20" font-weight="bold" fill="#fff" text-anchor="middle">71</text>
+                                <rect x="118" y="78" width="16" height="22" rx="4" fill="#334155"/>
+                                <rect x="142" y="72" width="16" height="28" rx="4" fill="#334155"/>
+                                <rect x="166" y="66" width="16" height="34" rx="4" fill="#475569"/>
+                                <rect x="190" y="58" width="16" height="42" rx="4" fill="#475569"/>
+                                <rect x="214" y="50" width="16" height="50" rx="4" fill="#10b981" opacity=".7"/>
+                                <rect x="238" y="40" width="16" height="60" rx="4" fill="#10b981" opacity=".85"/>
+                                <rect x="262" y="30" width="16" height="70" rx="4" fill="#10b981"/>
+                                <text x="118" y="30" font-size="10" font-weight="bold" fill="#6ee7b7">HEALING WELL · UP 13</text>
                             </svg>
                         </div>
                         <div class="card-tag">02</div>
-                        <h3>DoseGuard Manager</h3>
-                        <p>Structured daily schedule for medicines, dosage timing, and food guidance.</p>
+                        <h3>Healing Score</h3>
+                        <p>A one-minute daily check-in on pain, energy and appetite, turned into a score family can follow.</p>
                     </div>
 
                     <div class="hero-card tilt-card scroll-reveal">
                         <div class="card-visual-header">
-                            <svg class="card-svg-graphic" viewBox="0 0 300 120" xmlns="http://www.w3.org/2000/svg">
+                            <svg class="card-svg-graphic" viewBox="0 0 300 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="3D body with the affected area glowing red">
                                 <rect width="300" height="120" rx="8" fill="#121212"/>
-                                <circle cx="45" cy="40" r="16" fill="#ef4444" opacity="0.2"/>
-                                <circle cx="45" cy="40" r="8" fill="#ef4444" class="glow-element"/>
-                                <text x="75" y="38" font-size="12" font-weight="bold" fill="#ffffff">Safety Alert Check</text>
-                                <text x="75" y="52" font-size="9" fill="#888888">Checked every time symptoms are saved</text>
-                                <rect x="20" y="75" width="260" height="26" rx="6" fill="#2a0808" stroke="#7f1d1d" stroke-width="1"/>
-                                <text x="32" y="92" font-size="10" font-weight="bold" fill="#fca5a5">⚠️ Chest Pain → Urgent Care Warning</text>
+                                <g fill="none" stroke="#3b82f6" stroke-opacity=".55" stroke-width="1.6">
+                                    <circle cx="150" cy="20" r="11"/>
+                                    <path d="M150 31 V40 M128 42 Q150 36 172 42 L178 82 M128 42 L122 82 M138 44 L140 104 M162 44 L160 104 M140 76 H160"/>
+                                </g>
+                                <circle cx="156" cy="54" r="13" fill="#ef4444" opacity=".2" class="glow-element"/>
+                                <circle cx="156" cy="54" r="6" fill="#ef4444"/>
+                                <path d="M162 54 H214" stroke="#ef4444" stroke-width="1.2"/>
+                                <rect x="214" y="44" width="76" height="20" rx="10" fill="#2a0808" stroke="#7f1d1d"/>
+                                <text x="224" y="58" font-size="9.5" font-weight="bold" fill="#fca5a5">Heart · tap</text>
+                                <text x="14" y="22" font-size="8.5" fill="#60a5fa" font-family="monospace">BODY SCAN</text>
                             </svg>
                         </div>
                         <div class="card-tag">03</div>
-                        <h3>Red-Flag Safety</h3>
-                        <p>Danger signs in the symptoms you log (like chest pain or trouble breathing) trigger an urgent-care warning.</p>
+                        <h3>3D View</h3>
+                        <p>Your own body in 3D, with the areas your report talks about glowing red. Tap one to see what happened.</p>
                     </div>
                 </div>
             </div>
         </section>
+        <!-- See it in action: real screens from the live demo, playing on their own -->
+        <section id="tour" class="doc-block hx-tour scroll-reveal" aria-label="See Neutrix in action">
+            <div class="block-container">
+                <div class="center-header">
+                    <span class="section-label">SEE IT IN ACTION</span>
+                    <h2 class="serif-heading">The real app, with a sample patient</h2>
+                </div>
+                <div class="hx-wrap margin-top-lg">
+                    <div class="hx-steps" role="group" aria-label="Screens">
+                    <button type="button" class="hx-step on" data-i="0" aria-pressed="true"><b>Your day at a glance</b><small>The next medicine with a live countdown, today’s check-in and the weather warnings.</small><i class="hx-bar"><i></i></i></button>
+                    <button type="button" class="hx-step" data-i="1" aria-pressed="false"><b>Your report in plain words</b><small>What happened, every medicine and the warning signs, from your own discharge papers.</small><i class="hx-bar"><i></i></i></button>
+                    <button type="button" class="hx-step" data-i="2" aria-pressed="false"><b>Tick each dose</b><small>A daily checklist made from the prescription, with the line in the report it came from.</small><i class="hx-bar"><i></i></i></button>
+                    <button type="button" class="hx-step" data-i="3" aria-pressed="false"><b>“Can I eat this?”</b><small>Any food, checked against your diet orders, lab values and medicines.</small><i class="hx-bar"><i></i></i></button>
+                    <button type="button" class="hx-step" data-i="4" aria-pressed="false"><b>Focus mode for foggy days</b><small>Everything else fades away and only one thing to do stays.</small><i class="hx-bar"><i></i></i></button>
+                    <button type="button" class="hx-step" data-i="5" aria-pressed="false"><b>Emergency Card</b><small>A QR code that tells anyone your blood group, allergies, blood thinners and who to call.</small><i class="hx-bar"><i></i></i></button>
+                    </div>
+                    <figure class="hx-frame">
+                        <div class="hx-chrome" aria-hidden="true"><i></i><i></i><i></i><span>neutrix-health.onrender.com</span></div>
+                        <div class="hx-screens">
+                        <img src="assets/tour/dashboard.jpg?v=1" alt="Neutrix: Your day at a glance" loading="eager" class="on" width="1280" height="800">
+                        <img src="assets/tour/summary.jpg?v=1" alt="Neutrix: Your report in plain words" loading="lazy" class="" width="1280" height="800">
+                        <img src="assets/tour/schedule.jpg?v=1" alt="Neutrix: Tick each dose" loading="lazy" class="" width="1280" height="800">
+                        <img src="assets/tour/food.jpg?v=1" alt="Neutrix: “Can I eat this?”" loading="lazy" class="" width="1280" height="800">
+                        <img src="assets/tour/focus.jpg?v=1" alt="Neutrix: Focus mode for foggy days" loading="lazy" class="" width="1280" height="800">
+                        <img src="assets/tour/emergency.jpg?v=1" alt="Neutrix: Emergency Card" loading="lazy" class="" width="1280" height="800">
+                        </div>
+                        <figcaption class="hx-cap"><a href="demo.html" target="_blank" rel="noopener" class="hx-try">▶ Try it yourself, no sign-in</a><button type="button" class="hx-play" aria-label="Pause the tour">❚❚</button></figcaption>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
 
         <!-- Section 2: Problem & Solution -->
         <section id="overview" class="doc-block dark-bg scroll-reveal">
@@ -585,7 +628,7 @@
         </div>
     </footer>
 
-    <script src="home.js?v=20261202a"></script>
+    <script src="home.js?v=20261202b"></script>
     <script src="account-menu.js?v=20261202a"></script>
     <script src="feedback.js?v=20261030c"></script>
     <script>
