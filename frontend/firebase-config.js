@@ -18,7 +18,9 @@ window.NEUTRIX_FIREBASE_CONFIG = {
 // from the live server (the same file the website gets), and keep a copy on the phone for offline starts.
 (function () {
     const C = window.NEUTRIX_FIREBASE_CONFIG;
-    if (!window.NX_BUNDLED || !C || !/PASTE/.test(C.apiKey || '')) return;
+    // (the Android app's pages run on this phone: https://localhost or http://127.0.0.1:port)
+    const onPhone = window.NX_BUNDLED || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    if (!onPhone || !C || !/PASTE/.test(C.apiKey || '')) return;
     const URL = 'https://neutrix-health.onrender.com/firebase-config.js';
     const good = c => c && c.apiKey && !/PASTE/.test(c.apiKey);
     let saved = null;

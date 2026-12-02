@@ -31,7 +31,7 @@
     function how() {
         $('famHowTitle').textContent = L('How it works', 'എങ്ങനെ പ്രവർത്തിക്കുന്നു');
         $('famHow').innerHTML = [
-            L('Make a code for one person. Each code works once, for 24 hours, and a new code is made every time, so an old or forwarded code is useless.', 'ഒരാൾക്ക് ഒരു കോഡ്. ഓരോ കോഡും ഒരിക്കൽ മാത്രം, 24 മണിക്കൂർ. ഓരോ തവണയും പുതിയ കോഡ്.'),
+            L('Make a code for one person. They must use it within 24 hours, and it works only once, so an old or forwarded code is useless. Once they use it, they keep seeing your updates until you or they turn it off.', 'ഒരാൾക്ക് ഒരു കോഡ്. ഓരോ കോഡും ഒരിക്കൽ മാത്രം, 24 മണിക്കൂർ. ഓരോ തവണയും പുതിയ കോഡ്.'),
             L('They sign in to Neutrix with their own account, open “Looking after” and type the code. Their name appears in “Who can see” here.', 'അവർ സ്വന്തം അക്കൗണ്ടിൽ സൈൻ ഇൻ ചെയ്ത് “Looking after”-ൽ കോഡ് ടൈപ്പ് ചെയ്യുക. അവരുടെ പേര് ഇവിടെ കാണാം.'),
             L('Choose what each person sees: everything (doses, red flags, reports, progress report, exercise, 3D view, doctor messages) or only doses and alerts. Never your profile.', 'ഓരോരുത്തരും കാണുന്നത് തിരഞ്ഞെടുക്കുക: എല്ലാം, അല്ലെങ്കിൽ ഡോസുകളും അലേർട്ടുകളും മാത്രം. പ്രൊഫൈൽ ഒരിക്കലും ഇല്ല.'),
             L('Stop it for one person, or for everyone, at any time. They lose access at once.', 'ഒരാൾക്കോ എല്ലാവർക്കുമോ എപ്പോൾ വേണമെങ്കിലും നിർത്താം. അപ്പോൾ തന്നെ കാണാനാകില്ല.'),
@@ -112,10 +112,10 @@
             <button type="button" class="fs-btn primary" id="fsMake"${busy ? ' disabled' : ''}>🔑 ${esc(busy === 'invite' ? L('Making a code…', 'കോഡ് ഉണ്ടാക്കുന്നു…') : L('Make a new code', 'പുതിയ കോഡ് ഉണ്ടാക്കുക'))}</button>
             ${fresh ? (() => {
                 const link = (window.NX_PUBLIC_BASE || location.origin + location.pathname.replace(/[^/]*$/, '')) + 'caregiver.html?code=' + fresh.code;
-                const msg = L(`${fresh.label ? fresh.label + ', ' : ''}I'm sharing how my medicines are going on Neutrix Health. Open ${link} (sign in) and use this code: ${F.fmtCode(fresh.code)}. It works once, for 24 hours.`,
+                const msg = L(`${fresh.label ? fresh.label + ', ' : ''}I'm sharing how my medicines are going on Neutrix Health. Open ${link} (sign in) and use this code: ${F.fmtCode(fresh.code)}. Use it within 24 hours; after that you'll keep seeing my updates until one of us turns it off.`,
                     `Neutrix Health-ൽ എന്റെ മരുന്നുകൾ പങ്കിടുന്നു. ${link} തുറന്ന് (സൈൻ ഇൻ ചെയ്ത്) ഈ കോഡ് ഉപയോഗിക്കുക: ${F.fmtCode(fresh.code)}. ഒരിക്കൽ മാത്രം, 24 മണിക്കൂർ.`);
                 return `<div class="fs-code"><div class="c">${esc(F.fmtCode(fresh.code))}</div>
-                    <p>${esc(L(`For ${fresh.label || 'one person'} · ${lvlName(fresh.level)} · works once, until ${new Date(fresh.exp).toLocaleString(localeFor(), { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`, `${fresh.label || 'ഒരാൾക്ക്'} · ${lvlName(fresh.level)} · ഒരിക്കൽ മാത്രം`))}</p>
+                    <p>${esc(L(`For ${fresh.label || 'one person'} · ${lvlName(fresh.level)} · use it once, before ${new Date(fresh.exp).toLocaleString(localeFor(), { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`, `${fresh.label || 'ഒരാൾക്ക്'} · ${lvlName(fresh.level)} · ഒരിക്കൽ മാത്രം`))}</p>
                     <div class="fs-btns"><button type="button" class="fs-btn" id="fsCopy" data-msg="${esc(msg)}">📋 ${esc(L('Copy message', 'സന്ദേശം പകർത്തുക'))}</button>
                     <a class="fs-btn" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">🟢 ${esc(L('Send on WhatsApp', 'WhatsApp-ൽ അയയ്ക്കുക'))}</a></div></div>`;
             })() : ''}</div>`;

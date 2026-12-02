@@ -8,7 +8,7 @@
 //   when the internet comes back.
 // - Never cached: the AI (/api/...), sign-in and the database (Firebase) — they need the internet.
 // =====================================================
-const VERSION = 'neutrix-v62l';
+const VERSION = 'neutrix-v62m';
 const CACHE = VERSION;
 
 // Saved on the first visit, so every page works offline even if it was never opened before
@@ -71,6 +71,10 @@ async function networkFirst(request, isPage) {
     } catch (err) {
         const saved = await cache.match(request) || await cache.match(request, { ignoreSearch: true });
         if (saved) return saved;
+        // The server may just be waking up (free hosting sleeps): keep waiting instead of saying "offline"
+        if (err && err.message === 'slow') {
+            try { const late = await fetch(request); if (late && late.ok) cache.put(request, late.clone()).catch(() => {}); return late; } catch (e) {}
+        }
         if (isPage) return (await cache.match('offline.html')) || Response.error();
         throw err;
     }

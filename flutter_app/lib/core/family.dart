@@ -77,6 +77,17 @@ class Family {
         alerts.add(_cut('💊 ${x.title}', 140));
       }
     }
+    // Red flags from the Recovery Tracker (danger signs typed in the last 3 days) go first
+    final danger = RegExp(r'chest pain|difficulty breathing|breathless|severe bleeding|faint|unconscious|severe stomach pain|blood in stool|high fever', caseSensitive: false);
+    final flags = Data.tracker().where((t) {
+      final at = DateTime.tryParse('${t['at']}');
+      return at != null && at.isAfter(since) && danger.hasMatch('${t['symptoms'] ?? ''}');
+    }).toList();
+    for (final t in flags.skip(flags.length > 2 ? flags.length - 2 : 0)) {
+      final at = DateTime.parse('${t['at']}').toLocal();
+      final h = at.hour % 12 == 0 ? 12 : at.hour % 12, mm = at.minute.toString().padLeft(2, '0');
+      alerts.insert(0, _cut('🚩 Red flag: ${_cut('${t['symptoms']}', 80)} (${at.day} ${_mon[at.month - 1]}, $h:$mm ${at.hour < 12 ? 'am' : 'pm'}). Told to get urgent care.', 140));
+    }
     out['alerts'] = alerts.take(5).toList();
     // Healing Score (daily check-in) for family
     try {
@@ -351,6 +362,10 @@ class Family {
         update();
         watchMine();
       }
+    });
+    // A new day (and every 30 minutes while the app is open): family see today's doses, not yesterday's
+    Timer.periodic(const Duration(minutes: 30), (_) {
+      if (share() != null) update();
     });
     KV.i.addListener(() {
         if (share() == null) return;

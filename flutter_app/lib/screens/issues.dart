@@ -552,7 +552,7 @@ void _personSheet(BuildContext context, Map<String, dynamic>? p) {
                                           : e == 'used'
                                               ? Data.L('That code was already used. Ask them for a new one.', 'ആ കോഡ് ഉപയോഗിച്ചു. പുതിയത് ചോദിക്കുക.')
                                               : e == 'expired'
-                                                  ? Data.L('That code has expired (24 hours). Ask them for a new one.', 'കോഡ് കാലഹരണപ്പെട്ടു.')
+                                                  ? Data.L('That code was not used within 24 hours. Ask them for a new one. (Once a code is used, sharing stays on until one of you turns it off.)', 'കോഡ് കാലഹരണപ്പെട്ടു.')
                                                   : e == 'own'
                                                       ? Data.L('That is your own code: give it to them instead.', 'ഇത് നിങ്ങളുടെ സ്വന്തം കോഡാണ്.')
                                                       : Data.L('Could not connect. Check the internet and try again.', 'കണക്റ്റ് ചെയ്യാനായില്ല.');

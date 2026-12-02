@@ -150,6 +150,21 @@ def push_distress_to(req: DistressToRequest, authorization: str = Header("")):
         return {"ok": False, "message": "Could not send."}
 
 
+@app.post("/api/auth/web-token")
+def auth_web_token(authorization: str = Header("")):
+    """The Flutter app's pages sign in to Firebase as the same person (family sharing, live map)."""
+    token = authorization.split(" ", 1)[1] if authorization.lower().startswith("bearer ") else ""
+    try:
+        return {"ok": True, "token": push.web_token(token)}
+    except admin_tools.AdminNotConfigured as e:
+        return {"ok": False, "message": str(e), "setup": True}
+    except PermissionError as e:
+        return {"ok": False, "message": str(e)}
+    except Exception as e:
+        print(f"[auth] web token failed: {e}")
+        return {"ok": False, "message": "Could not sign in the page."}
+
+
 @app.get("/api/push/sweep")
 def push_sweep():
     """Run every 30 minutes by GitHub Actions: doses past their time and not ticked -> family's phones."""

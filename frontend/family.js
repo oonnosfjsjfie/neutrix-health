@@ -56,6 +56,10 @@
         const since = Date.now() - 3 * 86400000;
         (storeGet('neutrixSymptoms') || []).filter(s => new Date(s.at).getTime() >= since && (s.severity === 'severe' || /chest pain|breathless|faint|bleeding|weakness/i.test(s.symptoms.join(' '))))
             .slice(-3).forEach(s => out.alerts.push(`${s.symptoms.join(', ')} (${s.severity}, ${new Date(s.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })})`.slice(0, 140)));
+        // Red flags from the Recovery Tracker (danger signs typed in the last 3 days) go first
+        const DANGER = /chest pain|difficulty breathing|breathless|severe bleeding|faint|unconscious|severe stomach pain|blood in stool|high fever/i;
+        (storeGet('neutrixTracker') || []).filter(t => t && t.at && new Date(t.at).getTime() >= since && DANGER.test(String(t.symptoms || ''))).slice(-2).reverse()
+            .forEach(t => out.alerts.unshift(`🚩 Red flag: ${String(t.symptoms).slice(0, 80)} (${new Date(t.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}). Told to get urgent care.`.slice(0, 140)));
         out.alerts = out.alerts.slice(0, 5);
         // Healing Score (daily check-in) for family
         try { const hz = storeGet('neutrixHealing'); const d = hz && hz.days || {}; const k = todayK(); out.heal = d[k] ? d[k].s : -1; out.healPain = d[k] ? d[k].p : -1;
@@ -341,4 +345,7 @@
         more, summary, watching, setWatching, fmtCode, cleanCode, upgradeOld, pushAsk };
     // keep the shared copy fresh whenever a page with it opens, and hear about new viewers / reminders
     setTimeout(() => { upgradeOld().catch(() => {}).finally(() => { if (share()) { update(); watchMine(); } }); }, 1500);
+    // keep it fresh: when the page comes back into view and every 30 minutes (a new day shows today's doses)
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && share()) update(); });
+    setInterval(() => { if (share()) update(); }, 30 * 60000);
 })();

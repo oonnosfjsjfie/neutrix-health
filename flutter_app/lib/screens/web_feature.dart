@@ -203,6 +203,9 @@ class _WebFeatureState extends State<WebFeature> {
     for (final k in KV.i.keys) {
       if (k.toLowerCase().startsWith('neutrix')) data[k] = KV.i.get(k)!;
     }
+    // Firebase web settings for pages that read the database themselves (the Distress live map)
+    final fb = KV.i.get('nxFbConfig');
+    if (fb != null && !fb.contains('PASTE')) data['nxFbConfig'] = fb;
     data['neutrix_authenticated'] = 'true';
     if (Cloud.i.user?.email != null) data['neutrix_user_email'] = Cloud.i.user!.email!;
     // the person's data (the app's copy); the pages' own device settings stay

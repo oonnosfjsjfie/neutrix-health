@@ -86,6 +86,36 @@ def verify_user(id_token: str) -> str:
     return uid
 
 
+VERIFY_FROM = 1796194800  # 2026-12-02 07:00 UTC: email + password accounts made after this must confirm their email
+
+
+def web_token(id_token: str) -> str:
+    """The Flutter app's pages (family sharing, live map) sign in to Firebase as the same person: a short-lived
+    custom token for the uid in the app's own ID token. Unconfirmed new email accounts get none."""
+    if not id_token:
+        raise PermissionError("Please sign in again.")
+    from google.oauth2 import id_token as google_id_token
+    from google.auth.transport import requests as google_requests
+    try:
+        d = google_id_token.verify_firebase_token(id_token, google_requests.Request(), audience=admin_tools.firebase_project_id())
+    except Exception as e:
+        print(f"[auth] token check failed: {e}")
+        raise PermissionError("Your sign-in has expired. Please sign in again.")
+    uid = (d or {}).get("user_id") or (d or {}).get("sub")
+    if not uid:
+        raise PermissionError("Please sign in again.")
+    provider = ((d or {}).get("firebase") or {}).get("sign_in_provider", "")
+    if provider == "password" and not d.get("email_verified"):
+        from firebase_admin import auth
+        user = auth.get_user(uid, app=admin_tools._init())
+        made = (user.user_metadata.creation_timestamp or 0) / 1000
+        if made >= VERIFY_FROM:
+            raise PermissionError("Please confirm your email first.")
+    from firebase_admin import auth
+    t = auth.create_custom_token(uid, app=admin_tools._init())
+    return t.decode("utf-8") if isinstance(t, bytes) else str(t)
+
+
 def _tokens(db, uid: str) -> list:
     snap = db.collection("pushTokens").document(uid).get()
     t = (snap.to_dict() or {}).get("tokens") if snap.exists else None

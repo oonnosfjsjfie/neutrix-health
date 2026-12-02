@@ -5,12 +5,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'cloud.dart';
 import 'distress.dart';
 import 'voice.dart';
 
@@ -87,6 +89,19 @@ class WebBridge {
       case 'distressStop':
         await Distress.stop();
         return true;
+      case 'webToken':
+        {
+          // The page signs in to Firebase as the same person (family sharing, the live map)
+          final u = Cloud.i.user;
+          if (u == null) throw Exception('not-signed-in');
+          final id = await u.getIdToken();
+          final r = await http
+              .post(Uri.parse('$kServer/api/auth/web-token'), headers: {'Authorization': 'Bearer $id'})
+              .timeout(const Duration(seconds: 75));
+          final j = jsonDecode(r.body) as Map;
+          if (j['ok'] != true) throw Exception('${j['message'] ?? 'no token'}');
+          return {'token': j['token'], 'uid': u.uid};
+        }
       case 'version':
         return 'Flutter';
     }

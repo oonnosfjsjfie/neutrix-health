@@ -100,7 +100,8 @@
                 const auth = app.auth();
                 const db = app.firestore();
                 return { auth, db };
-            });
+            })
+            .catch(e => { ready = null; throw e; });   // a failed download can be tried again
         return ready;
     }
 
@@ -114,7 +115,29 @@
             });
         }
         const restored = await firstState;
-        return auth.currentUser || restored;   // currentUser is set right after signing in
+        const u = auth.currentUser || restored;   // currentUser is set right after signing in
+        // Inside the Flutter app: the app is signed in natively, so sign this page in as the same person
+        if (window.NX_EMBED && window.NxFlutterCall) {
+            const want = rawGet.call(localStorage, 'neutrixCloudUid');
+            if (!u || (want && u.uid !== want)) return embedSignIn(auth, u);
+        }
+        return u;
+    }
+    let embedTry = null;
+    function embedSignIn(auth, old) {
+        if (embedTry) return embedTry;
+        embedTry = (async () => {
+            try {
+                if (old) await auth.signOut();
+                const r = await window.NxFlutterCall('webToken');
+                const cred = await auth.signInWithCustomToken(r.token);
+                return cred.user;
+            } catch (e) {
+                console.warn('[cloud] app page sign-in', e);
+                return null;
+            } finally { setTimeout(() => { embedTry = null; }, 1000); }
+        })();
+        return embedTry;
     }
 
     // ---------- Firestore helpers ----------
@@ -462,7 +485,7 @@
     function startPageSync() {
         if (!configured || window.NX_EMBED) return;      // inside the Flutter app: it keeps and syncs the data
         // The website and the sign-in page are public: never force a sign-in there
-        const isPublic = /(^\/$|home\.html$|signin\.html$)/.test(location.pathname);
+        const isPublic = /(^\/$|home\.html$|signin\.html$|distress\.html$|emergency\.html$|get-app\.html$|privacy-policy\.html$|demo\.html$)/.test(location.pathname);
         if (isPublic) return;
         currentUser().then(async user => {
             if (!user || needsVerify(user)) {

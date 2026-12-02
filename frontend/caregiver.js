@@ -119,7 +119,7 @@
                 ${overdue.length ? `<div class="nxc-issue high"><b>${esc(L('Not ticked yet (time has passed)', 'ടിക്ക് ചെയ്തിട്ടില്ല (സമയം കഴിഞ്ഞു)'))}</b><ul>${overdue.map(p => `<li>${esc(p.m)} · ${esc(L(...SLOT_NAME[p.s] || SLOT_NAME.unclear))}</li>`).join('')}</ul></div>` : ''}
                 ${later.length ? `<p class="nxh-muted">${esc(L('Later today', 'ഇന്ന് പിന്നീട്'))}: ${esc(later.map(p => p.m).join(', '))}</p>` : ''}
                 ${!overdue.length && d.due && d.taken === d.due ? `<div class="nxc-ok">✅ ${esc(L('All of today’s doses are ticked.', 'ഇന്നത്തെ എല്ലാ ഡോസുകളും ടിക്ക് ചെയ്തു.'))}</div>` : ''}`
-                : `<p class="nxh-muted">${esc(L('No update today yet.', 'ഇന്ന് ഇതുവരെ അപ്ഡേറ്റ് ഇല്ല.'))}</p>`}
+                : `<p class="nxh-muted">${esc(L('No update today yet.', 'ഇന്ന് ഇതുവരെ അപ്ഡേറ്റ് ഇല്ല.'))}${d.day && d.due ? esc(L(` Last update (${new Date(d.day + 'T00:00:00').toLocaleDateString(localeFor(), { weekday: 'short', day: 'numeric', month: 'short' })}): ${d.taken} of ${d.due} doses taken.`, ` അവസാന വിവരം: ${d.due}-ൽ ${d.taken} ഡോസ്.`)) : ''}</p>`}
             ${(d.week || []).length ? `<div class="nxc-week">${d.week.map(x => `<div class="nxc-day"><div class="nxc-bar"><span style="height:${Math.round(x.due / max * 100)}%"><i style="height:${x.due ? Math.round(x.taken / x.due * 100) : 0}%"></i></span></div><div class="nxc-dl">${esc(new Date(x.d + 'T00:00:00').toLocaleDateString(localeFor(), { weekday: 'short' }))}</div><div class="nxc-dn">${x.taken}/${x.due}</div></div>`).join('')}</div>` : ''}
             ${d.pct >= 0 ? `<p>${esc(L(`Last days: ${d.pct}% of doses taken.`, `കഴിഞ്ഞ ദിവസങ്ങൾ: ${d.pct}% ഡോസ്.`))}</p>` : ''}
             ${(d.low || []).length ? `<p class="nxc-issue">🔁 ${esc(L('Running low', 'തീരാറായി'))}: ${esc(d.low.join(', '))}</p>` : ''}
@@ -212,7 +212,7 @@
             ${'Notification' in window && Notification.permission !== 'granted' && Notification.permission !== 'denied' ? `<button type="button" class="btn-secondary cg-notify" style="width:auto;margin:0">🔔 ${esc(L('Turn on browser alerts', 'ബ്രൗസർ അലേർട്ടുകൾ ഓണാക്കുക'))}</button>` : ''}
             <button type="button" class="btn-secondary fam-refresh" style="width:auto;margin:0">${esc(L('Refresh', 'പുതുക്കുക'))}</button></div></div>
             <form class="fam-add"><input class="modern-input" name="code" maxlength="12" autocomplete="off" placeholder="ABCDE-23456" aria-label="${esc(L('Code', 'കോഡ്'))}"><button class="btn-primary" type="submit" style="width:auto;margin:0"${adding ? ' disabled' : ''}>${esc(adding ? L('Checking…', 'പരിശോധിക്കുന്നു…') : L('Add', 'ചേർക്കുക'))}</button></form>
-            <p class="hint">${esc(L('Each code works once, for 24 hours. Ask them to make a new one if it has expired.', 'ഓരോ കോഡും ഒരിക്കൽ, 24 മണിക്കൂർ മാത്രം.'))}</p>
+            <p class="hint">${esc(L('Each code must be used within 24 hours, and only once. After you use it, you keep seeing their updates until they or you turn it off.', 'ഓരോ കോഡും ഒരിക്കൽ, 24 മണിക്കൂർ മാത്രം.'))}</p>
             ${msg ? `<p class="nxc-issue">${esc(msg)}</p>` : ''}
             <div class="fam-cards">${codes.length ? codes.map(c => card(c, data[c])).join('') : `<p class="hint">${esc(L('Nobody yet.', 'ഇതുവരെ ആരുമില്ല.'))}</p>`}</div>`;
         $('cgView').querySelector('.fam-add').addEventListener('submit', e => {

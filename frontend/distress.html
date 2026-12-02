@@ -95,8 +95,8 @@
     </nav>
     <div class="msg" id="msg" hidden><div><h2 id="msgT"></h2><p id="msgP"></p></div></div>
 
-    <script src="firebase-config.js?v=20261128t"></script>
-    <script src="neutrix-cloud.js?v=20261202a"></script>
+    <script src="firebase-config.js?v=20261202a"></script>
+    <script src="neutrix-cloud.js?v=20261202b"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
     <script src="distress.js?v=20261202c"></script>
     <script>
@@ -334,7 +334,8 @@
         }
 
         // ---------- Live ----------
-        NeutrixCloud.init().then(({ db }) => {
+        let tries = 0;
+        const connect = () => NeutrixCloud.init().then(({ db }) => {
             dbRef = db;
             db.collection('distress').doc(id).collection('helpers').onSnapshot(drawHelpers, e => console.warn('[distress] helpers', e));
             if (myHelp && !mine) startHelping(myHelp.name);
@@ -342,7 +343,17 @@
                 if (!s.exists) return fail(T('This link has ended', 'ഈ ലിങ്ക് അവസാനിച്ചു'), T('The person deleted it or the link is wrong.', 'അവർ ഇത് നീക്കം ചെയ്തു, അല്ലെങ്കിൽ ലിങ്ക് തെറ്റാണ്.'));
                 draw(s.data());
             }, e => fail(T('Could not open this live location', 'ലൈവ് ലൊക്കേഷൻ തുറക്കാനായില്ല'), e && e.code === 'permission-denied' ? T('This link is not valid.', 'ഈ ലിങ്ക് ശരിയല്ല.') : T('Check the internet and reload this page.', 'ഇന്റർനെറ്റ് നോക്കി പേജ് വീണ്ടും തുറക്കുക.')));
-        }).catch(() => fail(T('Could not open this live location', 'ലൈവ് ലൊക്കേഷൻ തുറക്കാനായില്ല'), T('Check the internet and reload this page.', 'ഇന്റർനെറ്റ് നോക്കി പേജ് വീണ്ടും തുറക്കുക.')));
+        }).catch(e => {
+            // Settings still on their way (first open in the app) or a slow network: keep trying quietly
+            console.warn('[distress] connect', e);
+            if (++tries <= 20) {
+                $('title').textContent = T('Connecting to the live map…', 'ലൈവ് മാപ്പുമായി ബന്ധിപ്പിക്കുന്നു…');
+                setTimeout(connect, 3000);
+                return;
+            }
+            fail(T('Could not open this live location', 'ലൈവ് ലൊക്കേഷൻ തുറക്കാനായില്ല'), T('Check the internet and reload this page.', 'ഇന്റർനെറ്റ് നോക്കി പേജ് വീണ്ടും തുറക്കുക.'));
+        });
+        connect();
     })();
     </script>
 </body>
