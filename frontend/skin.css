@@ -861,10 +861,21 @@ body:has(.chat-fab) .nx-top-btn { left: 96px; bottom: 34px; }
     .nx-side-mini .nx-side-grp { font-size: 0; height: 1px; background: var(--border-color); margin: 10px 8px; }
     .nx-side-mini .nx-side-logo { margin: 0 0 6px; }
     .nx-side-mini .nx-side-logo .brand-logo-svg { width: 54px; height: auto; }
-    .nx-side-mini .nx-side-list { overflow: visible; }
-    .nx-side-mini .nx-side-item::after { content: attr(data-label); position: absolute; left: calc(100% + 12px); top: 50%; transform: translateY(-50%); white-space: nowrap;
-        background: var(--text-primary); color: var(--bg-page); font: 600 12.5px Inter, system-ui, sans-serif; padding: 6px 10px; border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 5; }
-    .nx-side-mini .nx-side-item:hover::after, .nx-side-mini .nx-side-item:focus-visible::after { opacity: 1; }
+    .nx-side-foot, .nx-side-logo { flex: none; }
+    .nx-side-mini .nx-side-list { scrollbar-width: none; }
+    .nx-side-mini .nx-side-list::-webkit-scrollbar { display: none; }
+    .nx-side-tip { position: fixed; z-index: 200; white-space: nowrap; background: var(--text-primary); color: var(--bg-page); font: 600 12.5px Inter, system-ui, sans-serif;
+        padding: 6px 10px; border-radius: 8px; pointer-events: none; opacity: 0; transform: translateY(-50%); transition: opacity .12s; }
+    .nx-side-tip.on { opacity: 1; }
+    /* short windows: tighter rows so everything fits and the collapse button stays put */
+    @media (max-height: 760px) {
+        .nx-side { padding-top: 10px; padding-bottom: 8px; }
+        .nx-side-logo .brand-logo-svg { height: 32px; }
+        .nx-side-grp { margin: 10px 10px 4px; }
+        .nx-side-item { padding: 7px 10px; }
+        .nx-side-mini .nx-side-item { padding: 7px 0; }
+        .nx-side-mini .nx-side-grp { margin: 6px 8px; }
+    }
 }
 html.nx-app-ui .nx-side { display: none !important; }
 html.nx-app-ui body.nx-has-side { padding-left: 0 !important; }

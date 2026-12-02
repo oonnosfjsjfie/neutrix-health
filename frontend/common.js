@@ -944,7 +944,7 @@ const NX_LAYOUT = {
     pills.setAttribute('aria-label', 'Main');
     navbar.querySelector('.hospital-brand').insertAdjacentElement('afterend', pills);
 
-    const ICON = { dashboard: '🏠', upload: '✨', report: '📄', body3d: '🫀', medplan: '💊', checkups: '📅', care: '🛡️', improvements: '📈',
+    const ICON = { dashboard: '🏠', upload: '✨', report: '📄', body3d: '🫀', medplan: '💊', schedule: '⏰', checkups: '📅', care: '🛡️', improvements: '📈',
         exercise: '🏃', tracking: '🩺', briefing: '💬', doctorcard: '🪪', emergencycard: '🆘', family: '👨‍👩‍👧', progress: '📊', careflow: '🧭', foodcheck: '🍽️', privacy: '🔒', issues: '📁', website: '🌐' };
     const MORE_SUB = {
         English: { upload: 'Upload reports, get the summary', body3d: 'Your body in 3D', improvements: 'Old vs new reports, test trends', exercise: 'Safe exercises with a coach',
@@ -958,6 +958,7 @@ const NX_LAYOUT = {
         const hasProgress = loadFollowups().some(f => f.comparison);
         const ex = window.exerciseInfo && exerciseInfo();
         const main = [['dashboard', 'index.html']];
+        const extra = hasReport ? [['schedule', 'schedule.html']] : [];
         if (hasReport) main.push(['report', 'report.html'], ['medplan', 'medplan.html'], ['checkups', 'checkups.html'], ['care', 'care.html']);
         else main.push(['upload', 'summary.html']);
         main.push(['tracking', 'tracking.html'], ['briefing', 'briefing.html']);
@@ -972,7 +973,7 @@ const NX_LAYOUT = {
         more.push(['family', 'family.html']);
         if (hasReport) more.push(['progress', 'progress.html']);
         more.push(['privacy', 'privacy.html']);
-        return { main, more };
+        return { main, more, extra };
     }
     const isCurrent = key => key === (page === 'dashboard' ? 'dashboard' : page) || (key === 'medplan' && page === 'schedule') || (key === 'family' && page === 'family');
 
@@ -982,16 +983,37 @@ const NX_LAYOUT = {
     side.setAttribute('aria-label', 'Main');
     document.body.appendChild(side);
     document.body.classList.add('nx-has-side');
+    // collapsed menu: name bubble beside the icon (fixed, so the scrolling list never cuts it off)
+    const tip = document.createElement('div');
+    tip.className = 'nx-side-tip';
+    tip.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(tip);
+    const showTip = e => {
+        const it = e.target.closest && e.target.closest('.nx-side-item');
+        if (!it || !document.body.classList.contains('nx-side-mini')) { tip.classList.remove('on'); return; }
+        const r = it.getBoundingClientRect();
+        tip.textContent = it.dataset.label || '';
+        tip.style.left = (r.right + 12) + 'px';
+        tip.style.top = (r.top + r.height / 2) + 'px';
+        tip.classList.add('on');
+    };
+    side.addEventListener('mouseover', showTip);
+    side.addEventListener('focusin', showTip);
+    side.addEventListener('mouseleave', () => tip.classList.remove('on'));
+    side.addEventListener('focusout', () => tip.classList.remove('on'));
+    side.addEventListener('scroll', () => tip.classList.remove('on'), true);
     const SIDE_GROUPS = [
         ['health', ['dashboard', 'report', 'upload', 'body3d', 'improvements', 'progress']],
-        ['meds', ['medplan', 'care', 'careflow', 'checkups']],
+        ['meds', ['medplan', 'schedule', 'checkups', 'care', 'careflow']],
         ['daily', ['tracking', 'foodcheck', 'exercise']],
         ['people', ['emergencycard', 'briefing', 'doctorcard', 'family']],
         ['app', ['issues', 'website']]
     ];
     const GROUP_NAME = {
-        English: { health: 'My health', meds: 'Medicines', daily: 'Daily', people: 'Doctor & family', app: 'Neutrix', mini: 'Collapse menu', full: 'Expand menu' },
-        Malayalam: { health: 'എന്റെ ആരോഗ്യം', meds: 'മരുന്നുകൾ', daily: 'ദിവസേന', people: 'ഡോക്ടറും കുടുംബവും', app: 'ന്യൂട്രിക്സ്', mini: 'മെനു ചുരുക്കുക', full: 'മെനു വലുതാക്കുക' }
+        English: { health: 'My health', meds: 'Medicines', daily: 'Daily', people: 'Doctor & family', app: 'Neutrix', mini: 'Collapse menu', full: 'Expand menu',
+                   schedule: 'My Medicine Schedule', checkups: 'Check-up Schedule' },
+        Malayalam: { health: 'എന്റെ ആരോഗ്യം', meds: 'മരുന്നുകൾ', daily: 'ദിവസേന', people: 'ഡോക്ടറും കുടുംബവും', app: 'ന്യൂട്രിക്സ്', mini: 'മെനു ചുരുക്കുക', full: 'മെനു വലുതാക്കുക',
+                   schedule: 'എന്റെ മരുന്ന് ഷെഡ്യൂൾ', checkups: 'പരിശോധന ഷെഡ്യൂൾ' }
     };
     const miniPref = () => { try { const v = localStorage.getItem('nxSideMini'); return v === null ? null : v === '1'; } catch (e) { return null; } };
     const applyMini = () => {
@@ -1002,17 +1024,19 @@ const NX_LAYOUT = {
     addEventListener('resize', applyMini, { passive: true });
     function renderSide() {
         const labels = L().nav, g = GROUP_NAME[window.neutrixLang] || GROUP_NAME.English;
-        const { main, more } = navItems();
-        const all = new Map(main.concat(more));
+        const { main, more, extra } = navItems();
+        const all = new Map(main.concat(more, extra || []));
+        const cur = key => all.has('schedule') && page === 'schedule' ? key === 'schedule' : isCurrent(key);
         const link = (key, href) => {
             const a = document.createElement('a');
             a.href = href;
-            a.className = 'nx-side-item' + (isCurrent(key) ? ' active' : '');
-            if (isCurrent(key)) a.setAttribute('aria-current', 'page');
+            a.className = 'nx-side-item' + (cur(key) ? ' active' : '');
+            if (cur(key)) a.setAttribute('aria-current', 'page');
+            const name = g[key] || labels[key];
             a.innerHTML = `<span class="nx-side-ic" aria-hidden="true">${ICON[key] || '•'}</span><span class="nx-side-lbl"></span>`;
-            a.querySelector('.nx-side-lbl').textContent = labels[key];
-            a.dataset.label = labels[key];
-            a.setAttribute('aria-label', labels[key]);
+            a.querySelector('.nx-side-lbl').textContent = name;
+            a.dataset.label = name;
+            a.setAttribute('aria-label', name);
             return a;
         };
         side.innerHTML = '';
