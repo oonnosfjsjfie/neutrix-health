@@ -4,6 +4,7 @@ import '../core/care.dart';
 import '../core/cloud.dart';
 import '../core/data.dart';
 import '../core/kv.dart';
+import '../core/reports.dart';
 import '../ui/chrome.dart';
 import '../ui/ml.dart';
 import 'more_features.dart';
@@ -190,20 +191,24 @@ class HomeScreen extends StatelessWidget {
               child: GridView.count(
                 crossAxisCount: 3, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: .86,
                 shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), padding: EdgeInsets.zero,
+                // Same tools, same order, same rules as the website's dashboard: tools that need a report
+                // (or report comparisons / exercises) only appear once there is one
                 children: [
                   ToolTile('🧠', Data.L('AI Discharge Summary', 'AI ഡിസ്ചാർജ് സംഗ്രഹം'), () => openDoc(context, DocKind.summary)),
-                  ToolTile('📋', Data.L('AI Patient Reports Portal', 'AI റിപ്പോർട്ട് പോർട്ടൽ'), () => openReports(context)),
-                  ToolTile('🫀', T('3D View'), () => openBody3d(context)),
-                  ToolTile('💊', Data.L('Medicine Plan & Schedule', 'മരുന്ന് പ്ലാനും ഷെഡ്യൂളും'), () => openDoc(context, DocKind.plan)),
-                  ToolTile('📅', Data.L('Upcoming Check-ups', 'വരാനിരിക്കുന്ന ചെക്കപ്പുകൾ'), () => openDoc(context, DocKind.checkups)),
+                  if (Unlock.report) ToolTile('📋', Data.L('AI Patient Reports Portal', 'AI റിപ്പോർട്ട് പോർട്ടൽ'), () => openReports(context)),
+                  if (Unlock.report) ToolTile('🫀', T('3D View'), () => openBody3d(context)),
+                  if (Unlock.report) ToolTile('💊', Data.L('Medicine Plan & Schedule', 'മരുന്ന് പ്ലാനും ഷെഡ്യൂളും'), () => openDoc(context, DocKind.plan)),
+                  if (Unlock.report) ToolTile('📅', Data.L('Upcoming Check-ups', 'വരാനിരിക്കുന്ന ചെക്കപ്പുകൾ'), () => openDoc(context, DocKind.checkups)),
+                  if (Unlock.progress) ToolTile('🌱', Data.L('My Improvements', 'എന്റെ പുരോഗതി'), () => openImprovements(context)),
+                  if (Unlock.exercise) ToolTile('🏃', Data.L('Exercise', 'വ്യായാമം'), () => openCoach(context)),
                   ToolTile('📈', Data.L('Recovery Tracker', 'റിക്കവറി ട്രാക്കർ'), () => Shell.goTab(context, 2)),
                   ToolTile('🧑‍⚕️', T('Ask Doctor'), () => openAskDoctor(context)),
-                  ToolTile('🛡️', Data.L('My Care', 'എന്റെ പരിചരണം'), () => openCare(context)),
-                  ToolTile('🧭', Data.L('My Recovery Path', 'രോഗമുക്തി വഴി'), () => openCareFlow(context)),
+                  if (Unlock.report) ToolTile('🛡️', Data.L('My Care', 'എന്റെ പരിചരണം'), () => openCare(context)),
+                  if (Unlock.report) ToolTile('🧭', Data.L('My Recovery Path', 'രോഗമുക്തി വഴി'), () => openCareFlow(context)),
                   ToolTile('🍽️', Data.L('Food Checker', 'ഭക്ഷണ പരിശോധന'), () => openFoodCheck(context)),
-                  ToolTile('🪪', Data.L('Doctor Card', 'ഡോക്ടർ കാർഡ്'), () => shareDoctorCard(context)),
+                  if (Unlock.report) ToolTile('🪪', Data.L('Doctor Card', 'ഡോക്ടർ കാർഡ്'), () => shareDoctorCard(context)),
                   ToolTile('👨‍👩‍👧', Data.L('Family Sharing', 'കുടുംബവുമായി പങ്കിടൽ'), () => openFamily(context)),
-                  ToolTile('📊', Data.L('Download Overall Progress', 'മൊത്തം പുരോഗതി'), () => openCharts(context)),
+                  if (Unlock.report) ToolTile('📊', Data.L('Download Overall Progress', 'മൊത്തം പുരോഗതി'), () => openCharts(context)),
                 ],
               ),
             ),
@@ -298,5 +303,16 @@ class _YourDay extends StatelessWidget {
       )));
     }
     return IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: cards));
+  }
+}
+
+
+/// Which tools are open yet (same rules as the website's NX_UNLOCKED and the main app's More sheet).
+class Unlock {
+  static bool get report => Data.report() != null;
+  static bool get progress => Reports.followups().any((f) => f['comparison'] != null);
+  static bool get exercise {
+    final e = Data.get('neutrixExercises');
+    return report && e is Map && e['exercises'] is List && (e['exercises'] as List).isNotEmpty;
   }
 }

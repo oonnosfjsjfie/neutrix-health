@@ -25,6 +25,7 @@ import 'shell.dart';
 import 'web_feature.dart';
 import 'doc_view.dart';
 import 'issues.dart';
+import 'home.dart' show Unlock;
 import 'reports.dart';
 
 /// More: a bottom sheet over the current tab, like the main app (recovery tools grid + account & settings).
@@ -95,31 +96,28 @@ class _MoreScreenState extends State<MoreScreen> {
               padding: const EdgeInsets.fromLTRB(4, 14, 4, 10),
               child: Text(t.toUpperCase(), style: TextStyle(color: m.muted, fontWeight: FontWeight.w800, fontSize: 11.5, letterSpacing: 1.2)),
             );
-        // The same tools, in the same order, as the main app's More sheet (then the app's extra tools)
+        // The same tools, in the same order and with the same rules, as the main app's More sheet:
+        // tools that need a report, report comparisons or exercises only appear once they can be used
         final groups = <(String, List<(String, String, void Function(BuildContext))>)>[
           (Data.L('Recovery tools', 'റിക്കവറി ടൂളുകൾ'), [
             ('📄', Data.L('AI Summary', 'AI സംഗ്രഹം'), (c) => openDoc(c, DocKind.summary)),
-            ('📋', T('Reports'), (c) => openReports(c)),
-            ('🫀', T('3D View'), (c) => openBody3d(c)),
-            ('💊', T('Medicine plan'), (c) => openDoc(c, DocKind.plan)),
+            if (Unlock.report) ('📋', T('Reports'), (c) => openReports(c)),
+            if (Unlock.report) ('🫀', T('3D View'), (c) => openBody3d(c)),
+            if (Unlock.report) ('💊', T('Medicine plan'), (c) => openDoc(c, DocKind.plan)),
             ('✅', Data.L('Daily medicines', 'ദിവസ മരുന്നുകൾ'), (c) => Shell.goTab(c, 1)),
-            ('📅', T('Check-ups'), (c) => openDoc(c, DocKind.checkups)),
-            ('📈', Data.L('Improvements', 'മെച്ചപ്പെടലുകൾ'), (c) => openImprovements(c)),
+            if (Unlock.report) ('📅', T('Check-ups'), (c) => openDoc(c, DocKind.checkups)),
+            if (Unlock.report) ('📈', Data.L('Improvements', 'മെച്ചപ്പെടലുകൾ'), (c) => openImprovements(c)),
+            if (Unlock.exercise) ('🏃', Data.L('Exercise', 'വ്യായാമം'), (c) => openCoach(c)),
             ('🩺', Data.L('Recovery tracker', 'റിക്കവറി ട്രാക്കർ'), (c) => Shell.goTab(c, 2)),
             ('✉️', T('Ask Doctor'), (c) => openAskDoctor(c)),
             ('📊', Data.L('Progress report', 'പുരോഗതി റിപ്പോർട്ട്'), (c) => openCharts(c)),
-            ('🛡️', Data.L('My Care', 'എന്റെ പരിചരണം'), (c) => openCare(c)),
-            ('🧭', Data.L('My Recovery Path', 'രോഗമുക്തി വഴി'), (c) => openCareFlow(c)),
+            if (Unlock.report) ('🛡️', Data.L('My Care', 'എന്റെ പരിചരണം'), (c) => openCare(c)),
+            if (Unlock.report) ('🧭', Data.L('My Recovery Path', 'രോഗമുക്തി വഴി'), (c) => openCareFlow(c)),
             ('🍽️', Data.L('Food Checker', 'ഭക്ഷണ പരിശോധന'), (c) => openFoodCheck(c)),
             ('🆘', Data.L('Emergency card', 'എമർജൻസി കാർഡ്'), (c) => openEmergencyCard(c)),
-            ('🪪', Data.L('Doctor card', 'ഡോക്ടർ കാർഡ്'), (c) => shareDoctorCard(c)),
+            if (Unlock.report) ('🪪', Data.L('Doctor card', 'ഡോക്ടർ കാർഡ്'), (c) => shareDoctorCard(c)),
             ('👨‍👩‍👧', Data.L('Family sharing', 'കുടുംബ പങ്കിടൽ'), (c) => openFamily(c)),
             ('💬', Data.L('AI chat', 'AI ചാറ്റ്'), (c) => Shell.emma(c)),
-            ('📷', Data.L('Pill check', 'ഗുളിക പരിശോധന'), (c) => openPillCheck(c)),
-            ('🏃', Data.L('Exercise', 'വ്യായാമം'), (c) => openCoach(c)),
-            ('🗓️', Data.L('Calendar', 'കലണ്ടർ'), (c) => openCalendar(c)),
-            ('🎓', Data.L('Quick quiz', 'ചെറിയ ക്വിസ്'), (c) => openTeachBack(c)),
-            ('🟢', Data.L('WhatsApp card', 'WhatsApp കാർഡ്'), (c) => openSummaryCard(c)),
           ]),
         ];
         // Tile height grows with the phone's text size, so two-line names never spill into the next row
