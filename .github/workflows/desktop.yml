@@ -1,0 +1,71 @@
+# Builds the Neutrix desktop app (folder desktop/) for Windows (.exe installer) and Mac (.dmg),
+# and publishes both as the "desktop-latest" release (the app checks it for updates).
+name: Build desktop app
+
+on:
+  push:
+    branches: [main]
+    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Version 1.0.<build number>
+        run: npm pkg set version=1.0.${{ github.run_number }}
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        run: npx electron-builder --win --publish never
+      - name: Build (Mac)
+        if: runner.os == 'macOS'
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --mac --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ runner.os }}
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.dmg
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Publish (Releases -> desktop-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -la out
+          gh release delete desktop-latest --yes --cleanup-tag || true
+          gh release create desktop-latest out/* \
+            --title "Neutrix Health for Windows and Mac" \
+            --notes "Windows: download NeutrixHealth-Setup.exe and open it (if Windows says 'protected your PC', choose More info → Run anyway).
+          Mac: download NeutrixHealth-Mac.dmg, drag Neutrix Health to Applications, then the first time right-click it → Open.
+          Built from ${GITHUB_SHA::7}.
+
+          version: 1.0.${{ github.run_number }}" \
+            --latest=false

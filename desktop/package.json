@@ -1,0 +1,28 @@
+{
+  "name": "neutrix-health-desktop",
+  "productName": "Neutrix Health",
+  "version": "1.0.0",
+  "description": "Neutrix Health for Windows and Mac",
+  "author": "Team Neutrinos",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win --publish never",
+    "dist:mac": "electron-builder --mac --publish never"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.neutrinos.neutrixhealth.desktop",
+    "productName": "Neutrix Health",
+    "files": ["main.js", "build/icon.png", "package.json"],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "build/icon.png", "artifactName": "NeutrixHealth-Setup.${ext}" },
+    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "createStartMenuShortcut": true, "shortcutName": "Neutrix Health" },
+    "mac": { "target": [{ "target": "dmg", "arch": ["universal"] }], "icon": "build/icon.png", "category": "public.app-category.medical",
+      "artifactName": "NeutrixHealth-Mac.${ext}", "identity": null, "hardenedRuntime": false,
+      "extendInfo": { "NSMicrophoneUsageDescription": "Talk to Emma with your voice.", "NSCameraUsageDescription": "Photograph reports and medicine strips.", "NSLocationUsageDescription": "Your live map when you press Distress, and weather alerts for your town." } }
+  }
+}

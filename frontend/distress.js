@@ -707,6 +707,8 @@
         }
         hookSos();
         setTimeout(inbox, 1200);
+        // opened as …#distress (the desktop app's tray menu): straight to the Distress window
+        if (location.hash === '#distress') setTimeout(() => { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} open(); }, 900);
         setTimeout(watchFamily, 1500);
         document.addEventListener('neutrix:langchange', () => setTimeout(paint, 0));
         // the top bar may be drawn after this runs
