@@ -30,6 +30,27 @@ from services.ai_engine import (
 
 app = FastAPI(title="Neutrix Core Engine APIs")
 
+
+def _keep_relay_warm():
+    """The AI relay (US server) sleeps after 15 idle minutes on the free plan; ping it every 10 minutes so Emma answers fast."""
+    import threading, time, urllib.request
+    base = (os.getenv("GOOGLE_GEMINI_BASE_URL") or "").rstrip("/")
+    if not base or "googleapis.com" in base:
+        return
+
+    def loop():
+        while True:
+            try:
+                urllib.request.urlopen(base.split("/", 3)[0] + "//" + base.split("/", 3)[2] + "/healthz", timeout=60).read()
+            except Exception:
+                pass
+            time.sleep(600)
+
+    threading.Thread(target=loop, daemon=True).start()
+
+
+_keep_relay_warm()
+
 # Always check for a newer version of pages, scripts and styles (the browser re-uses its copy
 # only if nothing changed, using the ETag), so updates show up without pressing Ctrl + F5.
 @app.middleware("http")

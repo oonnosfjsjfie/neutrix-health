@@ -14,13 +14,17 @@ import os
 import time
 from collections import defaultdict, deque
 
+import asyncio
+
 import httpx
-from fastapi import FastAPI, Request, Response
+import websockets
+from fastapi import FastAPI, Request, Response, WebSocket
 
 GOOGLE = "https://generativelanguage.googleapis.com"
 TOKEN = (os.getenv("RELAY_TOKEN") or "").strip()
 PER_MIN = int(os.getenv("RELAY_PER_MIN") or "240")
 ALLOWED = ("v1beta/", "v1alpha/", "v1/", "upload/")
+WS_PREFIX = "ws/google.ai.generativelanguage."
 HOP = {"host", "content-length", "connection", "keep-alive", "transfer-encoding", "accept-encoding", "x-forwarded-for",
        "x-forwarded-proto", "x-forwarded-host", "x-real-ip", "forwarded", "true-client-ip", "cf-connecting-ip", "x-request-start"}
 
@@ -59,3 +63,48 @@ async def relay(path: str, request: Request):
     r = await client.request(request.method, url, headers=headers, content=await request.body())
     out = {k: v for k, v in r.headers.items() if k.lower() not in HOP and k.lower() != "content-encoding"}
     return Response(content=r.content, status_code=r.status_code, headers=out)
+
+
+@app.websocket("/{path:path}")
+async def relay_ws(path: str, ws: WebSocket):
+    """Live (voice) sessions: pass the websocket through to Google both ways."""
+    if TOKEN:
+        if not path.startswith(TOKEN + "/"):
+            await ws.close(code=1008)
+            return
+        path = path[len(TOKEN) + 1:]
+    if not path.startswith(WS_PREFIX):
+        await ws.close(code=1008)
+        return
+    await ws.accept()
+    url = "wss://generativelanguage.googleapis.com/" + path + (f"?{ws.url.query}" if ws.url.query else "")
+    extra = {k: v for k, v in ws.headers.items() if k.lower().startswith("x-goog") or k.lower() in ("user-agent",)}
+    try:
+        async with websockets.connect(url, additional_headers=extra, max_size=None) as up:
+            async def down():
+                async for msg in up:
+                    if isinstance(msg, bytes):
+                        await ws.send_bytes(msg)
+                    else:
+                        await ws.send_text(msg)
+
+            async def upward():
+                while True:
+                    m = await ws.receive()
+                    if m.get("type") == "websocket.disconnect":
+                        break
+                    if m.get("bytes") is not None:
+                        await up.send(m["bytes"])
+                    elif m.get("text") is not None:
+                        await up.send(m["text"])
+
+            tasks = [asyncio.create_task(down()), asyncio.create_task(upward())]
+            done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            for t in pending:
+                t.cancel()
+    except Exception:
+        pass
+    try:
+        await ws.close()
+    except Exception:
+        pass
