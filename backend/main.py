@@ -167,7 +167,14 @@ def assistant_diag():
                 out.append({"key": name, "model": model, "ok": True})
             except Exception as e:
                 out.append({"key": name, "model": model, "ok": False, "err": re.sub(r"AIza[\w-]+|AQ\.[\w.-]+", "[key]", str(e))[:140]})
-    return {"results": out}
+    where = None
+    try:
+        import urllib.request, json as _j
+        where = _j.loads(urllib.request.urlopen("https://ipinfo.io/json", timeout=6).read().decode())
+        where = {k: where.get(k) for k in ("city", "region", "country", "org")}
+    except Exception as e:
+        where = str(e)[:80]
+    return {"server": where, "results": out}
 
 
 @app.post("/api/auth/web-token")
