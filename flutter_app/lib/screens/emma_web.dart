@@ -12,6 +12,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../core/cloud.dart';
+import '../core/tr.dart';
 import '../core/emma_actions.dart';
 import '../core/emma_screen.dart';
 import '../core/web_bridge.dart';
