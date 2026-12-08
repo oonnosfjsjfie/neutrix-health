@@ -169,7 +169,7 @@
             catch (err) { msg.textContent = L('Could not look it up. Check the internet and try again.', 'തിരയാനായില്ല. ഇന്റർനെറ്റ് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.'); }
         });
         const ch = box.querySelector('.nxe-change');
-        if (ch) ch.addEventListener('click', () => { try { localStorage.removeItem(PLACE); } catch (e) {} box.innerHTML = setupHtml(opts.compact); wire(box, opts); });
+        if (ch) ch.addEventListener('click', () => { try { localStorage.removeItem(PLACE); } catch (e) {} syncWatch(); box.innerHTML = setupHtml(opts.compact); wire(box, opts); });
     }
     async function render(box, opts = {}, force) {
         if (!box) return;
@@ -181,6 +181,7 @@
         }
         const d = await load(force);
         const list = alerts(d);
+        if (force) syncWatch();
         notify(d, list);
         shown.set(box, opts);
         if (opts.compact) {
@@ -204,12 +205,37 @@
     function notify(d, list) {
         if (!window.NxNotify || !d || d.stale) return;
         const day = new Date().toDateString();
-        (list || alerts(d)).forEach(a => NxNotify.add({ id: `env|${day}|${a.icon}|${a.level}`, icon: a.icon, level: a.level, title: a.title, text: a.text, href: 'care.html#careEnv', silent: a.level !== 'red' }));
+        // When the server sends these to the phone (works with the app closed), here they only go into the bell's list
+        const byServer = serverSends();
+        (list || alerts(d)).forEach(a => NxNotify.add({ id: `env|${day}|${a.icon}|${a.level}`, icon: a.icon, level: a.level, title: a.title, text: a.text, href: 'care.html#careEnv', silent: byServer || a.level !== 'red' }));
+    }
+    // ---------- alerts with the app closed ----------
+    // The server checks the town every 30 minutes and sends these as phone push. It gets only the town (2 decimals),
+    // the condition kinds (lungs, heart…) and the language. Sent again when any of that changes, or once a day.
+    const WATCH = 'nxEnvWatch';
+    const pushOn = () => { try { return localStorage.getItem('nxPushOn') === '1'; } catch (e) { return false; } };
+    const serverSends = () => { const w = get(WATCH); return pushOn() && !!(w && w.ok && w.on && Date.now() - w.at < 3 * 86400000); };
+    async function syncWatch() {
+        try {
+            const u = window.firebase && firebase.auth && firebase.apps && firebase.apps.length && firebase.auth().currentUser;
+            if (!u) return;
+            const p = get(PLACE);
+            const body = p ? { lat: p.lat, lon: p.lon, keys: [...conds()].sort(), ml: L('en', 'ml') === 'ml' } : { lat: null, lon: null, keys: [], ml: false };
+            const sig = u.uid + '|' + JSON.stringify(body);
+            const w = get(WATCH);
+            if (w && w.sig === sig && w.ok && Date.now() - w.at < 86400000) return;
+            if (!p && !w) return;
+            const r = await fetch((window.API_BASE || '') + '/api/env/watch', { method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await u.getIdToken() }, body: JSON.stringify(body) });
+            const j = await r.json().catch(() => ({}));
+            set(WATCH, { sig, ok: !!j.ok, on: !!j.watching, at: Date.now() });
+        } catch (e) { console.warn('[env] watch', e); }
     }
     // Fresh weather and air: when the app or a page is opened, when you come back to it, and every 30 minutes
     const shown = new Map();
     let busy = false;
     async function refresh() {
+        syncWatch();
         if (busy || !get(PLACE)) return;
         busy = true;
         try {

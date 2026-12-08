@@ -186,6 +186,27 @@ def auth_web_token(authorization: str = Header("")):
         return {"ok": False, "message": "Could not sign in the page."}
 
 
+class EnvWatchRequest(BaseModel):
+    lat: Optional[float] = None
+    lon: Optional[float] = None
+    keys: List[str] = []
+    ml: bool = False
+
+
+@app.post("/api/env/watch")
+def env_watch(req: EnvWatchRequest, authorization: str = Header("")):
+    """The app saves the person's town + condition keys, so weather / air alerts can come as push when the app is closed."""
+    token = authorization.split(" ", 1)[1] if authorization.lower().startswith("bearer ") else ""
+    try:
+        from services import env_push
+        return {"ok": True, **env_push.watch(token, req.dict())}
+    except PermissionError as e:
+        return {"ok": False, "message": str(e)}
+    except Exception as e:
+        print(f"[env] watch failed: {e}")
+        return {"ok": False, "message": "Could not save."}
+
+
 @app.get("/api/push/sweep")
 def push_sweep():
     """Run every 30 minutes by GitHub Actions: doses past their time and not ticked -> family's phones."""

@@ -48,12 +48,15 @@ class Alerts {
       for (final r in Care.refills().where((r) => r.low)) {
         await Remind.now('refill|$day|${r.key}', '🔁 ${Data.L('Refill soon', 'ഉടൻ വാങ്ങുക')}: ${r.name}', Data.L('About ${r.daysLeft} days left', 'ഏകദേശം ${r.daysLeft} ദിവസം ബാക്കി'));
       }
+      Env.syncWatch();
       if (Env.place() != null) {
         final d = await Env.load(force: fresh);
         if (d != null && !d.stale) {
+          final byServer = Env.serverSends();
           for (final a in Env.alerts(d)) {
-            // once a day per kind (air, heat, humid, cold); again only if it gets worse (amber → red)
-            await Remind.now('env|$day|${a.icon}|${a.level}', '${a.icon} ${a.title}', a.text);
+            // once a day per kind (air, heat, humid, cold); again only if it gets worse (amber → red).
+            // When the server sends them as push (app closed too), here they only go into the bell's list.
+            await Remind.now('env|$day|${a.icon}|${a.level}', '${a.icon} ${a.title}', a.text, quiet: byServer);
           }
         }
       }

@@ -6,7 +6,8 @@ Phone push notifications for family sharing (Firebase Cloud Messaging), so they 
 - joined: someone used an invite code                  -> the patient's phones.
 - alerts: the patient's phone saw a new red flag        -> every viewer's phones.
 - distress: the patient pressed the Distress button -> every viewer's phones, with the live map link.
-- sweep:  run every 30 minutes (GitHub Actions): doses past their time and still not ticked -> viewers' phones.
+- sweep:  run every 30 minutes (GitHub Actions): doses past their time and still not ticked -> viewers' phones,
+          and weather / air alerts for the person's own town (services/env_push.py).
 Every message is sent once (what was sent is kept at pushState/{shareId}).
 Needs FIREBASE_SERVICE_ACCOUNT on the server (the same key the admin tools use).
 """
@@ -300,4 +301,11 @@ def sweep() -> dict:
             body = f"{who} hasn't ticked the {SLOT_NAME.get(slot, slot)} medicines yet: {', '.join(meds[:3])}{' +' + str(len(meds) - 3) if len(meds) > 3 else ''}. A gentle call can help."
             for vid, _ in viewers:
                 sent += send(db, vid, f"⏰ {who}: dose not taken", body, f"late|{doc.id}|{today}|{slot}", "caregiver.html")
-    return {"sent": sent}
+    out = {"sent": sent}
+    try:
+        from services import env_push
+        out.update(env_push.sweep())
+    except Exception as e:
+        print(f"[env] sweep failed: {e}")
+        out["env_error"] = str(e)[:120]
+    return out

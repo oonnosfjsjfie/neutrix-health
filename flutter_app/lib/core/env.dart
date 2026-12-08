@@ -2,10 +2,13 @@
 // Data: Open-Meteo (free, no key). Only the town is used (2 decimal places), never the exact address.
 import 'dart:convert';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 
 import 'care.dart';
+import 'cloud.dart';
+import 'data.dart';
 import 'kv.dart';
 
 class EnvAlert {
@@ -34,7 +37,46 @@ class Env {
     return p is Map && p['lat'] is num ? Map<String, dynamic>.from(p) : null;
   }
 
-  static void clearPlace() => KV.i.remove(_place);
+  static void clearPlace() {
+    KV.i.remove(_place);
+    syncWatch();
+  }
+
+  // ---------- alerts with the app closed ----------
+  // The server checks the town every 30 minutes and sends these as phone push (same as the website's nx-env.js).
+  // It gets only the town (2 decimals), the condition kinds and the language; sent again on any change, or once a day.
+  static const _watch = 'nxEnvWatch';
+  static bool serverSends() {
+    final w = KV.i.json(_watch);
+    return KV.i.get('nxPushOn') == '1' && w is Map && w['ok'] == true && w['on'] == true &&
+        DateTime.now().millisecondsSinceEpoch - ((w['at'] as num?) ?? 0) < 3 * 86400000;
+  }
+
+  static bool _syncing = false;
+  static Future<void> syncWatch() async {
+    if (_syncing) return;
+    _syncing = true;
+    try {
+      final u = FirebaseAuth.instance.currentUser;
+      if (u == null) return;
+      final p = place();
+      final keys = Care.conditionKeys().toList()..sort();
+      final body = p != null
+          ? {'lat': (p['lat'] as num).toDouble(), 'lon': (p['lon'] as num).toDouble(), 'keys': keys, 'ml': Data.malayalam}
+          : {'lat': null, 'lon': null, 'keys': <String>[], 'ml': false};
+      final sig = '${u.uid}|${jsonEncode(body)}';
+      final w = KV.i.json(_watch);
+      if (w is Map && w['sig'] == sig && w['ok'] == true && DateTime.now().millisecondsSinceEpoch - ((w['at'] as num?) ?? 0) < 86400000) return;
+      if (p == null && w == null) return;
+      final r = await http.post(Uri.parse('$kServer/api/env/watch'),
+          headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ${await u.getIdToken()}'}, body: jsonEncode(body)).timeout(const Duration(seconds: 60));
+      final j = jsonDecode(utf8.decode(r.bodyBytes));
+      KV.i.setJson(_watch, {'sig': sig, 'ok': j is Map && j['ok'] == true, 'on': j is Map && j['watching'] == true, 'at': DateTime.now().millisecondsSinceEpoch});
+    } catch (_) {
+    } finally {
+      _syncing = false;
+    }
+  }
 
   static Future<dynamic> _get(String url) async {
     final r = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 12));
@@ -137,6 +179,7 @@ class Env {
         name = [r['city'] ?? r['locality'], r['principalSubdivision']].where((x) => x != null && '$x'.isNotEmpty).join(', ');
       } catch (_) {}
       KV.i.setJson(_place, {'name': name.isEmpty ? Care.tr('Your location') : name, 'lat': lat, 'lon': lon, 'auto': true, 'at': DateTime.now().millisecondsSinceEpoch});
+      syncWatch();
       return null;
     } catch (_) {
       return Care.tr('Location is off or blocked. Type your town instead.');
@@ -164,6 +207,7 @@ class Env {
         'lat': double.parse((r['latitude'] as num).toStringAsFixed(2)),
         'lon': double.parse((r['longitude'] as num).toStringAsFixed(2)),
       });
+      syncWatch();
       return null;
     } catch (_) {
       return Care.tr('Could not look it up. Check the internet and try again.');
