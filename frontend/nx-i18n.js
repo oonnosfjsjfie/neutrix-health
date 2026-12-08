@@ -68,11 +68,13 @@
     }, true);
     function paintButtons() {
         document.querySelectorAll('#langToggle, #langToggleBtn').forEach(b => {
-            b.setAttribute('translate', 'no');
+            // only when different: setting the same value still counts as a change and would wake the watcher below again
+            const setA = (a, v) => { if (b.getAttribute(a) !== v) b.setAttribute(a, v); };
+            setA('translate', 'no');
             const t = '🌐 ' + info(current()).name + ' ▾';
             if (b.textContent !== t) b.textContent = t;
-            b.setAttribute('aria-label', 'Language: ' + current());
-            b.setAttribute('aria-haspopup', 'menu');
+            setA('aria-label', 'Language: ' + current());
+            setA('aria-haspopup', 'menu');
             // pages set their own label when the language changes: put ours back
             if (!b._nxlObs) { b._nxlObs = new MutationObserver(() => { if (b.textContent !== '🌐 ' + info(current()).name + ' ▾') paintButtons(); }); b._nxlObs.observe(b, { childList: true, characterData: true, subtree: true }); }
         });
@@ -118,7 +120,7 @@
         if (!wants(s) || skipEl(n.parentElement)) return;
         orig.set(n, s);
         const key = s.trim();
-        if (dict[key] != null) { const v = fix(s, dict[key]); done.set(n, v); n.data = v; }
+        if (dict[key] != null) { const v = fix(s, dict[key]); done.set(n, v); if (v !== s) n.data = v; }
         else queue(key, n);
     }
     function doAttrs(el) {
@@ -127,7 +129,7 @@
             const v = el.getAttribute(a);
             if (!v || el['_nxTr_' + a] === v || !wants(v)) continue;
             const key = v.trim();
-            if (dict[key] != null) { el['_nxTr_' + a] = dict[key]; el.setAttribute(a, dict[key]); }
+            if (dict[key] != null) { el['_nxTr_' + a] = dict[key]; if (v !== dict[key]) el.setAttribute(a, dict[key]); }
             else queue(key, [el, a]);
         }
         if (el.tagName === 'INPUT' && /^(button|submit)$/i.test(el.type) && el.value && wants(el.value) && el._nxTrV !== el.value) {
@@ -207,13 +209,26 @@
         document.documentElement.lang = info(LANG).code;
         walk(document.body);
         titleFix();
-        new MutationObserver(ms => {
-            for (const m of ms) {
+        // changes are handled a moment later (not straight away), so the page and this file can never wake each other in a
+        // tight loop; and if something keeps changing very fast, translating pauses for a second
+        let pend = [], tick = null, burst = 0, burstAt = 0;
+        const run = () => {
+            tick = null;
+            const list = pend; pend = [];
+            const now = Date.now();
+            if (now - burstAt > 1000) { burst = 0; burstAt = now; }
+            burst += list.length;
+            if (burst > 4000) { tick = setTimeout(run, 1000); pend = list.concat(pend); burst = 0; burstAt = Date.now() + 1000; return; }
+            for (const m of list) {
                 if (m.type === 'characterData') doText(m.target);
                 else if (m.type === 'attributes') doAttrs(m.target);
                 else m.addedNodes.forEach(walk);
             }
             paintButtons();
+        };
+        new MutationObserver(ms => {
+            for (const m of ms) pend.push(m);
+            if (!tick) tick = setTimeout(run, 30);
         }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
         schedule();
         setTimeout(reveal, 1600);            // never keep the page hidden for long, even when offline
