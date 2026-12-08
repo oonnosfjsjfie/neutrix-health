@@ -180,7 +180,7 @@
         }
         const d = await load(force);
         const list = alerts(d);
-        if (window.NxNotify && d && !d.stale) { const day = new Date().toDateString(); list.forEach(a => NxNotify.add({ id: `env|${day}|${a.title}`, icon: a.icon, level: a.level, title: a.title, text: a.text, href: 'care.html#careEnv', silent: true })); }
+        if (window.NxNotify && d && !d.stale) { const day = new Date().toDateString(); list.forEach(a => NxNotify.add({ id: `env|${day}|${a.icon}`, icon: a.icon, level: a.level, title: a.title, text: a.text, href: 'care.html#careEnv', silent: true })); }
         if (opts.compact) {
             // dashboard: small alert rows (icon, what and why, More) side by side, like the other alerts there
             box.innerHTML = list.length ? `<div class="db-grid">${list.map(a => `<a class="db-row ${a.level}" href="care.html#careEnv"><i class="db-ic">${a.icon}</i><span class="db-tx"><b>${esc(a.title)}</b><small>${esc(a.text)}</small></span><span class="db-go">${esc(L('More', 'കൂടുതൽ'))} ›</span></a>`).join('')}</div>` : '';

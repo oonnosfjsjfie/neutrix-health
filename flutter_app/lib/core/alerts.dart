@@ -52,7 +52,7 @@ class Alerts {
         final d = await Env.load();
         if (d != null && !d.stale) {
           for (final a in Env.alerts(d)) {
-            await Remind.now('env|$day|${a.title}', '${a.icon} ${a.title}', a.text);
+            await Remind.now('env|$day|${a.icon}', '${a.icon} ${a.title}', a.text);
           }
         }
       }
