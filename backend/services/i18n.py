@@ -13,7 +13,9 @@ import hashlib
 import json
 import re
 
-from services.ai_engine import generate
+from google.genai import types
+
+from services.ai_engine import client, generate
 
 LANGS = {"Hindi": "Hindi (हिन्दी, Devanagari script)", "Tamil": "Tamil (தமிழ், Tamil script)"}
 SHORT = 160
@@ -44,7 +46,17 @@ Return ONLY a JSON array of strings, the same length and order as the input.
 
 INPUT:
 {json.dumps(texts, ensure_ascii=False)}"""
-    raw = generate(prompt, json_mode=True)
+    raw = None
+    # the quick model first (a screen is waiting for this); the main list only if it is busy
+    for model in ("gemini-3.1-flash-lite", "gemini-3.1-flash-lite"):
+        try:
+            raw = client.models.generate_content(model=model, contents=prompt,
+                                                 config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0.2)).text
+            break
+        except Exception as e:
+            print(f"[i18n] {model}: {str(e)[:120]}")
+    if raw is None:
+        raw = generate(prompt, json_mode=True)
     m = re.search(r"\[[\s\S]*\]", raw or "")
     out = json.loads(m.group(0) if m else raw)
     if not isinstance(out, list) or len(out) != len(texts):
