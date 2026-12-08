@@ -53,11 +53,17 @@ def is_quota_error(msg: str) -> bool:
     return "429" in msg or "RESOURCE_EXHAUSTED" in msg or "quota" in msg.lower()
 
 
+_slow = {}
+
+
 def generate(prompt: str, json_mode: bool = False) -> str:
     """Try each model. Retry busy models once; skip models that are out of quota or don't exist."""
     config = types.GenerateContentConfig(response_mime_type="application/json") if json_mode else None
     last_error = None
-    for model in MODELS:
+    # models that just timed out go to the back of the queue for 10 minutes (so a slow model doesn't make every answer wait)
+    now = time.time()
+    order = [m for m in MODELS if _slow.get(m, 0) < now] + [m for m in MODELS if _slow.get(m, 0) >= now]
+    for model in order:
         for attempt in range(2):
             try:
                 response = client.models.generate_content(model=model, contents=prompt, config=config)
@@ -75,6 +81,10 @@ def generate(prompt: str, json_mode: bool = False) -> str:
                     continue
                 if "404" in msg or "NOT_FOUND" in msg:
                     print(f"[skip] {model} not available on this key")
+                    break
+                if "504" in msg or "DEADLINE" in msg or "timed out" in msg.lower() or "timeout" in msg.lower():
+                    _slow[model] = time.time() + 600
+                    print(f"[slow] {model} timed out, using the next model for 10 minutes")
                     break
                 print(f"[error] {model}: {msg}")
                 break

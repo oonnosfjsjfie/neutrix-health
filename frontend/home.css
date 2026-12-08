@@ -1209,3 +1209,18 @@ html.nx-monsoon .hx-step.on { background: var(--mz-glass); border-color: var(--m
 html.nx-monsoon .hx-bar i { background: linear-gradient(90deg, var(--mz-a), var(--mz-b)); }
 html.nx-monsoon .hx-frame { border-radius: 24px; border-color: var(--mz-glass-line); box-shadow: 0 40px 80px -40px rgba(5, 40, 34, .6), 0 0 0 6px color-mix(in srgb, var(--mz-a) 10%, transparent); }
 .hx-demo { border-color: #a855f7 !important; }
+
+
+/* Header: the menu shrinks (and scrolls sideways if it must) so the buttons on the right always stay in view,
+   whatever the language */
+.nav-wrapper { gap: 18px; }
+.nav-left { min-width: 0; flex: 1 1 auto; }
+.nav-brand { flex: none; }
+.nav-links { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.nav-links::-webkit-scrollbar { display: none; }
+.nav-links a.nav-item { white-space: nowrap; flex-shrink: 0; }
+.nav-right { flex: none; }
+.nav-right .btn-text-nav { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px; border-radius: 18px; }
+.nav-right .btn-text-nav:hover { background: rgba(0, 0, 0, 0.05); }
+[data-theme="dark"] .nav-right .btn-text-nav:hover { background: rgba(255, 255, 255, 0.07); }
+.nav-right .btn-pill { white-space: nowrap; }

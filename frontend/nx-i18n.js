@@ -39,7 +39,21 @@
     .nxl-menu button:hover, .nxl-menu button:focus-visible { background: var(--pill-bg, #e7f2ef); outline: none; }
     .nxl-menu button[aria-checked="true"]::after { content: '✓'; color: #0c9b80; }
     .nxl-menu small { color: var(--text-muted, #5f7f7e); font-weight: 600; }
-    html.nx-tr-wait body { visibility: hidden; }`;
+    html.nx-tr-wait body { visibility: hidden; }
+    /* Translated text is often longer (Tamil especially): long words may break inside their box instead of spilling out,
+       and boxes may shrink, so buttons, tiles and cards keep their shape in every language */
+    /* only boxes holding translated words (marked data-nxtr), so numbers, icons and charts are never touched */
+    html.nx-tr [data-nxtr] { overflow-wrap: anywhere; min-width: 0; }
+    html.nx-tr :is(button, a, label)[data-nxtr], html.nx-tr :is(button, a, label):has(> [data-nxtr]) { white-space: normal; min-width: 0; }
+    html.nx-tr :has(> [data-nxtr]) { min-width: 0; }
+    html.nx-tr :is(.nav-links a, .nav-item, [role="tab"]) { white-space: nowrap; }
+    /* the buttons in the top bar stay on one line (long names are shortened with …; the full name shows on hover) */
+    html.nx-tr .system-controls { flex-wrap: nowrap; }
+    html.nx-tr .system-controls > * { flex-shrink: 0; }
+    html.nx-tr .system-controls > :is(.ctrl-btn, .nx-sos-btn, .nx-distress-btn):not(#langToggle) { flex-shrink: 1; min-width: 44px; max-width: 170px;
+        white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; }
+    html.nx-tr .system-controls > :is(.ctrl-btn, .nx-sos-btn, .nx-distress-btn) * { white-space: nowrap !important; }
+`;
     function addCss() { if (document.getElementById('nxlCss')) return; const s = document.createElement('style'); s.id = 'nxlCss'; s.textContent = css; (document.head || document.documentElement).appendChild(s); }
     function menu(btn) {
         document.querySelectorAll('.nxl-menu').forEach(m => m.remove());
@@ -106,6 +120,12 @@
         }
         return false;
     }
+    function mark(n) {
+        const p = n.parentElement; if (!p) return;
+        if (!p.hasAttribute('data-nxtr')) p.setAttribute('data-nxtr', '');
+        const b = p.closest('.system-controls > button, .system-controls > a');
+        if (b) { const t = b.textContent.trim(); if (b.title !== t) b.title = t; }
+    }
     function fix(src, tr) {   // keep the spaces around the text as they were
         const a = src.match(/^\s*/)[0], b = src.match(/\s*$/)[0];
         return a + tr + b;
@@ -121,7 +141,7 @@
         if (!wants(s) || skipEl(n.parentElement)) return;
         orig.set(n, s);
         const key = s.trim();
-        if (dict[key] != null) { const v = fix(s, dict[key]); done.set(n, v); if (v !== s) n.data = v; }
+        if (dict[key] != null) { const v = fix(s, dict[key]); done.set(n, v); if (v !== s) n.data = v; mark(n); }
         else queue(key, n);
     }
     function doAttrs(el) {
@@ -181,10 +201,11 @@
                     const [el, a] = t;
                     if (a === 'value') { if (el.value.trim() === k) { el._nxTrV = dict[k]; el.value = dict[k]; } }
                     else if ((el.getAttribute(a) || '').trim() === k) { el['_nxTr_' + a] = dict[k]; el.setAttribute(a, dict[k]); }
-                } else if (t.isConnected && t.data.trim() === k) { const v = fix(t.data, dict[k]); done.set(t, v); t.data = v; }
+                } else if (t.isConnected && t.data.trim() === k) { const v = fix(t.data, dict[k]); done.set(t, v); t.data = v; if (t.parentElement) mark(t); }
             });
         });
         if (waiting.size) schedule(); else reveal();
+        if (!firstDone && inflight === 0) reveal();      // the first answers are in: show the page
     }
     let saveT = null;
     function save() {
@@ -202,6 +223,7 @@
     }
     function titleFix() {
         const t = document.title;
+        if (Object.values(dict).includes(t)) return;      // already ours
         if (!wants(t)) return;
         if (dict[t.trim()] != null) document.title = dict[t.trim()];
         else queue(t.trim(), { get data() { return document.title; }, set data(v) { document.title = v; }, isConnected: true });
@@ -212,6 +234,7 @@
         paintButtons();
         if (!LANG) return;
         document.documentElement.lang = info(LANG).code;
+        document.documentElement.classList.add('nx-tr');
         walk(document.body);
         titleFix();
         // changes are handled a moment later (not straight away), so the page and this file can never wake each other in a
@@ -236,7 +259,8 @@
             if (!tick) tick = setTimeout(run, 30);
         }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
         schedule();
-        setTimeout(reveal, 1600);            // never keep the page hidden for long, even when offline
+        // shown once the first translations are in (no English → Hindi flash), but never hidden for long, even offline
+        setTimeout(reveal, Object.keys(dict).length > 50 ? 1200 : 3000);
     }
     if (LANG) { addCss(); document.documentElement.classList.add('nx-tr-wait'); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

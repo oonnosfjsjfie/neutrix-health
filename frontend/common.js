@@ -828,7 +828,7 @@ function applyLanguage(lang) {
 
     const titleKey = document.body.dataset.titleKey || 'pageTitle';
     document.title = I18N[lang][titleKey];
-    langBtn.textContent = I18N[lang].langButton;
+    if (!window.NxLang) langBtn.textContent = I18N[lang].langButton;   // nx-i18n.js shows the current language itself (no flicker)
     updateThemeLabel();
 
     if (window.lastStatus) {
