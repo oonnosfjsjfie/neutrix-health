@@ -17,7 +17,7 @@ from google.genai import types
 
 from services.ai_engine import client, generate
 
-LANGS = {"Hindi": "Hindi (हिन्दी, Devanagari script)", "Tamil": "Tamil (தமிழ், Tamil script)"}
+LANGS = {"Hindi": "Hindi (हिन्दी, Devanagari script)", "Tamil": "Tamil (தமிழ், Tamil script)", "Malayalam": "Malayalam (മലയാളം, Malayalam script)"}
 SHORT = 160
 
 
@@ -84,16 +84,25 @@ def translate(lang: str, texts: list) -> dict:
     # batches: many short texts together, long texts a few at a time
     batches, cur, size = [], [], 0
     for t in todo:
-        if cur and (len(cur) >= 60 or size + len(t) > 7000):
+        if cur and (len(cur) >= 30 or size + len(t) > 4000):
             batches.append(cur); cur, size = [], 0
         cur.append(t); size += len(t)
     if cur:
         batches.append(cur)
-    for b in batches:
+    # all batches at the same time (a page is waiting)
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(b):
         try:
-            tr = _translate_batch(lang, b)
+            return b, _translate_batch(lang, b)
         except Exception as e:
             print(f"[i18n] translate: {e}")
+            return b, None
+
+    with ThreadPoolExecutor(max_workers=min(6, max(1, len(batches)))) as pool:
+        done = list(pool.map(one, batches))
+    for b, tr in done:
+        if tr is None:
             continue
         new = {}
         for src, dst in zip(b, tr):

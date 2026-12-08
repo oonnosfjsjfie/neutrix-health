@@ -81,7 +81,8 @@
     }
 
     // ---------- translating the page (Hindi / Tamil only) ----------
-    const LANG = ui();
+    // Hindi / Tamil everywhere; Malayalam too on pages written only in English (the home page sets NX_TR_ALL)
+    const LANG = ui() || (window.NX_TR_ALL && current() === 'Malayalam' ? 'Malayalam' : null);
     const CK = 'nxTr_' + LANG;
     let dict = {};
     if (LANG) { try { dict = JSON.parse(get(CK) || '{}') || {}; } catch (e) { dict = {}; } }
@@ -154,10 +155,12 @@
     async function flush() {
         timer = null;
         if (!waiting.size) { reveal(); return; }
-        const keys = [...waiting.keys()].filter(k => !waiting.get(k).sent).slice(0, 120);
+        const keys = [...waiting.keys()].filter(k => !waiting.get(k).sent).slice(0, 90);
         if (!keys.length) return;
+        if (inflight >= 3) { timer = setTimeout(flush, 300); return; }      // up to 3 requests at once
         keys.forEach(k => { waiting.get(k).sent = true; });
         inflight++;
+        if ([...waiting.values()].some(v => !v.sent)) schedule();
         let got = {};
         try {
             const r = await fetch((window.API_BASE || '') + '/api/i18n', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang: LANG, texts: keys }) });
