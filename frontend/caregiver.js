@@ -124,8 +124,9 @@
             ${d.pct >= 0 ? `<p>${esc(L(`Last days: ${d.pct}% of doses taken.`, `കഴിഞ്ഞ ദിവസങ്ങൾ: ${d.pct}% ഡോസ്.`))}</p>` : ''}
             ${(d.low || []).length ? `<p class="nxc-issue">🔁 ${esc(L('Running low', 'തീരാറായി'))}: ${esc(d.low.join(', '))}</p>` : ''}
             ${e.level === 'basic' ? `<p class="nxh-muted">💊 ${esc(L('They share doses and alerts with you.', 'ഡോസുകളും അലേർട്ടുകളും പങ്കിടുന്നു.'))}</p>` : moreButtons(code)}
-            <div class="fs-row"><button type="button" class="cg-more-btn cg-nudge" data-code="${esc(code)}">💌 ${esc(L('Send a reminder', 'ഓർമ്മപ്പെടുത്തൽ അയയ്ക്കുക'))}</button>${rm}</div>
-            ${nudged[code] ? `<p class="nxh-muted">✅ ${esc(nudged[code])}</p>` : ''}</div>`;
+            <div class="fs-row"><button type="button" class="cg-more-btn cg-nudge" data-code="${esc(code)}">💌 ${esc(L('Send a reminder', 'ഓർമ്മപ്പെടുത്തൽ അയയ്ക്കുക'))}</button><button type="button" class="cg-more-btn cg-tasks-btn" data-code="${esc(code)}" aria-expanded="${tasksOpen[code] ? 'true' : 'false'}">📝 ${esc(L('Family tasks', 'കുടുംബ ജോലികൾ'))}</button>${rm}</div>
+            ${nudged[code] ? `<p class="nxh-muted">✅ ${esc(nudged[code])}</p>` : ''}
+            <div class="cg-tasks" data-code="${esc(code)}"${tasksOpen[code] ? '' : ' hidden'}></div></div>`;
     }
     // ---------- More they shared: reports, progress report, exercise history, 3D view, messages to the doctor ----------
     const moreData = {}, lastMore = {};
@@ -232,6 +233,16 @@
             render();
         }));
         $('cgView').querySelectorAll('.cg-nudge').forEach(b => b.addEventListener('click', () => nudgeBox(b.dataset.code)));
+        // optional family task list (nx-tasks.js), opened per person
+        $('cgView').querySelectorAll('.cg-tasks-btn').forEach(b => b.addEventListener('click', () => {
+            const code = b.dataset.code, box = $('cgView').querySelector(`.cg-tasks[data-code="${CSS.escape(code)}"]`);
+            tasksOpen[code] = !tasksOpen[code];
+            b.setAttribute('aria-expanded', String(!!tasksOpen[code]));
+            if (!box) return;
+            box.hidden = !tasksOpen[code];
+            if (tasksOpen[code] && window.NxTasks) NxTasks.mount(box, code, entryOf(code).name || '');
+        }));
+        $('cgView').querySelectorAll('.cg-tasks:not([hidden])').forEach(box => { if (window.NxTasks && !box.childElementCount) NxTasks.mount(box, box.dataset.code, entryOf(box.dataset.code).name || ''); });
         $('cgView').querySelectorAll('.fam-card[data-code]').forEach(c => { c.id = 'cg-' + c.dataset.code; });
         $('cgView').querySelectorAll('.cg-more-btn[data-view]').forEach(b => b.addEventListener('click', () => openView(b.dataset.code, b.dataset.view)));
         $('cgView').querySelectorAll('.cg-brief').forEach(b => b.addEventListener('click', () => playBrief(b)));
@@ -275,7 +286,7 @@
         if (briefing === b.dataset.code) { try { A && A.stopSpeak && A.stopSpeak(); speechSynthesis && speechSynthesis.cancel(); } catch (e) {} briefing = null; b.textContent = '▶ ' + L("Play today's briefing", 'ഇന്നത്തെ വിവരം കേൾക്കുക'); return; }
         const text = briefText(b.dataset.code); if (!text) return;
         briefing = b.dataset.code; b.textContent = '■ ' + L('Stop', 'നിർത്തുക');
-        const code = window.neutrixLang === 'Malayalam' ? 'ml-IN' : 'en-IN';
+        const code = window.NxLang ? NxLang.speech() : window.neutrixLang === 'Malayalam' ? 'ml-IN' : 'en-IN';
         try {
             if (A && A.speak) await A.speak(text, code);
             else if ('speechSynthesis' in window) await new Promise(r => { const u = new SpeechSynthesisUtterance(text); u.lang = code; u.onend = u.onerror = r; speechSynthesis.speak(u); });
@@ -292,6 +303,8 @@
     const errOf = e => ({ error: errText(e), denied: /permission|insufficient/i.test(String(e && (e.code || e.message))) });
     let adding = false;
     const nudged = {};
+    const tasksOpen = {};
+    try { if (location.hash === '#tasks') F.watching().forEach(x => { tasksOpen[x.id] = true; }); } catch (e) {}
     async function addCode(raw) {
         const code = F.cleanCode(raw);
         if (code.length !== 10) { msg = L('A code has 10 letters and numbers.', 'കോഡിൽ 10 അക്ഷരങ്ങളും അക്കങ്ങളുമുണ്ട്.'); render(); return; }

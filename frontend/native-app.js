@@ -480,11 +480,52 @@
                 perm = await LN.requestPermissions().catch(() => perm);
             }
             if (perm.display === 'granted') await LN.schedule({ notifications: list.slice(0, 60) });
+            // the phone also says it out loud a few seconds later (works with the app closed; not in silent mode)
+            speakSync(list.slice(0, 60));
         } catch (e) {
             console.warn('[app] reminders', e);
         } finally {
             syncing = false;
         }
+    }
+    // ---------- Spoken reminders: "Ravi, it's time for your morning medicines: Metformin 500, Amlodipine 5" ----------
+    // In English, Malayalam, Hindi or Tamil (the app's language); the phone's own voice, at the reminder time.
+    const speakOn = () => rawGet('nxSpeakReminders') !== '0';
+    const SLOT_WORD = {
+        English: { morning: 'morning', afternoon: 'afternoon', evening: 'evening', night: 'night' },
+        Malayalam: { morning: 'രാവിലത്തെ', afternoon: 'ഉച്ചയ്ക്കത്തെ', evening: 'വൈകുന്നേരത്തെ', night: 'രാത്രിയിലെ' },
+        Hindi: { morning: 'सुबह', afternoon: 'दोपहर', evening: 'शाम', night: 'रात' },
+        Tamil: { morning: 'காலை', afternoon: 'மதிய', evening: 'மாலை', night: 'இரவு' }
+    };
+    const SPEECH = { English: 'en-IN', Malayalam: 'ml-IN', Hindi: 'hi-IN', Tamil: 'ta-IN' };
+    function spokenLang() {
+        const u = rawGet('neutrixUiLang');
+        return u === 'Hindi' || u === 'Tamil' ? u : rawGet('neutrixLang') === 'Malayalam' ? 'Malayalam' : 'English';
+    }
+    function spokenText(lang, slot, names) {
+        let first = '';
+        try { first = String((jget('neutrix_hospital_profile') || {}).patientName || '').trim().split(/\s+/)[0] || ''; } catch (e) {}
+        const list = names.slice(0, 4).join(', ') + (names.length > 4 ? (lang === 'English' ? ' and more' : ' …') : '');
+        const w = (SLOT_WORD[lang] || SLOT_WORD.English)[slot] || slot;
+        const hi = first ? first + ', ' : '';
+        if (lang === 'Malayalam') return `${hi}${w} മരുന്നുകൾ കഴിക്കാൻ സമയമായി. ${list}.`;
+        if (lang === 'Hindi') return `${hi}${w} की दवाइयाँ लेने का समय हो गया है। ${list}।`;
+        if (lang === 'Tamil') return `${hi}${w} மருந்துகளை எடுத்துக்கொள்ளும் நேரம் இது. ${list}.`;
+        return `${hi}it's time for your ${w} medicines. ${list}.`;
+    }
+    async function speakSync(list) {
+        const kit = P.NxKit;
+        if (!kit || !kit.speakAt) return;
+        try {
+            if (!speakOn() || !remindersOn()) { await kit.speakAt({ items: [] }); return; }
+            const lang = spokenLang();
+            const items = list.filter(n => n.extra && n.extra.slot && n.schedule && n.schedule.at).map(n => {
+                const names = String(n.body || '').split(' · ')[0].split(', ').filter(Boolean).map(x => x.replace(/\s*\+\d+$/, ''));
+                return { at: new Date(n.schedule.at).getTime() + 4000, lang: SPEECH[lang],
+                    text: spokenText(lang, n.extra.slot, names), fallback: spokenText('English', n.extra.slot, names) };
+            });
+            await kit.speakAt({ items });
+        } catch (e) { console.warn('[app] spoken reminders', e); }
     }
     // Buttons on the medicine notification: "Taken" ticks those doses, "Snooze 15 min" reminds again
     const ML = () => rawGet('neutrixLang') === 'Malayalam';
@@ -674,6 +715,84 @@
     window.NxNative.reminders = {
         available: !!LN, on: remindersOn,
         set(on) { try { localStorage.setItem('nxReminders', on ? '1' : '0'); localStorage.removeItem('nxNotifAsked'); } catch (e) {} return syncReminders(); }
+    };
+    // Spoken reminders on / off (on by default; quiet when the phone is on silent)
+    window.NxNative.speak = {
+        available: !!(P.NxKit && P.NxKit.speakAt), on: speakOn,
+        set(on) { try { localStorage.setItem('nxSpeakReminders', on ? '1' : '0'); } catch (e) {} return syncReminders(); },
+        test() { const l = spokenLang(); return P.NxKit && P.NxKit.speakAt ? P.NxKit.speakAt({ items: [{ at: Date.now() + 1500, lang: SPEECH[l], text: spokenText(l, 'morning', ['Paracetamol 500']), fallback: spokenText('English', 'morning', ['Paracetamol 500']) }], keep: true }) : null; }
+    };
+    // ---------- Health Connect: readings from watches, BP machines and glucometer apps into the Recovery Tracker ----------
+    // Read only; each reading added once (its Health Connect id is remembered); same rules as the Flutter app.
+    const HK = P.NxKit;
+    const hOn = () => rawGet('nxHealthOn') === '1';
+    const fmt1 = v => (Math.round(v * 10) / 10).toString().replace(/\.0$/, '');
+    let hBusy = false;
+    async function healthSync(force) {
+        if (!HK || !HK.healthRead || !hOn() || hBusy || !window.storeGet) return 0;
+        const last = +rawGet('nxHealthAt') || 0;
+        if (!force && Date.now() - last < 10 * 60000) return 0;
+        hBusy = true;
+        try {
+            const r = await HK.healthRead({ days: 7 });
+            const rows = (r && r.rows) || [];
+            let seen = []; try { seen = JSON.parse(rawGet('nxHealthSeen') || '[]') || []; } catch (e) {}
+            const seenSet = new Set(seen), added = [];
+            const entry = at => ({ at: new Date(at).toISOString(), symptoms: 'None', meds: '', source: 'Health Connect' });
+            const pulses = rows.filter(x => x.kind === 'pulse');
+            rows.forEach(x => {
+                if (x.kind === 'pulse') return;
+                const key = x.kind + '|' + x.id;
+                if (seenSet.has(key)) return;
+                const e = entry(x.at);
+                if (x.kind === 'bp') {
+                    e.bp = `${Math.round(x.sys)}/${Math.round(x.dia)}`;
+                    const near = pulses.find(p => Math.abs(p.at - x.at) <= 10 * 60000);
+                    if (near) e.pulse = String(Math.round(near.v));
+                } else if (x.kind === 'sugar') e.sugar = String(Math.round(x.v < 35 ? x.v * 18 : x.v));
+                else if (x.kind === 'weight') e.weight = fmt1(x.v);
+                else if (x.kind === 'temp') e.temp = fmt1(x.v * 9 / 5 + 32);      // the tracker uses °F
+                else return;
+                added.push(e); seenSet.add(key);
+            });
+            if (r && r.steps != null) {
+                const m = (storeGet('neutrixSteps') || {});
+                m[dayKeyOf(new Date())] = r.steps;
+                const keys = Object.keys(m).sort(); keys.slice(0, Math.max(0, keys.length - 60)).forEach(k => delete m[k]);
+                storeSet('neutrixSteps', m);
+            }
+            if (added.length) {
+                const list = (storeGet('neutrixTracker') || []).concat(added).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+                storeSet('neutrixTracker', list);
+            }
+            try { localStorage.setItem('nxHealthSeen', JSON.stringify([...seenSet].slice(-800))); localStorage.setItem('nxHealthAt', String(Date.now())); } catch (e) {}
+            return added.length;
+        } catch (e) { console.warn('[app] health', e); return 0; }
+        finally { hBusy = false; }
+    }
+    window.NxNative.health = {
+        available: !!(HK && HK.healthStatus),
+        on: hOn,
+        status: async () => { try { return await HK.healthStatus(); } catch (e) { return { status: 'unsupported' }; } },
+        async connect() {
+            try {
+                const r = await HK.healthConnect();
+                if (r && r.granted) { localStorage.setItem('nxHealthOn', '1'); await healthSync(true); return true; }
+            } catch (e) {}
+            return false;
+        },
+        off() { try { localStorage.setItem('nxHealthOn', '0'); } catch (e) {} },
+        sync: healthSync,
+        steps() { const m = window.storeGet && storeGet('neutrixSteps'); return m && m[dayKeyOf(new Date())] != null ? m[dayKeyOf(new Date())] : null; }
+    };
+    if (HK && HK.healthRead) { setTimeout(() => healthSync(false), 4000); document.addEventListener('visibilitychange', () => { if (!document.hidden) healthSync(false); }); }
+
+    // Distress without internet: an SMS with the location to the trusted person / caregiver (distress.js)
+    window.NxNative.sms = {
+        available: !!(P.NxKit && P.NxKit.sendSms),
+        async allowed() { try { return (await P.NxKit.checkPermissions()).sms === 'granted'; } catch (e) { return false; } },
+        async ask() { try { return (await P.NxKit.requestPermissions({ permissions: ['sms'] })).sms === 'granted'; } catch (e) { return false; } },
+        async send(numbers, text) { try { return (await P.NxKit.sendSms({ numbers, text })).result || 'error'; } catch (e) { return 'error'; } }
     };
     window.NxNative.lock = {
         on: lockOn,

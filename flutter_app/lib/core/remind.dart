@@ -11,6 +11,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'care.dart';
 import 'data.dart';
 import 'kv.dart';
+import 'native.dart';
 import 'notes.dart';
 
 class Remind {
@@ -205,9 +206,13 @@ class Remind {
       for (final p in await _n.pendingNotificationRequests()) {
         await _n.cancel(p.id);
       }
-      if (!on) return;
+      if (!on) {
+        Native.speakAt([]);
+        return;
+      }
       final now = DateTime.now();
       final list = <(int, String, String, DateTime, String)>[];
+      final speech = <(DateTime, String, List<String>)>[];   // said out loud too (core/native.dart)
       var id = 70000;
       for (final issue in Data.issues()) {
         final s = Data.schedule(issue.id);
@@ -228,6 +233,7 @@ class Remind {
             final body = '$who${names.take(3).join(', ')}${names.length > 3 ? ' +${names.length - 3}' : ''} · ${issue.title}';
             list.add((id++, '💊 ${Data.L('${kSlots[slot]![3]} medicines', '${kSlots[slot]![3]} മരുന്നുകൾ')}', body, at,
                 'med|${issue.id}|$key|${ds.map((d) => d['id']).join(',')}'));
+            speech.add((at, slot, names));
           });
         }
       }
@@ -256,6 +262,8 @@ class Remind {
         final at = DateTime(now.year, now.month, now.day + 1, 10);
         list.add((79990, '🔁 ${Data.L('Medicines running out', 'മരുന്ന് തീരാറായി')}', '${low.map((r) => r.name).join(', ')} · ${Care.tr('Get more soon')}', at, 'care'));
       }
+      speech.sort((a, b) => a.$1.compareTo(b.$1));
+      Native.speakAt(speech);
       if (list.isEmpty) return;
       if (!await _allowed()) return;
       for (final x in list.take(120)) {

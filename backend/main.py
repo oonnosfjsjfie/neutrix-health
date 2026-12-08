@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from services.email_sender import send_doctor_email, send_team_email
 from services import admin_tools
 from services import push
-from fastapi import Header
+from fastapi import Header, Request
 from services.ai_engine import (
     process_documents_to_summary,
     answer_question,
@@ -205,6 +205,75 @@ def env_watch(req: EnvWatchRequest, authorization: str = Header("")):
     except Exception as e:
         print(f"[env] watch failed: {e}")
         return {"ok": False, "message": "Could not save."}
+
+
+class I18nRequest(BaseModel):
+    lang: str
+    texts: List[str] = []
+
+
+_i18n_hits: dict = {}
+
+
+@app.post("/api/i18n")
+def i18n(req: I18nRequest, request: Request):
+    """Hindi / Tamil: translate the English text the app is showing (services/i18n.py)."""
+    import time as _t
+    who = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "?")).split(",")[0].strip()
+    now = _t.time()
+    q = [x for x in _i18n_hits.get(who, []) if now - x < 60]
+    if len(q) >= 40:
+        return {"ok": False, "message": "Too many requests, try again in a minute.", "t": {}}
+    q.append(now)
+    _i18n_hits[who] = q
+    if len(_i18n_hits) > 5000:
+        _i18n_hits.clear()
+    try:
+        from services import i18n as tr
+        return {"ok": True, "t": tr.translate(req.lang, req.texts)}
+    except ValueError as e:
+        return {"ok": False, "message": str(e), "t": {}}
+    except Exception as e:
+        print(f"[i18n] failed: {e}")
+        return {"ok": False, "message": "Could not translate right now.", "t": {}}
+
+
+class FamilyTaskRequest(BaseModel):
+    share: str
+    action: str = ""
+    id: Optional[str] = None
+    text: Optional[str] = None
+    who: Optional[str] = None
+    due: Optional[str] = None
+
+
+def _bearer(authorization: str) -> str:
+    return authorization.split(" ", 1)[1] if authorization.lower().startswith("bearer ") else ""
+
+
+@app.get("/api/family/tasks")
+def family_tasks_get(share: str, authorization: str = Header("")):
+    """Family task list (optional): what needs doing for the patient, who does it, ticked when done."""
+    from services import family_tasks
+    try:
+        return {"ok": True, **family_tasks.get(_bearer(authorization), share)}
+    except PermissionError as e:
+        return {"ok": False, "message": str(e)}
+    except Exception as e:
+        print(f"[tasks] get: {e}")
+        return {"ok": False, "message": "Could not load the tasks."}
+
+
+@app.post("/api/family/tasks")
+def family_tasks_change(req: FamilyTaskRequest, authorization: str = Header("")):
+    from services import family_tasks
+    try:
+        return {"ok": True, **family_tasks.change(_bearer(authorization), req.share, req.dict())}
+    except (PermissionError, ValueError) as e:
+        return {"ok": False, "message": str(e)}
+    except Exception as e:
+        print(f"[tasks] change: {e}")
+        return {"ok": False, "message": "Could not save. Try again."}
 
 
 @app.get("/api/abdm/status")

@@ -1,0 +1,226 @@
+// =====================================================
+// nx-i18n.js: Hindi and Tamil for every page.
+// Neutrix is written in English and Malayalam. When someone picks हिन्दी or தமிழ், the page runs in English underneath
+// and this file swaps the text on screen for the translation (buttons, labels, headings, AI summaries, popups;
+// anything added later too). Translations come from the server (/api/i18n) and are kept on this device, so after the
+// first time a page appears straight away in that language.
+// The 🌐 language button on every page opens a menu with all four languages.
+// =====================================================
+(function () {
+    if (window.NxLang) return;
+    const LANGS = [
+        { id: 'English', name: 'English', code: 'en', speech: 'en-IN' },
+        { id: 'Malayalam', name: 'മലയാളം', code: 'ml', speech: 'ml-IN' },
+        { id: 'Hindi', name: 'हिन्दी', code: 'hi', speech: 'hi-IN' },
+        { id: 'Tamil', name: 'தமிழ்', code: 'ta', speech: 'ta-IN' }
+    ];
+    const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+    const put = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
+    const ui = () => { const u = get('neutrixUiLang'); return u === 'Hindi' || u === 'Tamil' ? u : null; };
+    // the language the person sees (and Emma speaks): Hindi / Tamil, else the website's English / Malayalam
+    const current = () => ui() || (get('neutrixLang') === 'Malayalam' ? 'Malayalam' : 'English');
+    const info = id => LANGS.find(l => l.id === id) || LANGS[0];
+
+    function set(id) {
+        if (id === current()) return;
+        if (id === 'Hindi' || id === 'Tamil') { put('neutrixUiLang', id); put('neutrixLang', 'English'); }
+        else { put('neutrixUiLang', null); put('neutrixLang', id); }
+        try { const p = JSON.parse(get('nxAssistantPrefs') || '{}'); delete p.lang; put('nxAssistantPrefs', JSON.stringify(p)); } catch (e) {}
+        document.dispatchEvent(new CustomEvent('nx:uilang', { detail: id }));
+        if (window.NxFlutterCall) { try { NxFlutterCall('uiLang', id); } catch (e) {} }
+        location.reload();
+    }
+
+    // ---------- the 🌐 menu ----------
+    const css = `.nxl-menu { position: fixed; z-index: 9500; min-width: 190px; padding: 6px; border-radius: 16px; background: var(--card-bg, #fff); color: var(--text-primary, #0b2a2c);
+        box-shadow: 0 18px 44px rgba(0,0,0,.28); border: 1px solid var(--card-border, rgba(0,0,0,.08)); }
+    .nxl-menu button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 11px;
+        background: transparent; color: inherit; font: 700 15px Inter, system-ui, sans-serif; cursor: pointer; text-align: left; }
+    .nxl-menu button:hover, .nxl-menu button:focus-visible { background: var(--pill-bg, #e7f2ef); outline: none; }
+    .nxl-menu button[aria-checked="true"]::after { content: '✓'; color: #0c9b80; }
+    .nxl-menu small { color: var(--text-muted, #5f7f7e); font-weight: 600; }
+    html.nx-tr-wait body { visibility: hidden; }`;
+    function addCss() { if (document.getElementById('nxlCss')) return; const s = document.createElement('style'); s.id = 'nxlCss'; s.textContent = css; (document.head || document.documentElement).appendChild(s); }
+    function menu(btn) {
+        document.querySelectorAll('.nxl-menu').forEach(m => m.remove());
+        const m = document.createElement('div');
+        m.className = 'nxl-menu'; m.setAttribute('role', 'menu'); m.setAttribute('translate', 'no');
+        const cur = current();
+        m.innerHTML = LANGS.map(l => `<button type="button" role="menuitemradio" aria-checked="${l.id === cur}" data-l="${l.id}">${l.name}${l.id !== 'English' ? ` <small>${l.id}</small>` : ''}</button>`).join('');
+        document.body.appendChild(m);
+        let r = btn.getBoundingClientRect();
+        if (!r.width) r = { right: innerWidth / 2 + m.offsetWidth / 2, top: innerHeight / 2 - m.offsetHeight / 2 - 6, bottom: innerHeight / 2 - m.offsetHeight / 2 - 6 };   // button hidden (phone app menu): centre it
+        const left = Math.min(Math.max(8, r.right - m.offsetWidth), innerWidth - m.offsetWidth - 8);
+        const top = r.bottom + 6 + m.offsetHeight > innerHeight ? Math.max(8, r.top - m.offsetHeight - 6) : r.bottom + 6;
+        m.style.left = left + 'px'; m.style.top = top + 'px';
+        m.querySelector('[aria-checked="true"]')?.focus();
+        const off = e => { if (!m.contains(e.target)) { m.remove(); removeEventListener('pointerdown', off, true); } };
+        setTimeout(() => addEventListener('pointerdown', off, true), 0);
+        m.addEventListener('keydown', e => { if (e.key === 'Escape') { m.remove(); btn.focus(); } });
+        m.addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (!b) return; m.remove(); set(b.dataset.l); });
+    }
+    const isLangBtn = el => el && el.closest && el.closest('#langToggle, #langToggleBtn');
+    addEventListener('click', e => {
+        const b = isLangBtn(e.target);
+        if (!b || e.nxLangOk) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        menu(b);
+    }, true);
+    function paintButtons() {
+        document.querySelectorAll('#langToggle, #langToggleBtn').forEach(b => {
+            b.setAttribute('translate', 'no');
+            const t = '🌐 ' + info(current()).name + ' ▾';
+            if (b.textContent !== t) b.textContent = t;
+            b.setAttribute('aria-label', 'Language: ' + current());
+            b.setAttribute('aria-haspopup', 'menu');
+            // pages set their own label when the language changes: put ours back
+            if (!b._nxlObs) { b._nxlObs = new MutationObserver(() => { if (b.textContent !== '🌐 ' + info(current()).name + ' ▾') paintButtons(); }); b._nxlObs.observe(b, { childList: true, characterData: true, subtree: true }); }
+        });
+    }
+
+    // ---------- translating the page (Hindi / Tamil only) ----------
+    const LANG = ui();
+    const CK = 'nxTr_' + LANG;
+    let dict = {};
+    if (LANG) { try { dict = JSON.parse(get(CK) || '{}') || {}; } catch (e) { dict = {}; } }
+    const done = new WeakMap();             // text node -> the translation we put there
+    const orig = new WeakMap();             // text node -> its English
+    const waiting = new Map();              // English -> [nodes / [el, attr]]
+    const SKIP = /^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA|CODE|PRE|SVG|svg|path|INPUT|SELECT|OPTION|CANVAS|IFRAME|KBD|SAMP|VAR)$/;
+    const ATTRS = ['placeholder', 'title', 'aria-label'];
+
+    // worth translating: has English words, and is not already mostly Hindi / Tamil / Malayalam
+    function wants(s) {
+        const t = s.trim();
+        if (t.length < 2 || !/[A-Za-z]{2}/.test(t)) return false;
+        if (/^(https?:|www\.|[\w.+-]+@[\w-]+\.)/.test(t)) return false;
+        const latin = (t.match(/[A-Za-z]/g) || []).length, other = (t.match(/[ऀ-ॿ஀-௿ഀ-ൿ]/g) || []).length;
+        return other < latin;
+    }
+    function skipEl(el) {
+        for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
+            if (SKIP.test(e.tagName) || e.isContentEditable || e.getAttribute('translate') === 'no' || e.classList.contains('notranslate')) return true;
+        }
+        return false;
+    }
+    function fix(src, tr) {   // keep the spaces around the text as they were
+        const a = src.match(/^\s*/)[0], b = src.match(/\s*$/)[0];
+        return a + tr + b;
+    }
+    function queue(key, target) {
+        if (!waiting.has(key)) waiting.set(key, []);
+        waiting.get(key).push(target);
+        schedule();
+    }
+    function doText(n) {
+        const s = n.data;
+        if (done.get(n) === s) return;                    // our own translation
+        if (!wants(s) || skipEl(n.parentElement)) return;
+        orig.set(n, s);
+        const key = s.trim();
+        if (dict[key] != null) { const v = fix(s, dict[key]); done.set(n, v); n.data = v; }
+        else queue(key, n);
+    }
+    function doAttrs(el) {
+        if (el.nodeType !== 1 || skipEl(el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' ? el.parentElement : el)) return;
+        for (const a of ATTRS) {
+            const v = el.getAttribute(a);
+            if (!v || el['_nxTr_' + a] === v || !wants(v)) continue;
+            const key = v.trim();
+            if (dict[key] != null) { el['_nxTr_' + a] = dict[key]; el.setAttribute(a, dict[key]); }
+            else queue(key, [el, a]);
+        }
+        if (el.tagName === 'INPUT' && /^(button|submit)$/i.test(el.type) && el.value && wants(el.value) && el._nxTrV !== el.value) {
+            const key = el.value.trim();
+            if (dict[key] != null) { el._nxTrV = dict[key]; el.value = dict[key]; } else queue(key, [el, 'value']);
+        }
+    }
+    function walk(root) {
+        if (!root) return;
+        if (root.nodeType === 3) { doText(root); return; }
+        if (root.nodeType !== 1 || SKIP.test(root.tagName) && root.tagName !== 'INPUT') { if (root.tagName === 'INPUT') doAttrs(root); return; }
+        doAttrs(root);
+        const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+            acceptNode: n => n.nodeType === 1 ? (SKIP.test(n.tagName) && n.tagName !== 'INPUT' ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) : NodeFilter.FILTER_ACCEPT
+        });
+        let n;
+        while ((n = w.nextNode())) { if (n.nodeType === 3) doText(n); else doAttrs(n); }
+    }
+
+    let timer = null, inflight = 0, firstDone = false;
+    function schedule() { if (!timer) timer = setTimeout(flush, 180); }
+    async function flush() {
+        timer = null;
+        if (!waiting.size) { reveal(); return; }
+        const keys = [...waiting.keys()].filter(k => !waiting.get(k).sent).slice(0, 120);
+        if (!keys.length) return;
+        keys.forEach(k => { waiting.get(k).sent = true; });
+        inflight++;
+        let got = {};
+        try {
+            const r = await fetch((window.API_BASE || '') + '/api/i18n', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang: LANG, texts: keys }) });
+            const j = await r.json();
+            got = (j && j.t) || {};
+        } catch (e) { console.warn('[i18n]', e); }
+        inflight--;
+        Object.entries(got).forEach(([k, v]) => { if (typeof v === 'string' && v.trim()) dict[k] = v; });
+        save();
+        keys.forEach(k => {
+            const list = waiting.get(k) || [];
+            waiting.delete(k);
+            if (dict[k] == null) return;            // not translated this time: stays English (tried again next visit)
+            list.forEach(t => {
+                if (Array.isArray(t)) {
+                    const [el, a] = t;
+                    if (a === 'value') { if (el.value.trim() === k) { el._nxTrV = dict[k]; el.value = dict[k]; } }
+                    else if ((el.getAttribute(a) || '').trim() === k) { el['_nxTr_' + a] = dict[k]; el.setAttribute(a, dict[k]); }
+                } else if (t.isConnected && t.data.trim() === k) { const v = fix(t.data, dict[k]); done.set(t, v); t.data = v; }
+            });
+        });
+        if (waiting.size) schedule(); else reveal();
+    }
+    let saveT = null;
+    function save() {
+        clearTimeout(saveT);
+        saveT = setTimeout(() => {
+            let s = JSON.stringify(dict);
+            if (s.length > 2500000) { dict = {}; s = '{}'; }     // too big for the phone's storage: start again
+            put(CK, s);
+        }, 400);
+    }
+    function reveal() {
+        if (firstDone) return;
+        firstDone = true;
+        document.documentElement.classList.remove('nx-tr-wait');
+    }
+    function titleFix() {
+        const t = document.title;
+        if (!wants(t)) return;
+        if (dict[t.trim()] != null) document.title = dict[t.trim()];
+        else queue(t.trim(), { get data() { return document.title; }, set data(v) { document.title = v; }, isConnected: true });
+    }
+
+    function start() {
+        addCss();
+        paintButtons();
+        if (!LANG) return;
+        document.documentElement.lang = info(LANG).code;
+        walk(document.body);
+        titleFix();
+        new MutationObserver(ms => {
+            for (const m of ms) {
+                if (m.type === 'characterData') doText(m.target);
+                else if (m.type === 'attributes') doAttrs(m.target);
+                else m.addedNodes.forEach(walk);
+            }
+            paintButtons();
+        }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+        schedule();
+        setTimeout(reveal, 1600);            // never keep the page hidden for long, even when offline
+    }
+    if (LANG) { addCss(); document.documentElement.classList.add('nx-tr-wait'); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+    document.addEventListener('neutrix:langchange', () => setTimeout(paintButtons, 0));
+
+    window.NxLang = { LANGS, current, set, menu, ui, info, speech: () => info(current()).speech, translate: s => (LANG && dict[String(s).trim()]) || s };
+})();

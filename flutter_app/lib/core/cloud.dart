@@ -18,7 +18,7 @@ const String kServer = 'https://neutrix-health.onrender.com';
 const int kChunk = 250000; // characters per Firestore document, same as the website
 
 const Set<String> kDeviceOnly = {
-  'neutrix_authenticated', 'neutrixTheme', 'neutrixLang', 'neutrixChatOpen', 'neutrixActiveIssue', 'neutrixActivePerson',
+  'neutrix_authenticated', 'neutrixTheme', 'neutrixLang', 'neutrixUiLang', 'neutrixChatOpen', 'neutrixActiveIssue', 'neutrixActivePerson',
   'neutrixCloudDirty', 'neutrixCloudPull', 'neutrixCloudUid', 'neutrixCloudProfile', 'neutrixCloudContact',
 };
 

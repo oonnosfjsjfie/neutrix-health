@@ -251,7 +251,7 @@ class _EmmaWebState extends State<EmmaWeb> {
           out = true;
         case 'emmaSetting':
           if (a['theme'] != null) KV.i.set('neutrixTheme', a['theme'] == 'light' ? 'light' : 'dark');
-          if (a['language'] != null) KV.i.set('neutrixLang', a['language'] == 'Malayalam' ? 'Malayalam' : 'English');
+          if (a['language'] != null && Tr.langs.contains('${a['language']}')) Tr.set('${a['language']}');
           if (a['readable'] != null) KV.i.set('nxReadable', a['readable'] == true ? '1' : '0');
           out = true;
         default:

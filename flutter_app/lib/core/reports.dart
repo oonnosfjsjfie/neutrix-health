@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'api.dart';
 import 'cloud.dart';
 import 'data.dart';
+import 'tr.dart';
 
 class ReportFile {
   final String name;
@@ -18,7 +19,10 @@ class ReportFile {
 }
 
 class Reports {
-  static String get lang => Data.malayalam ? 'Malayalam' : 'English';
+  // shown in: English / Malayalam / Hindi / Tamil (Hindi and Tamil are translated from the English)
+  static String get lang => Tr.ui ?? genLang;
+  // made in (the AI writes English or Malayalam; the same copy the website keeps)
+  static String get genLang => Data.malayalam ? 'Malayalam' : 'English';
   static String now() => DateTime.now().toUtc().toIso8601String();
 
   // ---------- helpers shared with the website ----------
@@ -66,25 +70,25 @@ class Reports {
 
   // ---------- first upload ----------
   static Future<String?> summarizeFirst(List<ReportFile> reports, List<ReportFile> bills) async {
-    final d = await _multipart('/api/summarize', {'files': reports, 'bills': bills}, {'language': lang});
+    final d = await _multipart('/api/summarize', {'files': reports, 'bills': bills}, {'language': genLang});
     if (d['ok'] == false) return '${d['summary'] ?? 'The AI could not read these files.'}';
     final t = now();
     final record = {
-      'summaries': {lang: d['summary']},
+      'summaries': {genLang: d['summary']},
       'reportText': d['transcription'] ?? '',
       'billText': d['bill_text'] ?? '',
-      'language': lang,
+      'language': genLang,
       'files': reports.map((f) => f.info).toList(),
       'bills': bills.map((f) => f.info).toList(),
       'dischargeName': reports.map((f) => f.name).join(', '),
       'billName': bills.map((f) => f.name).join(', '),
       'createdAt': t,
-      'firstSummary': {lang: d['summary']},
+      'firstSummary': {genLang: d['summary']},
       'firstFiles': reports.map((f) => f.info).toList(),
       'firstBills': bills.map((f) => f.info).toList(),
       'updates': [],
       'summaryHistory': [
-        {'kind': 'first', 'createdAt': t, 'files': [...reports, ...bills].map((f) => f.name).join(', '), 'summary': {lang: d['summary']}}
+        {'kind': 'first', 'createdAt': t, 'files': [...reports, ...bills].map((f) => f.name).join(', '), 'summary': {genLang: d['summary']}}
       ],
     };
     Data.put('neutrixReport', record);
@@ -101,17 +105,17 @@ class Reports {
     final saved = Data.report();
     if (saved == null) return 'No report yet.';
     final d = await _multipart('/api/summarize', {'files': reports, 'bills': bills}, {
-      'language': lang, 'previous_text': '${saved['reportText'] ?? ''}', 'previous_bill_text': '${saved['billText'] ?? ''}',
+      'language': genLang, 'previous_text': '${saved['reportText'] ?? ''}', 'previous_bill_text': '${saved['billText'] ?? ''}',
     });
     if (d['ok'] == false) return '${d['summary'] ?? 'The AI could not read these files.'}';
     final t = now();
     final files = [...(saved['files'] as List? ?? []), ...reports.map((f) => f.info)];
     final billsAll = [...(saved['bills'] as List? ?? []), ...bills.map((f) => f.info)];
     final record = Map<String, dynamic>.from(saved)
-      ..['summaries'] = {lang: d['summary']}
+      ..['summaries'] = {genLang: d['summary']}
       ..['reportText'] = (d['transcription'] ?? '').toString().isNotEmpty ? d['transcription'] : saved['reportText']
       ..['billText'] = (d['bill_text'] ?? '').toString().isNotEmpty ? d['bill_text'] : saved['billText']
-      ..['language'] = lang
+      ..['language'] = genLang
       ..['files'] = files
       ..['bills'] = billsAll
       ..['dischargeName'] = files.map((f) => (f as Map)['name']).join(', ')
@@ -119,11 +123,11 @@ class Reports {
       ..['updatedAt'] = t;
     record['firstSummary'] ??= Map<String, dynamic>.from(saved['summaries'] ?? {});
     final hist = (saved['summaryHistory'] as List? ?? []).toList()
-      ..add({'kind': 'update', 'createdAt': t, 'files': [...reports, ...bills].map((f) => f.name).join(', '), 'summary': {lang: d['summary']}});
+      ..add({'kind': 'update', 'createdAt': t, 'files': [...reports, ...bills].map((f) => f.name).join(', '), 'summary': {genLang: d['summary']}});
     record['summaryHistory'] = hist;
     record['updates'] = [
       ...(saved['updates'] as List? ?? []),
-      {'createdAt': t, 'files': reports.map((f) => f.info).toList(), 'bills': bills.map((f) => f.info).toList(), 'summary': {lang: d['summary']}}
+      {'createdAt': t, 'files': reports.map((f) => f.info).toList(), 'bills': bills.map((f) => f.info).toList(), 'summary': {genLang: d['summary']}}
     ];
     record['summaryVersion'] = followups().isNotEmpty ? 'partial' : version(record);
     Data.put('neutrixReport', record);
@@ -137,11 +141,11 @@ class Reports {
   static Future<String?> compareNew(List<ReportFile> files) async {
     final saved = Data.report();
     if (saved == null) return 'No report yet.';
-    final d = await _multipart('/api/compare', {'files': files}, {'previous_text': fullText(saved), 'language': lang});
+    final d = await _multipart('/api/compare', {'files': files}, {'previous_text': fullText(saved), 'language': genLang});
     if (d['ok'] == false) return '${d['comparison'] ?? 'The AI could not compare these files.'}';
     final id = 'f${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}';
     final list = followups()
-      ..add({'id': id, 'createdAt': now(), 'files': files.map((f) => f.info).toList(), 'text': d['new_text'] ?? '', 'comparison': {lang: d['comparison']}});
+      ..add({'id': id, 'createdAt': now(), 'files': files.map((f) => f.info).toList(), 'text': d['new_text'] ?? '', 'comparison': {genLang: d['comparison']}});
     Data.put('neutrixFollowups', list);
     final hint = '${saved['reportText'] ?? ''}';
     await _visuals(files, hint.length > 3000 ? hint.substring(0, 3000) : hint, id);
@@ -217,9 +221,10 @@ class Reports {
       }
       return src;
     }
-    final d = await Api.post(url, {'report_text': fullText(r), 'bill_text': '${r['billText'] ?? ''}', 'language': lang}, timeout: const Duration(seconds: 150));
+    final d = await Api.post(url, {'report_text': fullText(r), 'bill_text': '${r['billText'] ?? ''}', 'language': genLang}, timeout: const Duration(seconds: 150));
     if (d['ok'] == false) throw Exception('${d[field] ?? 'The AI could not make this page.'}');
-    Data.put(storeKey, {'createdAt': r['createdAt'], 'version': ver, 'madeAt': now(), 'content': {lang: d[field]}});
+    Data.put(storeKey, {'createdAt': r['createdAt'], 'version': ver, 'madeAt': now(), 'content': {genLang: d[field]}});
+    if (lang != genLang) return aiPage(storeKey, url, field);     // Hindi / Tamil: translated from the copy just made
     return '${d[field] ?? ''}';
   }
 
@@ -242,7 +247,7 @@ class Reports {
     final sameIssue = saved != null && saved['reportId'] == r['createdAt'] && Data.versions(saved).any((v) => (v['doses'] as List? ?? []).isNotEmpty);
     final ver = version(r);
     if (sameIssue && (saved!['version'] ?? version(r, legacy: true)) == ver) return;
-    final d = await Api.post('/api/schedule', {'report_text': fullText(r), 'bill_text': '${r['billText'] ?? ''}', 'language': lang}, timeout: const Duration(seconds: 150));
+    final d = await Api.post('/api/schedule', {'report_text': fullText(r), 'bill_text': '${r['billText'] ?? ''}', 'language': genLang}, timeout: const Duration(seconds: 150));
     if (d['ok'] == false) throw Exception('${d['message'] ?? 'Could not make the schedule.'}');
     final doses = (d['doses'] as List? ?? []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
     final today = Data.dayKey(DateTime.now());

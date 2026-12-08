@@ -21,6 +21,7 @@ import '../screens/sos.dart';
 import '../screens/web_feature.dart';
 import '../ui/theme.dart';
 import 'data.dart';
+import 'tr.dart';
 import 'kv.dart';
 import 'remind.dart';
 import 'voice.dart';
@@ -153,8 +154,9 @@ class EmmaApp {
     // settings
     final dark = KV.i.get('neutrixTheme') == 'dark';
     add(_El('button', dark ? 'Switch to light mode' : 'Switch to dark mode', click: () => KV.i.set('neutrixTheme', dark ? 'light' : 'dark')));
-    add(_El('button', Data.malayalam ? 'Switch language to English' : 'Switch language to Malayalam (മലയാളം)',
-        click: () => KV.i.set('neutrixLang', Data.malayalam ? 'English' : 'Malayalam')));
+    for (final l in Tr.langs.where((l) => l != Tr.current)) {
+      add(_El('button', 'Switch language to $l (${Tr.names[l]})', click: () => Tr.set(l)));
+    }
     add(_El('button', 'Easy reading: bigger text, dyslexia-friendly font (now ${readableMode ? 'on' : 'off'})', click: () => KV.i.set('nxReadable', readableMode ? '0' : '1')));
     add(_El('button', 'Medicine reminders (now ${Remind.on ? 'on' : 'off'})', click: () => Remind.setOn(!Remind.on)));
     add(_El('button', "Emma's voice (now ${Voice.emmaVoiceOn ? 'on' : 'off'})", click: () => Voice.setEmmaVoice(!Voice.emmaVoiceOn)));

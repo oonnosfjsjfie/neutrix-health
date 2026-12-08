@@ -21,6 +21,8 @@ final _list = [
       'നിങ്ങളുടെ പട്ടണത്തിലെ കാലാവസ്ഥ, വായു മുന്നറിയിപ്പുകൾ, ഡിസ്ട്രസ് അമർത്തിയാൽ ലൈവ് മാപ്പ്'),
   _P('📷', Permission.camera, 'Camera', 'ക്യാമറ', 'Photograph reports and medicine strips', 'റിപ്പോർട്ടുകളുടെയും മരുന്നുകളുടെയും ഫോട്ടോ'),
   _P('🎙️', Permission.microphone, 'Microphone', 'മൈക്രോഫോൺ', 'Talk to Emma with your voice', 'എമ്മയോട് ശബ്ദത്തിൽ സംസാരിക്കാൻ'),
+  _P('✉️', Permission.sms, 'SMS', 'SMS', 'No internet when you press Distress? Your location goes to your trusted person by SMS',
+      'ഡിസ്ട്രസ് അമർത്തുമ്പോൾ ഇന്റർനെറ്റ് ഇല്ലെങ്കിൽ ലൊക്കേഷൻ SMS ആയി വിശ്വസ്ത വ്യക്തിക്ക് പോകും'),
 ];
 
 /// Shows the screen the first time only.

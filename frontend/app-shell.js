@@ -50,7 +50,7 @@
             progress: 'Progress report', body3d: '3D View', care: 'My Care', careflow: 'My Recovery Path', foodcheck: 'Food Checker', doctorcard: 'Doctor card', emergencycard: 'Emergency card', family: 'Family sharing', privacy: 'Privacy & data', issues: 'My issues', profile: 'My profile', admin: 'Admin',
             dashboard: 'Home', language: 'മലയാളം', dark: 'Dark mode', light: 'Light mode', problem: 'Report a problem',
             signout: 'Sign out', signingOut: 'Signing out…', back: 'Back', close: 'Close', pickIssue: 'Pick a medical issue first.',
-            reminders: 'Medicine reminders', lock: 'Fingerprint lock', on: 'On', off: 'Off', policy: 'Privacy policy', perms: 'App permissions', familyHub: 'Family hub: whose health', readable: 'Easy reading', upd: 'Check for updates', updChecking: 'Checking…', updNone: 'You have the latest version ✓', updReady: 'Update ready, tap Update now at the top', updApk: 'New app version found', updOff: 'No internet. Try again later', updErr: 'Could not check. Try again'
+            reminders: 'Medicine reminders', speak: 'Speak reminders aloud', lock: 'Fingerprint lock', on: 'On', off: 'Off', policy: 'Privacy policy', perms: 'App permissions', familyHub: 'Family hub: whose health', readable: 'Easy reading', upd: 'Check for updates', updChecking: 'Checking…', updNone: 'You have the latest version ✓', updReady: 'Update ready, tap Update now at the top', updApk: 'New app version found', updOff: 'No internet. Try again later', updErr: 'Could not check. Try again'
         },
         Malayalam: {
             home: 'ഹോം', medicines: 'മരുന്നുകൾ', ai: 'AI-യോട്', emma: 'എമ്മ', chat: 'AI ചാറ്റ്', tracker: 'ട്രാക്കർ', more: 'കൂടുതൽ',
@@ -60,7 +60,7 @@
             progress: 'പുരോഗതി റിപ്പോർട്ട്', body3d: '3D വ്യൂ', care: 'എന്റെ പരിചരണം', careflow: 'രോഗമുക്തി വഴി', foodcheck: 'ഭക്ഷണ പരിശോധന', doctorcard: 'ഡോക്ടർ കാർഡ്', emergencycard: 'എമർജൻസി കാർഡ്', family: 'കുടുംബം', privacy: 'സ്വകാര്യത', issues: 'എന്റെ പ്രശ്നങ്ങൾ', profile: 'എന്റെ പ്രൊഫൈൽ', admin: 'അഡ്മിൻ',
             dashboard: 'ഹോം', language: 'English', dark: 'ഡാർക്ക് മോഡ്', light: 'ലൈറ്റ് മോഡ്', problem: 'പ്രശ്നം റിപ്പോർട്ട് ചെയ്യുക',
             signout: 'സൈൻ ഔട്ട്', signingOut: 'സൈൻ ഔട്ട് ചെയ്യുന്നു…', back: 'പിന്നോട്ട്', close: 'അടയ്ക്കുക', pickIssue: 'ആദ്യം ഒരു പ്രശ്നം തിരഞ്ഞെടുക്കുക.',
-            reminders: 'മരുന്ന് ഓർമ്മപ്പെടുത്തൽ', lock: 'ഫിംഗർപ്രിന്റ് ലോക്ക്', on: 'ഓൺ', off: 'ഓഫ്', policy: 'സ്വകാര്യതാ നയം', perms: 'ആപ്പ് അനുമതികൾ', familyHub: 'കുടുംബം: ആരുടെ ആരോഗ്യം', readable: 'എളുപ്പത്തിൽ വായിക്കാൻ', upd: 'അപ്ഡേറ്റ് പരിശോധിക്കുക', updChecking: 'പരിശോധിക്കുന്നു…', updNone: 'ഏറ്റവും പുതിയ പതിപ്പാണ് ✓', updReady: 'അപ്ഡേറ്റ് തയ്യാർ, മുകളിൽ Update now അമർത്തുക', updApk: 'പുതിയ ആപ്പ് പതിപ്പ് ലഭ്യമാണ്', updOff: 'ഇന്റർനെറ്റ് ഇല്ല', updErr: 'പരിശോധിക്കാനായില്ല, വീണ്ടും ശ്രമിക്കുക'
+            reminders: 'മരുന്ന് ഓർമ്മപ്പെടുത്തൽ', speak: 'ഓർമ്മപ്പെടുത്തൽ ഉറക്കെ പറയുക', lock: 'ഫിംഗർപ്രിന്റ് ലോക്ക്', on: 'ഓൺ', off: 'ഓഫ്', policy: 'സ്വകാര്യതാ നയം', perms: 'ആപ്പ് അനുമതികൾ', familyHub: 'കുടുംബം: ആരുടെ ആരോഗ്യം', readable: 'എളുപ്പത്തിൽ വായിക്കാൻ', upd: 'അപ്ഡേറ്റ് പരിശോധിക്കുക', updChecking: 'പരിശോധിക്കുന്നു…', updNone: 'ഏറ്റവും പുതിയ പതിപ്പാണ് ✓', updReady: 'അപ്ഡേറ്റ് തയ്യാർ, മുകളിൽ Update now അമർത്തുക', updApk: 'പുതിയ ആപ്പ് പതിപ്പ് ലഭ്യമാണ്', updOff: 'ഇന്റർനെറ്റ് ഇല്ല', updErr: 'പരിശോധിക്കാനായില്ല, വീണ്ടും ശ്രമിക്കുക'
         }
     };
     const lang = () => { try { return localStorage.getItem('neutrixLang') === 'Malayalam' ? 'Malayalam' : 'English'; } catch (e) { return 'English'; } };
@@ -493,6 +493,7 @@
             ['🌐', t('language'), '#lang'],
             [dark ? '☀️' : '🌙', dark ? t('light') : t('dark'), '#theme'],
             window.NxNative && NxNative.reminders && NxNative.reminders.available && ['⏰', `${t('reminders')}: ${NxNative.reminders.on() ? t('on') : t('off')}`, '#remind'],
+            window.NxNative && NxNative.speak && NxNative.speak.available && ['🔊', `${t('speak')}: ${NxNative.speak.on() ? t('on') : t('off')}`, '#speak'],
             ['🔤', `${t('readable')}: ${window.NxExtras && NxExtras.readable.on() ? t('on') : t('off')}`, '#readable'],
             ['🛂', t('perms'), '#perms'],
             window.NxNative && NxNative.checkUpdates && ['🔄', t('upd'), '#update'],
@@ -552,6 +553,12 @@
                 delete a.dataset.busy;
                 say(t({ none: 'updNone', ready: 'updReady', apk: 'updApk', offline: 'updOff' }[r] || 'updErr'));
                 if (r === 'apk' || r === 'ready') close();
+            }
+            else if (href === '#speak') {
+                const on = !NxNative.speak.on();
+                await NxNative.speak.set(on);
+                a.querySelector('span:nth-child(2)').textContent = `${t('speak')}: ${on ? t('on') : t('off')}`;
+                if (on) NxNative.speak.test();
             }
             else if (href === '#remind') {
                 const on = !NxNative.reminders.on();

@@ -105,9 +105,93 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+import com.getcapacitor.annotation.ActivityCallback;
+import android.content.Intent;
+import com.getcapacitor.PermissionState;
+import com.getcapacitor.JSArray;
+import android.telephony.SmsManager;
+import org.json.JSONObject;
+import java.util.ArrayList;
 
-@CapacitorPlugin(name = "NxKit")
+@CapacitorPlugin(name = "NxKit", permissions = { @Permission(alias = "sms", strings = { android.Manifest.permission.SEND_SMS }) })
 public class NxKitPlugin extends Plugin {
+    // Spoken reminders: the phone says them at these times (NxSpeak), even with the app closed
+    @PluginMethod
+    public void speakAt(PluginCall call) {
+        try {
+            JSArray items = call.getArray("items", new JSArray());
+            ArrayList<JSONObject> list = new ArrayList<>();
+            for (int i = 0; i < items.length(); i++) list.add(items.getJSONObject(i));
+            if (call.getBoolean("keep", false)) NxSpeak.add(getContext(), list); else NxSpeak.schedule(getContext(), list);
+            call.resolve();
+        } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+    }
+
+    // Health Connect (NxHealth): status, ask to read, read
+    @PluginMethod
+    public void healthStatus(PluginCall call) {
+        JSObject o = new JSObject();
+        String st = NxHealth.status(getContext());
+        o.put("status", st);
+        o.put("granted", "ok".equals(st) && NxHealth.granted(getContext()));
+        call.resolve(o);
+    }
+
+    @PluginMethod
+    public void healthConnect(PluginCall call) {
+        if (!"ok".equals(NxHealth.status(getContext()))) {
+            // not installed (or too old): open its Play Store page
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=" + NxHealth.PROVIDER + "&url=healthconnect%3A%2F%2Fonboarding"));
+                i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+            } catch (Exception e) { }
+            JSObject o = new JSObject(); o.put("granted", false); o.put("status", "missing"); call.resolve(o); return;
+        }
+        startActivityForResult(call, NxHealth.requestIntent(getContext()), "healthResult");
+    }
+
+    @ActivityCallback
+    private void healthResult(PluginCall call, androidx.activity.result.ActivityResult result) {
+        if (call == null) return;
+        JSObject o = new JSObject();
+        try {
+            java.util.Set<String> g = NxHealth.contract().parseResult(result.getResultCode(), result.getData());
+            o.put("granted", g != null && !g.isEmpty());
+        } catch (Exception e) { o.put("granted", NxHealth.granted(getContext())); }
+        call.resolve(o);
+    }
+
+    @PluginMethod
+    public void healthRead(PluginCall call) {
+        try { call.resolve(NxHealth.readAll(getContext(), call.getInt("days", 7))); }
+        catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+    }
+
+    // Distress with no internet: SMS with the location, sent straight from the phone
+    @PluginMethod
+    public void sendSms(PluginCall call) {
+        JSObject o = new JSObject();
+        if (getPermissionState("sms") != PermissionState.GRANTED) { o.put("result", "noperm"); call.resolve(o); return; }
+        try {
+            JSArray nums = call.getArray("numbers", new JSArray());
+            String text = call.getString("text", "");
+            SmsManager sm = android.os.Build.VERSION.SDK_INT >= 31 ? getContext().getSystemService(SmsManager.class) : SmsManager.getDefault();
+            ArrayList<String> parts = sm.divideMessage(text);
+            int sent = 0;
+            for (int i = 0; i < nums.length(); i++) {
+                String n = nums.getString(i).replaceAll("[^0-9+]", "");
+                if (n.length() < 6) continue;
+                sm.sendMultipartTextMessage(n, null, parts, null, null);
+                sent++;
+            }
+            o.put("result", sent > 0 ? "sent" : "nonumber");
+        } catch (Exception e) { o.put("result", "error"); o.put("error", String.valueOf(e.getMessage())); }
+        call.resolve(o);
+    }
+
     private static final int AUTH = BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL;
 
     @PluginMethod
@@ -155,6 +239,209 @@ public class NxKitPlugin extends Plugin {
             });
             prompt.authenticate(info);
         });
+    }
+}
+`);
+
+put(path.join(javaDir, 'NxSpeak.java'), `package ${pkg};
+
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import org.json.JSONObject;
+import java.util.List;
+import java.util.Locale;
+
+// Spoken medicine reminders: at each time the phone's own voice says the reminder (not in silent / vibrate mode)
+public class NxSpeak extends BroadcastReceiver {
+    static final String PREFS = "nx_speak";
+    static final int BASE = 9100;
+
+    static PendingIntent pi(Context c, int n, JSONObject it) {
+        Intent i = new Intent(c, NxSpeak.class).setAction("nx.speak." + n);
+        if (it != null) i.putExtra("text", it.optString("text")).putExtra("lang", it.optString("lang", "en-IN")).putExtra("fallback", it.optString("fallback"));
+        return PendingIntent.getBroadcast(c, BASE + n, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    static void set(Context c, int n, JSONObject it) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        long at = it.optLong("at", 0);
+        if (at <= System.currentTimeMillis()) return;
+        if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi(c, n, it));
+        else am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi(c, n, it));
+    }
+
+    static void schedule(Context c, List<JSONObject> items) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        int old = p.getInt("count", 0);
+        for (int n = 0; n < old; n++) am.cancel(pi(c, n, null));
+        int count = Math.min(items.size(), 60);
+        for (int n = 0; n < count; n++) set(c, n, items.get(n));
+        p.edit().putInt("count", count).apply();
+    }
+
+    // one extra (the "test" when it is switched on), without touching the others
+    static void add(Context c, List<JSONObject> items) {
+        for (int n = 0; n < items.size(); n++) set(c, 70 + n, items.get(n));
+    }
+
+    @Override
+    public void onReceive(Context c, Intent i) {
+        final String text = i.getStringExtra("text"), fallback = i.getStringExtra("fallback"), lang = i.getStringExtra("lang");
+        if (text == null || text.isEmpty()) return;
+        AudioManager audio = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+        if (audio != null && audio.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) return;
+        final PendingResult done = goAsync();
+        final Handler h = new Handler(Looper.getMainLooper());
+        final TextToSpeech[] tts = new TextToSpeech[1];
+        final Runnable finish = () -> { try { if (tts[0] != null) tts[0].shutdown(); } catch (Exception e) { } try { done.finish(); } catch (Exception e) { } };
+        h.postDelayed(finish, 25000);
+        tts[0] = new TextToSpeech(c.getApplicationContext(), status -> {
+            TextToSpeech t = tts[0];
+            if (t == null || status != TextToSpeech.SUCCESS) { h.removeCallbacks(finish); h.post(finish); return; }
+            Locale loc = Locale.forLanguageTag(lang == null ? "en-IN" : lang);
+            boolean has = t.isLanguageAvailable(loc) >= TextToSpeech.LANG_AVAILABLE;
+            t.setLanguage(has ? loc : new Locale("en", "IN"));
+            t.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+            t.setSpeechRate(0.9f);
+            t.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                @Override public void onStart(String id) { }
+                @Override public void onDone(String id) { h.removeCallbacks(finish); h.postDelayed(finish, 300); }
+                @Override public void onError(String id) { h.removeCallbacks(finish); h.post(finish); }
+            });
+            t.speak(has || fallback == null || fallback.isEmpty() ? text : fallback, TextToSpeech.QUEUE_FLUSH, null, "nx");
+        });
+    }
+}
+`);
+
+// Health Connect: read BP, sugar, weight, temperature, pulse and steps for the Recovery Tracker (same as the Flutter app)
+put(path.join(javaDir, 'NxHealth.java'), `package ${pkg};
+
+import android.content.Context;
+import android.content.Intent;
+import androidx.activity.result.contract.ActivityResultContract;
+import androidx.health.connect.client.HealthConnectClient;
+import androidx.health.connect.client.PermissionController;
+import androidx.health.connect.client.aggregate.AggregationResult;
+import androidx.health.connect.client.permission.HealthPermission;
+import androidx.health.connect.client.records.BloodGlucoseRecord;
+import androidx.health.connect.client.records.BloodPressureRecord;
+import androidx.health.connect.client.records.BodyTemperatureRecord;
+import androidx.health.connect.client.records.HeartRateRecord;
+import androidx.health.connect.client.records.Record;
+import androidx.health.connect.client.records.StepsRecord;
+import androidx.health.connect.client.records.WeightRecord;
+import androidx.health.connect.client.request.AggregateRequest;
+import androidx.health.connect.client.request.ReadRecordsRequest;
+import androidx.health.connect.client.response.ReadRecordsResponse;
+import androidx.health.connect.client.time.TimeRangeFilter;
+import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import kotlin.coroutines.Continuation;
+import kotlin.coroutines.EmptyCoroutineContext;
+import kotlin.jvm.JvmClassMappingKt;
+import kotlinx.coroutines.BuildersKt;
+
+public class NxHealth {
+    static final String PROVIDER = "com.google.android.apps.healthdata";
+    static final Class<?>[] TYPES = { BloodPressureRecord.class, BloodGlucoseRecord.class, WeightRecord.class, BodyTemperatureRecord.class, HeartRateRecord.class, StepsRecord.class };
+
+    interface Suspended { Object run(Continuation c); }
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    static <T> T blocking(Suspended f) throws InterruptedException {
+        return (T) BuildersKt.runBlocking(EmptyCoroutineContext.INSTANCE, (scope, c) -> f.run((Continuation) c));
+    }
+
+    /** "ok", "missing" (install / update Health Connect) or "unsupported" */
+    static String status(Context c) {
+        try {
+            int s = HealthConnectClient.Companion.getSdkStatus(c, PROVIDER);
+            if (s == HealthConnectClient.SDK_AVAILABLE) return "ok";
+            if (s == HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED) return "missing";
+            return android.os.Build.VERSION.SDK_INT >= 28 ? "missing" : "unsupported";
+        } catch (Throwable e) { return "unsupported"; }
+    }
+
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    static Set<String> permissions() {
+        Set<String> out = new HashSet<>();
+        for (Class<?> t : TYPES) out.add(HealthPermission.Companion.getReadPermission(JvmClassMappingKt.getKotlinClass((Class) t)));
+        return out;
+    }
+
+    static ActivityResultContract<Set<String>, Set<String>> contract() {
+        return PermissionController.Companion.createRequestPermissionResultContract(PROVIDER);
+    }
+
+    static Intent requestIntent(Context c) { return contract().createIntent(c, permissions()); }
+
+    static boolean granted(Context c) {
+        try {
+            HealthConnectClient hc = HealthConnectClient.Companion.getOrCreate(c, PROVIDER);
+            Set<String> g = blocking(k -> hc.getPermissionController().getGrantedPermissions(k));
+            return g != null && !g.isEmpty();
+        } catch (Throwable e) { return false; }
+    }
+
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    static <T extends Record> List<T> read(HealthConnectClient hc, Class<T> type, Instant from, Instant to) throws InterruptedException {
+        ReadRecordsRequest<T> req = new ReadRecordsRequest<>(JvmClassMappingKt.getKotlinClass(type), TimeRangeFilter.Companion.between(from, to),
+            Collections.emptySet(), true, 1000, null);
+        ReadRecordsResponse<T> r = blocking(k -> hc.readRecords(req, k));
+        return r.getRecords();
+    }
+
+    /** Readings since \`days\` days ago, as simple rows; JS adds the new ones to the tracker. */
+    static JSObject readAll(Context c, int days) throws Exception {
+        HealthConnectClient hc = HealthConnectClient.Companion.getOrCreate(c, PROVIDER);
+        Instant to = Instant.now(), from = to.minusSeconds(days * 86400L);
+        JSArray rows = new JSArray();
+        try { for (BloodPressureRecord r : read(hc, BloodPressureRecord.class, from, to)) {
+            JSObject o = new JSObject(); o.put("kind", "bp"); o.put("id", r.getMetadata().getId()); o.put("at", r.getTime().toEpochMilli());
+            o.put("sys", r.getSystolic().getMillimetersOfMercury()); o.put("dia", r.getDiastolic().getMillimetersOfMercury()); rows.put(o); } } catch (SecurityException e) { }
+        try { for (BloodGlucoseRecord r : read(hc, BloodGlucoseRecord.class, from, to)) {
+            JSObject o = new JSObject(); o.put("kind", "sugar"); o.put("id", r.getMetadata().getId()); o.put("at", r.getTime().toEpochMilli());
+            o.put("v", r.getLevel().getMilligramsPerDeciliter()); rows.put(o); } } catch (SecurityException e) { }
+        try { for (WeightRecord r : read(hc, WeightRecord.class, from, to)) {
+            JSObject o = new JSObject(); o.put("kind", "weight"); o.put("id", r.getMetadata().getId()); o.put("at", r.getTime().toEpochMilli());
+            o.put("v", r.getWeight().getKilograms()); rows.put(o); } } catch (SecurityException e) { }
+        try { for (BodyTemperatureRecord r : read(hc, BodyTemperatureRecord.class, from, to)) {
+            JSObject o = new JSObject(); o.put("kind", "temp"); o.put("id", r.getMetadata().getId()); o.put("at", r.getTime().toEpochMilli());
+            o.put("v", r.getTemperature().getCelsius()); rows.put(o); } } catch (SecurityException e) { }
+        try { for (HeartRateRecord r : read(hc, HeartRateRecord.class, from, to)) {
+            for (HeartRateRecord.Sample sm : r.getSamples()) {
+                JSObject o = new JSObject(); o.put("kind", "pulse"); o.put("id", r.getMetadata().getId() + "@" + sm.getTime().toEpochMilli()); o.put("at", sm.getTime().toEpochMilli());
+                o.put("v", sm.getBeatsPerMinute()); rows.put(o); } } } catch (SecurityException e) { }
+        JSObject out = new JSObject();
+        out.put("rows", rows);
+        try {
+            Instant mid = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant();
+            Set metrics = new HashSet<>(); metrics.add(StepsRecord.COUNT_TOTAL);
+            AggregateRequest ar = new AggregateRequest(metrics, TimeRangeFilter.Companion.between(mid, to), Collections.emptySet());
+            AggregationResult res = blocking(k -> hc.aggregate(ar, k));
+            Long steps = res.get(StepsRecord.COUNT_TOTAL);
+            if (steps != null) out.put("steps", steps);
+        } catch (Throwable e) { }
+        return out;
     }
 }
 `);
@@ -249,6 +536,22 @@ const receiver = `<receiver android:name=".NxWidget" android:exported="false" an
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/nx_widget_info" />
         </receiver>`;
 if (!manifest.includes('.NxWidget')) manifest = manifest.replace('</application>', `    ${receiver}\n    </application>`);
+// Health Connect: read-only access, its privacy screen (Android shows our privacy policy page), and finding the app
+const hcPerms = ['BLOOD_PRESSURE', 'BLOOD_GLUCOSE', 'WEIGHT', 'BODY_TEMPERATURE', 'HEART_RATE', 'STEPS'].map(x => `<uses-permission android:name="android.permission.health.READ_${x}" />`);
+hcPerms.forEach(p => { if (!manifest.includes(p)) manifest = manifest.replace('</manifest>', `    ${p}\n</manifest>`); });
+if (!manifest.includes('com.google.android.apps.healthdata')) manifest = manifest.replace('</manifest>', '    <queries><package android:name="com.google.android.apps.healthdata" /></queries>\n</manifest>');
+if (!manifest.includes('ACTION_SHOW_PERMISSIONS_RATIONALE')) {
+    manifest = manifest.replace(/(<activity[^>]*android:name="\.MainActivity"[^>]*>)/, '$1\n            <intent-filter><action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" /></intent-filter>');
+    manifest = manifest.replace('</application>', `    <activity-alias android:name="ViewPermissionUsageActivity" android:exported="true" android:targetActivity=".MainActivity" android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter><action android:name="android.intent.action.VIEW_PERMISSION_USAGE" /><category android:name="android.intent.category.HEALTH_PERMISSIONS" /></intent-filter>
+        </activity-alias>
+    </application>`);
+}
+// spoken reminders
+if (!manifest.includes('.NxSpeak')) manifest = manifest.replace('</application>', '    <receiver android:name=".NxSpeak" android:exported="false" />\n    </application>');
+// Distress without internet: send an SMS with the location (asked the first time it is needed)
+const smsPerm = '<uses-permission android:name="android.permission.SEND_SMS" />';
+if (!manifest.includes(smsPerm)) manifest = manifest.replace('</manifest>', `    ${smsPerm}\n    <uses-feature android:name="android.hardware.telephony" android:required="false" />\n</manifest>`);
 must(manifest.includes('.NxWidget'), 'add the widget to the manifest');
 const bio = '<uses-permission android:name="android.permission.USE_BIOMETRIC" />';
 if (!manifest.includes(bio)) manifest = manifest.replace('</manifest>', `    ${bio}\n</manifest>`);
@@ -257,6 +560,8 @@ write(manifestPath, manifest);
 // biometric library
 gradle = read(gradlePath);
 if (!gradle.includes('androidx.biometric:biometric')) gradle = gradle.replace(/dependencies\s*\{/, 'dependencies {\n    implementation "androidx.biometric:biometric:1.1.0"');
+// Health Connect client (works with Android SDK 34)
+if (!gradle.includes('androidx.health.connect:connect-client')) gradle = gradle.replace(/dependencies\s*\{/, 'dependencies {\n    implementation "androidx.health.connect:connect-client:1.1.0-alpha07"');
 must(gradle.includes('androidx.biometric:biometric'), 'add the biometric library');
 // The live updater (@capgo/capacitor-updater) asks for androidx.work 2.10, which needs Android SDK 35 to compile.
 // This app compiles against SDK 34 (Capacitor 6), so keep androidx.work on 2.9.1, which works the same here.
@@ -271,10 +576,10 @@ configurations.all {
 }
 write(gradlePath, gradle);
 
-// The live updater needs Android 6.0 (SDK 23) or newer (almost every phone in use)
+// Android 8.0 (SDK 26) or newer: Health Connect needs it (the live updater needs 23)
 let vars2 = read('variables.gradle');
-vars2 = vars2.replace(/minSdkVersion\s*=\s*\d+/, 'minSdkVersion = 23');
-must(/minSdkVersion = 23/.test(vars2), 'set minSdk 23');
+vars2 = vars2.replace(/minSdkVersion\s*=\s*\d+/, 'minSdkVersion = 26');
+must(/minSdkVersion = 26/.test(vars2), 'set minSdk 26');
 write('variables.gradle', vars2);
 
 // register the plugin in MainActivity

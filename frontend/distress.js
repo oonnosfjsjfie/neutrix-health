@@ -33,6 +33,29 @@
         const name = String((p.trustedPhone ? p.trustedName : p.caregiverName) || '').trim();
         return { phone: phone.replace(/[^+\d]/g, ''), name: name && name !== 'Not provided' ? name : '' };
     }
+    // ---------- No internet: SMS with the location ----------
+    // The phone app sends it by itself (after asking once for SMS permission); elsewhere the SMS app opens with it ready.
+    function smsNumbers() {
+        const p = profile(), out = [];
+        [p.trustedPhone, p.caregiverPhone].forEach(n => { n = String(n || '').replace(/[^+\d]/g, ''); if (n.length >= 6 && !out.includes(n)) out.push(n); });
+        return out;
+    }
+    async function smsFallback() {
+        const nums = smsNumbers();
+        if (!nums.length) return 'nonumber';
+        let p = lastPos;
+        if (!p) { try { p = pt(await firstFix()); } catch (e) {} }
+        const where = p ? `https://maps.google.com/?q=${p.lat},${p.lng}${p.acc ? ` (±${p.acc} m)` : ''}` : L('location not found', 'ലൊക്കേഷൻ കിട്ടിയില്ല');
+        const text = L(`🆘 ${myName()} pressed the Distress button and needs help. No internet, so this came by SMS. Location: ${where}`,
+            `🆘 ${myName()} ഡിസ്ട്രസ് ബട്ടൺ അമർത്തി, സഹായം വേണം. ഇന്റർനെറ്റ് ഇല്ലാത്തതിനാൽ SMS ആയി അയച്ചു. ലൊക്കേഷൻ: ${where}`);
+        const sms = window.NxNative && NxNative.sms;
+        if (sms && sms.available) {
+            if (!(await sms.allowed())) await sms.ask();
+            if ((await sms.send(nums, text)) === 'sent') return 'sent';
+        }
+        try { location.href = `sms:${nums.join(',')}?body=${encodeURIComponent(text)}`; } catch (e) {}
+        return 'opened';
+    }
     function myName() { const p = profile(); return String(p.patientName || '').trim().split(/\s+/)[0].slice(0, 40) || 'Someone'; }
     function sharing() { try { const s = JSON.parse(localStorage.getItem('neutrixShare') || 'null'); return s && s.id ? s : null; } catch (e) { return null; } }
     function message(id) {
@@ -156,13 +179,16 @@
         const p = await firstFix();
         lastPos = pt(p);
         const id = presetId || newId(), now = Date.now();
-        await db.collection('distress').doc(id).set({
+        // no internet: the save waits in the phone; don't wait for it here (the SMS goes instead, see smsFallback)
+        let queued = false;
+        try { await Promise.race([db.collection('distress').doc(id).set({
             owner: user.uid, name: myName(), active: true, startedAt: ts(), updatedAt: ts(),
             until: firebase.firestore.Timestamp.fromMillis(now + HOURS * 3600000),
             lat: lastPos.lat, lng: lastPos.lng, acc: lastPos.acc, trail: [{ a: lastPos.lat, o: lastPos.lng, t: lastPos.t }],
             to: { contact: !!opts.contact, family: !!opts.family }, bat: bat(),
             ...(opts.med && medLine() ? { med: medLine() } : {})
-        });
+        }), new Promise((_, rej) => setTimeout(() => rej(new Error('offline')), navigator.onLine ? 12000 : 2500))]); }
+        catch (e) { if (String(e && e.message) !== 'offline') throw e; queued = true; }   // saved on the phone; goes online by itself later
         lastSent = Date.now();
         const s = { id, active: true, startedAt: now, until: now + HOURS * 3600000, contact: !!opts.contact, family: !!opts.family,
             trail: [{ a: lastPos.lat, o: lastPos.lng, t: lastPos.t }], sentAt: lastSent };
@@ -173,6 +199,7 @@
         }
         track();
         paint();
+        s.queued = queued;
         return s;
     }
 
@@ -450,7 +477,15 @@
                 starting = true; go.disabled = true; msg.textContent = L('Finding where you are…', 'നിങ്ങൾ എവിടെയാണെന്ന് കണ്ടെത്തുന്നു…');
                 try {
                     const om = box.querySelector('.o-med');
-                    await start({ contact: toContact, family: toFamily, med: !!(om && om.checked) }, pid);
+                    const st = await start({ contact: toContact, family: toFamily, med: !!(om && om.checked) }, pid);
+                    if (st && st.queued) {
+                        // no internet: an SMS with the location now; the live map starts by itself when the internet is back
+                        msg.textContent = L('No internet. Sending an SMS with your location…', 'ഇന്റർനെറ്റ് ഇല്ല. ലൊക്കേഷനോടെ SMS അയക്കുന്നു…');
+                        const r = await smsFallback();
+                        toast(r === 'sent' ? L(`✓ SMS with your location sent to ${smsNumbers().join(', ')}. The live map starts when the internet is back.`, `✓ ലൊക്കേഷനോടെ ${smsNumbers().join(', ')}-ലേക്ക് SMS അയച്ചു. ഇന്റർനെറ്റ് വന്നാൽ ലൈവ് മാപ്പ് തുടങ്ങും.`)
+                            : r === 'opened' ? L('Your SMS app is open with the message ready: press Send.', 'സന്ദേശം തയ്യാറാക്കി SMS ആപ്പ് തുറന്നു: Send അമർത്തുക.')
+                            : L('No internet, and no trusted person phone number in your profile. Call 112.', 'ഇന്റർനെറ്റ് ഇല്ല, പ്രൊഫൈലിൽ ഫോൺ നമ്പറും ഇല്ല. 112 വിളിക്കുക.'));
+                    }
                     box._close();
                     openLive(true);
                     if (emails) {
@@ -462,6 +497,15 @@
                     go.disabled = false; starting = false;
                     if (viaLink) msg.textContent = '';
                     const m = String(e && e.message);
+                    if (m === 'offline' || !navigator.onLine) {
+                        msg.textContent = L('No internet. Sending an SMS with your location…', 'ഇന്റർനെറ്റ് ഇല്ല. ലൊക്കേഷനോടെ SMS അയക്കുന്നു…');
+                        const r = await smsFallback();
+                        msg.textContent = r === 'sent' ? L(`✓ SMS sent to ${smsNumbers().join(', ')} with your location. The live map starts by itself when the internet is back.`, `✓ ലൊക്കേഷനോടെ ${smsNumbers().join(', ')}-ലേക്ക് SMS അയച്ചു. ഇന്റർനെറ്റ് തിരിച്ചു വന്നാൽ ലൈവ് മാപ്പ് തനിയെ തുടങ്ങും.`)
+                            : r === 'opened' ? L('Your SMS app is open with the message ready: press Send.', 'സന്ദേശം തയ്യാറാക്കി SMS ആപ്പ് തുറന്നു: Send അമർത്തുക.')
+                            : L('No internet, and no trusted person phone number in your profile. Call 112.', 'ഇന്റർനെറ്റ് ഇല്ല, പ്രൊഫൈലിൽ ഫോൺ നമ്പറും ഇല്ല. 112 വിളിക്കുക.');
+                        buzz([80, 60, 80]);
+                        return;
+                    }
                     msg.textContent = m === 'signin' ? L('Please sign in first.', 'ആദ്യം സൈൻ ഇൻ ചെയ്യുക.')
                         : m === 'denied' ? L('Location is blocked. Allow location for this app/site in your phone or browser settings.', 'ലൊക്കേഷൻ തടഞ്ഞിരിക്കുന്നു. ഫോൺ/ബ്രൗസർ സെറ്റിങ്സിൽ അനുവദിക്കുക.')
                         : m === 'nofix' || m === 'nogeo' ? L('Could not find your location. Turn on GPS and try again.', 'ലൊക്കേഷൻ കിട്ടിയില്ല. GPS ഓണാക്കി വീണ്ടും ശ്രമിക്കുക.')

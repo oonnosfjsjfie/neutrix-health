@@ -23,6 +23,9 @@ perms = [
     '<uses-permission android:name="android.permission.USE_BIOMETRIC" />',
     # Medicine reminders at the exact minute
     '<uses-permission android:name="android.permission.USE_EXACT_ALARM" />',
+    # Distress without internet: an SMS with the location (asked the first time it is needed)
+    '<uses-permission android:name="android.permission.SEND_SMS" />',
+    '<uses-feature android:name="android.hardware.telephony" android:required="false" />',
     '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />',
     # Health Connect: read BP, sugar, weight, temperature, pulse and steps (Recovery Tracker)
     '<uses-permission android:name="android.permission.health.READ_BLOOD_PRESSURE" />',
@@ -58,6 +61,8 @@ receivers = '''<receiver android:exported="false" android:name="com.dexterous.fl
 if 'ScheduledNotificationReceiver' not in s:
     s = s.replace('</application>', receivers, 1)
 # buttons on notifications ("Snooze 15 min" works without opening the app)
+if '.NxSpeak' not in s:
+    s = s.replace('</application>', '<receiver android:exported="false" android:name=".NxSpeak" />\n    </application>', 1)
 if 'ActionBroadcastReceiver' not in s:
     s = s.replace('</application>', '<receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver" />\n    </application>', 1)
 # Health Connect: the "why Neutrix reads this" screen (privacy policy) Android shows from its permission page
@@ -141,8 +146,44 @@ kt.write_text(f'''package {pkg}
 
 import android.os.Bundle
 import io.flutter.embedding.android.FlutterFragmentActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import org.json.JSONObject
 
 class MainActivity : FlutterFragmentActivity() {{
+    // "nx/native": spoken reminders (NxSpeak) and Distress SMS without internet
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {{
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nx/native").setMethodCallHandler {{ call, result ->
+            try {{
+                when (call.method) {{
+                    "speakAt" -> {{
+                        val items = (call.argument<List<Map<String, Any?>>>("items") ?: emptyList()).map {{ JSONObject(it) }}
+                        if (call.argument<Boolean>("keep") == true) NxSpeak.add(this, items) else NxSpeak.schedule(this, items)
+                        result.success(true)
+                    }}
+                    "sendSms" -> {{
+                        if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.SEND_SMS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {{
+                            result.success("noperm")
+                        }} else {{
+                            val sm = if (android.os.Build.VERSION.SDK_INT >= 31) getSystemService(android.telephony.SmsManager::class.java) else @Suppress("DEPRECATION") android.telephony.SmsManager.getDefault()
+                            val parts = sm.divideMessage(call.argument<String>("text") ?: "")
+                            var sent = 0
+                            for (raw in call.argument<List<String>>("numbers") ?: emptyList()) {{
+                                val n = raw.replace(Regex("[^0-9+]"), "")
+                                if (n.length < 6) continue
+                                sm.sendMultipartTextMessage(n, null, parts, null, null)
+                                sent++
+                            }}
+                            result.success(if (sent > 0) "sent" else "nonumber")
+                        }}
+                    }}
+                    else -> result.notImplemented()
+                }}
+            }} catch (e: Throwable) {{ result.success("error") }}
+        }}
+    }}
+
     override fun onCreate(savedInstanceState: Bundle?) {{
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler {{ thread, error ->
@@ -154,6 +195,81 @@ class MainActivity : FlutterFragmentActivity() {{
             previous?.uncaughtException(thread, error)
         }}
         super.onCreate(savedInstanceState)
+    }}
+}}
+''')
+(kt.parent / 'NxSpeak.kt').write_text(f'''package {pkg}
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import org.json.JSONObject
+import java.util.Locale
+
+// Spoken medicine reminders: at each time the phone's own voice says the reminder (not in silent / vibrate mode)
+class NxSpeak : BroadcastReceiver() {{
+    companion object {{
+        private const val PREFS = "nx_speak"
+        private const val BASE = 9100
+        private fun pi(c: Context, n: Int, it: JSONObject?): PendingIntent {{
+            val i = Intent(c, NxSpeak::class.java).setAction("nx.speak." + n)
+            if (it != null) i.putExtra("text", it.optString("text")).putExtra("lang", it.optString("lang", "en-IN")).putExtra("fallback", it.optString("fallback"))
+            return PendingIntent.getBroadcast(c, BASE + n, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        }}
+        private fun set(c: Context, n: Int, it: JSONObject) {{
+            val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val at = it.optLong("at", 0)
+            if (at <= System.currentTimeMillis()) return
+            if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi(c, n, it))
+            else am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi(c, n, it))
+        }}
+        fun schedule(c: Context, items: List<JSONObject>) {{
+            val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            for (n in 0 until p.getInt("count", 0)) am.cancel(pi(c, n, null))
+            val count = minOf(items.size, 60)
+            for (n in 0 until count) set(c, n, items[n])
+            p.edit().putInt("count", count).apply()
+        }}
+        fun add(c: Context, items: List<JSONObject>) {{ items.forEachIndexed {{ n, it -> set(c, 70 + n, it) }} }}
+    }}
+
+    override fun onReceive(c: Context, i: Intent) {{
+        val text = i.getStringExtra("text") ?: return
+        if (text.isEmpty()) return
+        val fallback = i.getStringExtra("fallback")
+        val lang = i.getStringExtra("lang") ?: "en-IN"
+        val audio = c.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
+        val done = goAsync()
+        val h = Handler(Looper.getMainLooper())
+        var tts: TextToSpeech? = null
+        val finish = Runnable {{ try {{ tts?.shutdown() }} catch (_: Throwable) {{}}; try {{ done.finish() }} catch (_: Throwable) {{}} }}
+        h.postDelayed(finish, 25000)
+        tts = TextToSpeech(c.applicationContext) {{ status ->
+            val t = tts
+            if (t == null || status != TextToSpeech.SUCCESS) {{ h.removeCallbacks(finish); h.post(finish); return@TextToSpeech }}
+            val loc = Locale.forLanguageTag(lang)
+            val has = t.isLanguageAvailable(loc) >= TextToSpeech.LANG_AVAILABLE
+            t.language = if (has) loc else Locale("en", "IN")
+            t.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            t.setSpeechRate(0.9f)
+            t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {{
+                override fun onStart(id: String?) {{}}
+                override fun onDone(id: String?) {{ h.removeCallbacks(finish); h.postDelayed(finish, 300) }}
+                @Deprecated("old Android") override fun onError(id: String?) {{ h.removeCallbacks(finish); h.post(finish) }}
+            }})
+            t.speak(if (has || fallback.isNullOrEmpty()) text else fallback, TextToSpeech.QUEUE_FLUSH, null, "nx")
+        }}
     }}
 }}
 ''')

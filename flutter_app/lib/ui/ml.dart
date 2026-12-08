@@ -1,8 +1,9 @@
 // Malayalam for the app's own words. T('English') gives the Malayalam when the app is in Malayalam.
 // (My Care, warnings and safety checks use the website's own Malayalam from care_data.json.)
 import '../core/data.dart';
+import '../core/tr.dart';
 
-String T(String en) => Data.malayalam ? (_ml[en] ?? en) : en; // ignore: non_constant_identifier_names
+String T(String en) => Data.malayalam ? (_ml[en] ?? en) : Tr.t(en); // ignore: non_constant_identifier_names
 
 const Map<String, String> _ml = {
   'Home': 'ഹോം', 'Medicines': 'മരുന്നുകൾ', 'Tracker': 'ട്രാക്കർ', 'More': 'കൂടുതൽ', 'Emma': 'എമ്മ',

@@ -12,11 +12,13 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
+import 'package:url_launcher/url_launcher.dart';
 
 import 'cloud.dart';
 import 'data.dart';
 import 'family.dart';
 import 'kv.dart';
+import 'native.dart';
 import 'push.dart';
 import 'remind.dart';
 
@@ -105,7 +107,44 @@ class Distress {
     return t.length > 300 ? t.substring(0, 300) : t;
   }
 
-  static Future<void> start({required bool toContact, required bool toFamily, String? id, bool med = false}) async {
+  // ---------- No internet: SMS with the location (sent by the phone itself after asking once; else the SMS app opens) ----------
+  static List<String> smsNumbers() {
+    final p = Data.profile(), out = <String>[];
+    for (final n in [p['trustedPhone'], p['caregiverPhone']]) {
+      final d = '${n ?? ''}'.replaceAll(RegExp(r'[^+\d]'), '');
+      if (d.length >= 6 && !out.contains(d)) out.add(d);
+    }
+    return out;
+  }
+
+  /// 'sent', 'opened' (SMS app open with the message ready) or 'nonumber'
+  static Future<String> smsFallback() async {
+    final nums = smsNumbers();
+    if (nums.isEmpty) return 'nonumber';
+    final p = _last;
+    final where = p != null ? 'https://maps.google.com/?q=${_r(p.latitude)},${_r(p.longitude)} (±${p.accuracy.round()} m)' : Data.L('location not found', 'ലൊക്കേഷൻ കിട്ടിയില്ല');
+    final text = Data.L('🆘 ${myName()} pressed the Distress button and needs help. No internet, so this came by SMS. Location: $where',
+        '🆘 ${myName()} ഡിസ്ട്രസ് ബട്ടൺ അമർത്തി, സഹായം വേണം. ഇന്റർനെറ്റ് ഇല്ലാത്തതിനാൽ SMS ആയി അയച്ചു. ലൊക്കേഷൻ: $where');
+    if (!await Native.smsAllowed()) await Native.askSms();
+    if (await Native.sendSms(nums, text) == 'sent') return 'sent';
+    try {
+      await launchUrl(Uri.parse('sms:${nums.join(',')}?body=${Uri.encodeComponent(text)}'), mode: LaunchMode.externalApplication);
+    } catch (_) {}
+    return 'opened';
+  }
+
+  static Future<bool> _online() async {
+    try {
+      final r = await InternetAddress.lookup('firestore.googleapis.com').timeout(const Duration(seconds: 3));
+      return r.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Returns null normally; with no internet: the SMS result ('sent' / 'opened' / 'nonumber'). The live map then starts by
+  /// itself when the internet is back (the saves wait on the phone).
+  static Future<String?> start({required bool toContact, required bool toFamily, String? id, bool med = false}) async {
     final u = Cloud.i.user;
     if (u == null) throw 'signin';
     if (!await Geolocator.isLocationServiceEnabled()) throw 'off';
@@ -123,7 +162,9 @@ class Distress {
     final now = DateTime.now().millisecondsSinceEpoch;
     final until = now + hours * 3600000;
     final pt = {'a': _r(p.latitude), 'o': _r(p.longitude), 't': now};
-    await _doc(did).set({
+    final online = await _online();
+    var queued = !online;
+    final save = _doc(did).set({
       'owner': u.uid, 'name': myName(), 'active': true, 'startedAt': FieldValue.serverTimestamp(), 'updatedAt': FieldValue.serverTimestamp(),
       'until': Timestamp.fromMillisecondsSinceEpoch(until),
       'lat': _r(p.latitude), 'lng': _r(p.longitude), 'acc': p.accuracy.round(), 'trail': [pt],
@@ -131,16 +172,24 @@ class Distress {
       'bat': await _battery(),
       if (med && medLine().isNotEmpty) 'med': medLine(),
     });
+    try {
+      await save.timeout(Duration(seconds: online ? 12 : 2));
+    } on TimeoutException {
+      queued = true;     // kept on the phone; sent when the internet is back
+    }
     _sentAt = now;
     _save({'id': did, 'active': true, 'startedAt': now, 'until': until, 'contact': toContact, 'family': toFamily, 'trail': [pt], 'sentAt': now});
     if (toFamily) {
       final sh = Family.share();
       if (sh != null) {
-        await Family.update();
+        try {
+          await Family.update().timeout(const Duration(seconds: 8));
+        } catch (_) {}
         Push.ask('distress', '${sh['id']}');
       }
     }
     _track();
+    return queued ? await smsFallback() : null;
   }
 
   static double _r(double x) => double.parse(x.toStringAsFixed(6));

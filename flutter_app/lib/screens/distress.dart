@@ -10,6 +10,7 @@ import '../core/data.dart';
 import '../core/distress.dart';
 import '../core/family.dart';
 import '../ui/theme.dart';
+import '../ui/widgets.dart';
 import 'profile.dart';
 import 'web_feature.dart';
 
@@ -92,9 +93,17 @@ class _StartSheetState extends State<_StartSheet> {
       msg = Data.L('Finding where you are…', 'നിങ്ങൾ എവിടെയാണെന്ന് കണ്ടെത്തുന്നു…');
     });
     try {
-      await Distress.start(toContact: toContact, toFamily: toFamily, id: pid, med: showMed);
+      final sms = await Distress.start(toContact: toContact, toFamily: toFamily, id: pid, med: showMed);
       HapticFeedback.heavyImpact();
       if (!mounted) return;
+      if (sms != null) {
+        toast(context, switch (sms) {
+          'sent' => Data.L('✓ No internet: SMS with your location sent to ${Distress.smsNumbers().join(', ')}. The live map starts when the internet is back.',
+              '✓ ഇന്റർനെറ്റ് ഇല്ല: ലൊക്കേഷനോടെ ${Distress.smsNumbers().join(', ')}-ലേക്ക് SMS അയച്ചു. ഇന്റർനെറ്റ് വന്നാൽ ലൈവ് മാപ്പ് തുടങ്ങും.'),
+          'opened' => Data.L('No internet: your SMS app is open with the message ready. Press Send.', 'ഇന്റർനെറ്റ് ഇല്ല: SMS ആപ്പ് തുറന്നു. Send അമർത്തുക.'),
+          _ => Data.L('No internet, and no trusted person phone number in your profile. Call 112.', 'ഇന്റർനെറ്റ് ഇല്ല, പ്രൊഫൈലിൽ ഫോൺ നമ്പറും ഇല്ല. 112 വിളിക്കുക.'),
+        });
+      }
       final nav = Navigator.of(context);
       nav.pop();
       final to = emails.text.trim();

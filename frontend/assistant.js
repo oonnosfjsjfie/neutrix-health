@@ -63,10 +63,15 @@
     // Emma's own language (her മലയാളം / English button), else the website's
     let emmaLang = '';
     try { emmaLang = (JSON.parse(localStorage.getItem('nxAssistantPrefs') || '{}').lang) || ''; } catch (e) {}
-    const lang = () => emmaLang === 'Malayalam' || emmaLang === 'English' ? emmaLang
+    // English, Malayalam, Hindi or Tamil (Hindi / Tamil: Emma's own text on screen is translated by nx-i18n.js)
+    const EL = ['English', 'Malayalam', 'Hindi', 'Tamil'];
+    const ECODE = { English: 'en-IN', Malayalam: 'ml-IN', Hindi: 'hi-IN', Tamil: 'ta-IN' };
+    const ENAME = { English: 'English', Malayalam: 'മലയാളം', Hindi: 'हिन्दी', Tamil: 'தமிழ்' };
+    const lang = () => EL.includes(emmaLang) ? emmaLang
+        : window.NxLang ? NxLang.current()
         : (window.neutrixLang === 'Malayalam' || localStorage.getItem('neutrixLang') === 'Malayalam') ? 'Malayalam' : 'English';
-    const t = k => (T[lang()][k] !== undefined ? T[lang()][k] : T.English[k]);
-    const speechLang = () => lang() === 'Malayalam' ? 'ml-IN' : 'en-IN';
+    const t = k => ((T[lang()] || T.English)[k] !== undefined ? (T[lang()] || T.English)[k] : T.English[k]);
+    const speechLang = () => ECODE[lang()] || 'en-IN';
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -297,7 +302,7 @@
             setExpanded(false);
             if (NH) NH.go(a.getAttribute('href')); else location.href = a.getAttribute('href');
         });
-        dock.querySelector('.nxa-lang').addEventListener('click', () => setEmmaLang(lang() === 'Malayalam' ? 'English' : 'Malayalam', true));
+        dock.querySelector('.nxa-lang').addEventListener('click', () => setEmmaLang(EL[(EL.indexOf(lang()) + 1) % EL.length], true));
 
         cursor = document.createElement('div');
         cursor.id = 'nxa-cursor';
@@ -348,8 +353,9 @@
         dock.querySelector('[data-pref="big"]').setAttribute('aria-label', 'Bigger text');
         dock.querySelector('.nxa-stop').textContent = '■ ' + t('stop');
         const lb = dock.querySelector('.nxa-lang');
-        lb.textContent = lang() === 'Malayalam' ? '🌐 English' : '🌐 മലയാളം';
-        lb.setAttribute('aria-label', lang() === 'Malayalam' ? 'Talk to Emma in English' : 'Talk to Emma in Malayalam');
+        lb.setAttribute('translate', 'no');
+        lb.textContent = '🌐 ' + ENAME[lang()];
+        lb.setAttribute('aria-label', 'Emma speaks ' + lang() + '. Tap for ' + EL[(EL.indexOf(lang()) + 1) % EL.length]);
         dock.classList.toggle('big', !!prefs.big);
         statusEl.textContent = t(dock.dataset.mode) || '';
         paintMic();
@@ -436,7 +442,8 @@
         if (listening) { discard = true; stopListening(); }
         if (LV.on || LV.connecting) liveStop();
         if (say) {
-            const msg = l === 'Malayalam' ? 'ശരി, ഇനി ഞാൻ മലയാളത്തിൽ സംസാരിക്കാം. മലയാളത്തിൽ പറയുകയോ ടൈപ്പ് ചെയ്യുകയോ ചെയ്യൂ.' : "Okay, I'll talk in English now.";
+            const msg = { Malayalam: 'ശരി, ഇനി ഞാൻ മലയാളത്തിൽ സംസാരിക്കാം. മലയാളത്തിൽ പറയുകയോ ടൈപ്പ് ചെയ്യുകയോ ചെയ്യൂ.',
+                Hindi: 'ठीक है, अब मैं हिन्दी में बात करूँगी। हिन्दी में बोलिए या लिखिए।', Tamil: 'சரி, இனி நான் தமிழில் பேசுகிறேன். தமிழில் பேசுங்கள் அல்லது எழுதுங்கள்.' }[l] || "Okay, I'll talk in English now.";
             add('ai', msg);
             speak(msg).then(() => { if (prefs.mic) liveStart().then(ok => { if (!ok) maybeListen(300); }); });
         } else if (prefs.mic) setTimeout(() => liveStart().then(ok => { if (!ok) maybeListen(300); }), 300);
@@ -697,7 +704,7 @@
         return awake() ? text : null;
     }
     function heardName() {
-        const r = lang() === 'Malayalam' ? 'പറയൂ?' : [firstName() ? 'Yes, ' + firstName() + '?' : 'Yes?', "I'm listening.", 'Go ahead.', 'Yes?'][Math.floor(Math.random() * 4)];
+        const r = lang() === 'Malayalam' ? 'പറയൂ?' : lang() === 'Hindi' ? 'बोलिए?' : lang() === 'Tamil' ? 'சொல்லுங்கள்?' : [firstName() ? 'Yes, ' + firstName() + '?' : 'Yes?', "I'm listening.", 'Go ahead.', 'Yes?'][Math.floor(Math.random() * 4)];
         if (!state.open) open(false);
         add('ai', r);
         speak(r);
@@ -718,7 +725,7 @@
     // Chrome / Edge normally send speech to an online service. Newer versions can recognise it on the device once the
     // language pack is installed (needs a tap while online). The phone app uses the phone's own offline speech.
     const SRC = () => window.SpeechRecognition || window.webkitSpeechRecognition;
-    const srLangs = () => lang() === 'Malayalam' ? ['ml-IN'] : ['en-IN', 'en-GB', 'en-US'];
+    const srLangs = () => lang() === 'English' ? ['en-IN', 'en-GB', 'en-US'] : [ECODE[lang()]];
     let localLang = null, offlineMicSaid = false;
     async function localHearing() {
         const SR = SRC();
@@ -1400,10 +1407,10 @@
             else if (wantDark !== isDark && tb) tb.click();
             await reply(wantDark ? 'Dark mode on.' : 'Light mode on.'); return true;
         }
-        if (/\b(malayalam|മലയാളം)\b/.test(c) && /\b(switch|change|speak|talk|language|in|to)\b|^malayalam$/.test(c) || /\benglish\b/.test(c) && /\b(switch|change|speak|talk|language|to)\b|^english$/.test(c)) {
-            const wantMl = /malayalam|മലയാളം/.test(c), lb = document.getElementById('langToggle');
-            setEmmaLang(wantMl ? 'Malayalam' : 'English', false);
-            await reply(wantMl ? 'ശരി, ഇനി മലയാളത്തിൽ.' : 'Switched to English.'); return true;
+        if (/\b(malayalam|മലയാളം|hindi|हिन्दी|हिंदी|tamil|தமிழ்)\b|മലയാളം|हिन्दी|हिंदी|தமிழ்/.test(c) && /\b(switch|change|speak|talk|language|in|to)\b|^(malayalam|hindi|tamil)$|मे|में|ல்|ത്തിൽ/.test(c) || /\benglish\b/.test(c) && /\b(switch|change|speak|talk|language|to)\b|^english$/.test(c)) {
+            const want = /malayalam|മലയാളം/.test(c) ? 'Malayalam' : /hindi|हिन्दी|हिंदी/.test(c) ? 'Hindi' : /tamil|தமிழ்/.test(c) ? 'Tamil' : 'English';
+            setEmmaLang(want, false);
+            await reply({ Malayalam: 'ശരി, ഇനി മലയാളത്തിൽ.', Hindi: 'ठीक है, अब हिन्दी में।', Tamil: 'சரி, இனி தமிழில்.' }[want] || 'Switched to English.'); return true;
         }
         if (/\b(bigger|larger|increase|zoom in)\b.*\b(text|font|page|screen|everything)?\b/.test(c) && /\b(text|font|zoom|page|screen|everything)\b/.test(c)) { setZoom((prefs.zoom || 1) + 0.15); await reply('Text is bigger.'); return true; }
         if (/\b(smaller|decrease|zoom out|reduce)\b/.test(c) && /\b(text|font|zoom|page|screen)\b/.test(c)) { setZoom((prefs.zoom || 1) - 0.15); await reply('Text is smaller.'); return true; }
@@ -1493,7 +1500,7 @@
         { name: 'go_back', description: 'Go back to the previous page.', parameters: obj() },
         { name: 'send_report', description: 'Send a problem report about the app to the Neutrix team.', parameters: obj({ message: { type: 'STRING' } }, ['message']) },
         { name: 'set_theme', description: 'Dark or light look.', parameters: obj({ mode: { type: 'STRING', enum: ['dark', 'light'] } }, ['mode']) },
-        { name: 'set_language', description: 'Website language.', parameters: obj({ language: { type: 'STRING', enum: ['English', 'Malayalam'] } }, ['language']) },
+        { name: 'set_language', description: 'The language Emma speaks (English, Malayalam, Hindi or Tamil).', parameters: obj({ language: { type: 'STRING', enum: ['English', 'Malayalam', 'Hindi', 'Tamil'] } }, ['language']) },
         { name: 'set_text_size', description: 'Make the website text bigger, smaller or normal.', parameters: obj({ size: { type: 'STRING', enum: ['bigger', 'smaller', 'normal'] } }, ['size']) },
         { name: 'show_conversation', description: 'Open (true) or hide (false) your own conversation panel ("extend / unextend yourself").', parameters: obj({ open: { type: 'BOOLEAN' } }, ['open']) },
         { name: 'stop_listening', description: 'Turn the microphone off (when the user says stop listening / mute / go to sleep).', parameters: obj() }
@@ -1581,7 +1588,7 @@
                 const setup = {
                     model: 'models/' + model,
                     generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: pass.voice || 'Leda' } } } },
-                    systemInstruction: { parts: [{ text: pass.instructions + `\nNow: the user is on ${here()} ("${document.title}"). Website language: ${lang()}.${lang() === 'Malayalam' ? ' SPEAK ONLY MALAYALAM (the user chose Malayalam for Emma); understand Malayalam and English.' : ' Speak English unless the user speaks Malayalam.'} Signed in: ${localStorage.getItem('neutrix_authenticated') === 'true'}. User's first name: ${firstName() || '(not known: use no name)'}. Device: ${isApp ? 'Android app' : (innerWidth <= 720 ? 'phone' : 'computer')}.` }] },
+                    systemInstruction: { parts: [{ text: pass.instructions + `\nNow: the user is on ${here()} ("${document.title}"). Website language: ${lang()}.${lang() !== 'English' ? ` SPEAK ONLY ${lang().toUpperCase()} (the user chose ${lang()} for Emma); understand ${lang()} and English. Keep medicine names in English.` : ' Speak English unless the user speaks Malayalam, Hindi or Tamil: then answer in their language.'} Signed in: ${localStorage.getItem('neutrix_authenticated') === 'true'}. User's first name: ${firstName() || '(not known: use no name)'}. Device: ${isApp ? 'Android app' : (innerWidth <= 720 ? 'phone' : 'computer')}.` }] },
                     tools: LIVE_TOOLS,
                     inputAudioTranscription: {},
                     outputAudioTranscription: {},
@@ -1774,10 +1781,9 @@
                 return { result: (wantDark ? 'Dark' : 'Light') + ' mode on.' };
             }
             case 'set_language': {
-                const wantMl = a.language === 'Malayalam', lb = document.getElementById('langToggle');
-                setEmmaLang(wantMl ? 'Malayalam' : 'English', false);
-                if (false && lb && wantMl !== (lang() === 'Malayalam')) lb.click();
-                return { result: 'Website language: ' + (wantMl ? 'Malayalam' : 'English') };
+                const want = EL.includes(a.language) ? a.language : 'English';
+                setEmmaLang(want, false);
+                return { result: 'Emma now speaks ' + want };
             }
             case 'set_text_size': setZoom(a.size === 'normal' ? 1 : (prefs.zoom || 1) + (a.size === 'smaller' ? -0.15 : 0.15)); return { result: 'Text size changed.' };
             case 'show_conversation': setExpanded(!!a.open); return { result: a.open ? 'Panel open.' : 'Panel hidden.' };

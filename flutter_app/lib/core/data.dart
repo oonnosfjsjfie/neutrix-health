@@ -1,5 +1,6 @@
 // Neutrix data rules, ported from the website (issue-scope.js, common.js) so both read the same saved data.
 import 'kv.dart';
+import 'tr.dart';
 
 const List<String> kPerIssueKeys = [
   'neutrixReport', 'neutrixPlan', 'neutrixCheckups', 'neutrixSchedule', 'neutrixChat', 'neutrixFollowups',
@@ -31,7 +32,8 @@ class Issue {
 
 class Data {
   static bool get malayalam => KV.i.get('neutrixLang') == 'Malayalam';
-  static String L(String en, String ml) => malayalam ? ml : en;
+  // Hindi / Tamil: translated (core/tr.dart)
+  static String L(String en, String ml) => malayalam ? ml : Tr.t(en);
 
   // ---------- issues ----------
   static List<Issue> issues() {
@@ -169,7 +171,8 @@ class Data {
   static String localized(dynamic map) {
     if (map is! Map) return '';
     final lang = malayalam ? 'Malayalam' : 'English';
-    return '${map[lang] ?? map['English'] ?? map['Malayalam'] ?? ''}';
+    final s = '${map[lang] ?? map['English'] ?? map['Malayalam'] ?? ''}';
+    return malayalam ? s : Tr.t(s);
   }
 
   // ---------- dates ----------

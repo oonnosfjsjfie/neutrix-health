@@ -1,0 +1,99 @@
+"""
+Hindi and Tamil for the whole website and apps.
+
+The apps are written in English (and Malayalam). When someone picks Hindi or Tamil, the app sends the English text it
+is showing here and gets it back translated (Gemini), then keeps the result on the phone.
+
+- Short text (buttons, labels, headings: up to 160 characters) is also kept on the server (i18nCache), keyed by a
+  hash of the text, so the next person gets it instantly and for free. Only someone who already has the exact text can
+  look it up, so nothing personal can be read out of the cache.
+- Longer text (summaries, report explanations, which can be personal) is translated and returned, never stored.
+"""
+import hashlib
+import json
+import re
+
+from services.ai_engine import generate
+
+LANGS = {"Hindi": "Hindi (हिन्दी, Devanagari script)", "Tamil": "Tamil (தமிழ், Tamil script)"}
+SHORT = 160
+
+
+def _key(lang: str, text: str) -> str:
+    return hashlib.sha1(f"{lang}|{text}".encode()).hexdigest()[:32]
+
+
+def _db():
+    try:
+        from services.push import _db as db
+        return db()
+    except Exception:
+        return None
+
+
+def _translate_batch(lang: str, texts: list) -> list:
+    prompt = f"""You translate the screen text of "Neutrix Health", a recovery app for patients in India, into {LANGS[lang]}.
+Rules:
+- Simple, warm, everyday words that an elderly patient understands. Not formal or Sanskritised words.
+- Keep exactly as they are: numbers, dates, times, units (mg, mmHg, mg/dL, °F, %), medicine names and strengths,
+  phone numbers, web addresses, emojis, the names "Neutrix", "Emma", "Healing Score", "Health Connect", "ABHA",
+  and anything inside {{curly}} or <angle> brackets.
+- Keep the meaning exactly; do not add or drop information. Keep Markdown (#, **, -, |) as it is.
+- If a text is already in {lang}, or is only a name or code, return it unchanged.
+Return ONLY a JSON array of strings, the same length and order as the input.
+
+INPUT:
+{json.dumps(texts, ensure_ascii=False)}"""
+    raw = generate(prompt, json_mode=True)
+    m = re.search(r"\[[\s\S]*\]", raw or "")
+    out = json.loads(m.group(0) if m else raw)
+    if not isinstance(out, list) or len(out) != len(texts):
+        raise ValueError("translation count mismatch")
+    return [str(x) if isinstance(x, (str, int, float)) else texts[i] for i, x in enumerate(out)]
+
+
+def translate(lang: str, texts: list) -> dict:
+    if lang not in LANGS:
+        raise ValueError("Unsupported language")
+    texts = [t for t in dict.fromkeys(str(t) for t in texts if isinstance(t, (str, int, float)))][:150]
+    texts = [t for t in texts if t.strip() and len(t) <= 6000]
+    result, todo = {}, []
+    db = _db()
+    short = [t for t in texts if len(t) <= SHORT]
+    if db is not None and short:
+        try:
+            refs = [db.collection("i18nCache").document(_key(lang, t)) for t in short]
+            for t, snap in zip(short, db.get_all(refs)):
+                if snap.exists and (snap.to_dict() or {}).get("t"):
+                    result[t] = snap.to_dict()["t"]
+        except Exception as e:
+            print(f"[i18n] cache read: {e}")
+    todo = [t for t in texts if t not in result]
+    # batches: many short texts together, long texts a few at a time
+    batches, cur, size = [], [], 0
+    for t in todo:
+        if cur and (len(cur) >= 60 or size + len(t) > 7000):
+            batches.append(cur); cur, size = [], 0
+        cur.append(t); size += len(t)
+    if cur:
+        batches.append(cur)
+    for b in batches:
+        try:
+            tr = _translate_batch(lang, b)
+        except Exception as e:
+            print(f"[i18n] translate: {e}")
+            continue
+        new = {}
+        for src, dst in zip(b, tr):
+            result[src] = dst
+            if len(src) <= SHORT:
+                new[src] = dst
+        if db is not None and new:
+            try:
+                batch = db.batch()
+                for src, dst in new.items():
+                    batch.set(db.collection("i18nCache").document(_key(lang, src)), {"t": dst, "lang": lang})
+                batch.commit()
+            except Exception as e:
+                print(f"[i18n] cache write: {e}")
+    return result

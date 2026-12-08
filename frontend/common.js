@@ -659,6 +659,7 @@ window.dayKey = function (d) {
     return `${y}-${m}-${day}`;
 };
 window.localeFor = function () {
+    if (window.NxLang && NxLang.ui()) return NxLang.speech();      // Hindi / Tamil
     return window.neutrixLang === 'Malayalam' ? 'ml-IN' : 'en-IN';
 };
 
@@ -1206,7 +1207,7 @@ const NX_LAYOUT = {
     // First time: one screen that asks for notifications, location, camera and microphone (nx-perms.js)
     function loadPerms() {
         if (window.NxPerms || document.querySelector('script[data-nx-perms]') || page === 'signin') return;
-        const s = document.createElement('script'); s.src = 'nx-perms.js?v=20261208b'; s.dataset.nxPerms = '1'; document.head.appendChild(s);
+        const s = document.createElement('script'); s.src = 'nx-perms.js?v=20261209a'; s.dataset.nxPerms = '1'; document.head.appendChild(s);
     }
     // Browser push (Distress, family, weather) once notifications are allowed (nx-webpush.js)
     function loadWebPush() {
@@ -1215,7 +1216,7 @@ const NX_LAYOUT = {
     }
     function loadDistress() {
         if (window.NxDistress || document.querySelector('script[data-nx-distress]') || page === 'signin') return;
-        const s = document.createElement('script'); s.src = 'distress.js?v=20261208e'; s.dataset.nxDistress = '1'; document.head.appendChild(s);
+        const s = document.createElement('script'); s.src = 'distress.js?v=20261209a'; s.dataset.nxDistress = '1'; document.head.appendChild(s);
     }
     function renderLayout() {
         renderSos();

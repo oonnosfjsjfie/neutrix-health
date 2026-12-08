@@ -14,6 +14,7 @@ import 'package:speech_to_text/speech_to_text.dart';
 
 import 'cloud.dart';
 import 'kv.dart';
+import 'tr.dart';
 
 class Voice {
   static final _tts = FlutterTts();
@@ -77,7 +78,7 @@ class Voice {
       } catch (_) {}
     }
     if (my != _n) return;
-    await say(t, lang: malayalam ? 'ml-IN' : 'en-GB');
+    await say(t, lang: Tr.ui != null ? Tr.speech[Tr.ui]! : malayalam ? 'ml-IN' : 'en-GB');
   }
 
   /// Listens once; calls [onText] with the words as they come, [onDone] at the end.

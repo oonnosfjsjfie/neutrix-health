@@ -11,25 +11,30 @@
             notif: ['Notifications', 'Medicine reminders, and a loud alert if someone in your family presses Distress'],
             loc: ['Location', 'Weather and air alerts for your town, and your live map if you press Distress'],
             cam: ['Camera', 'Photograph reports and medicine strips'], mic: ['Microphone', 'Talk to Emma with your voice'],
+            sms: ['SMS', 'No internet when you press Distress? Your location goes to your trusted person by SMS'],
             allow: 'Allow', all: 'Allow all', ok: 'Allowed', no: 'Blocked', done: 'Done', later: 'Not now',
             blocked: 'Blocked? Click the lock or settings icon next to the web address (or on a phone: Settings → Apps → Neutrix Health → Permissions) and turn it on.' },
         Malayalam: { title: 'Neutrix സജ്ജമാക്കുക', sub: 'ഇവ ഉണ്ടെങ്കിൽ Neutrix നന്നായി പ്രവർത്തിക്കും. ഓരോന്നിനും ബ്രൗസറോ ഫോണോ ചോദിക്കും. പിന്നീട് Settings-ൽ മാറ്റാം.',
             notif: ['അറിയിപ്പുകൾ', 'മരുന്ന് ഓർമ്മപ്പെടുത്തൽ, കുടുംബത്തിൽ ആരെങ്കിലും ഡിസ്ട്രസ് അമർത്തിയാൽ ഉച്ചത്തിലുള്ള അലേർട്ട്'],
             loc: ['ലൊക്കേഷൻ', 'നിങ്ങളുടെ പട്ടണത്തിലെ കാലാവസ്ഥ, വായു മുന്നറിയിപ്പുകൾ, ഡിസ്ട്രസ് അമർത്തിയാൽ ലൈവ് മാപ്പ്'],
             cam: ['ക്യാമറ', 'റിപ്പോർട്ടുകളുടെയും മരുന്നുകളുടെയും ഫോട്ടോ'], mic: ['മൈക്രോഫോൺ', 'എമ്മയോട് ശബ്ദത്തിൽ സംസാരിക്കാൻ'],
+            sms: ['SMS', 'ഡിസ്ട്രസ് അമർത്തുമ്പോൾ ഇന്റർനെറ്റ് ഇല്ലെങ്കിൽ ലൊക്കേഷൻ SMS ആയി വിശ്വസ്ത വ്യക്തിക്ക് പോകും'],
             allow: 'അനുവദിക്കുക', all: 'എല്ലാം അനുവദിക്കുക', ok: 'അനുവദിച്ചു', no: 'തടഞ്ഞു', done: 'കഴിഞ്ഞു', later: 'പിന്നീട്',
             blocked: 'തടഞ്ഞോ? വെബ് വിലാസത്തിനടുത്തുള്ള ലോക്ക് ഐക്കൺ (ഫോണിൽ: Settings → Apps → Neutrix Health → Permissions) വഴി ഓൺ ചെയ്യുക.' }
     };
     const t = k => (T[window.neutrixLang] || T.English)[k];
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const smsKit = () => window.NxNative && NxNative.sms && NxNative.sms.available;
     const KEYS = ['notif', 'loc', 'cam', 'mic'];
-    const ICON = { notif: '🔔', loc: '📍', cam: '📷', mic: '🎙️' };
+    const ICON = { notif: '🔔', loc: '📍', cam: '📷', mic: '🎙️', sms: '✉️' };
+
     const mem = k => { try { return localStorage.getItem('nxPerm_' + k); } catch (e) { return null; } };
     const save = (k, v) => { try { localStorage.setItem('nxPerm_' + k, v); } catch (e) {} };
     const LN = () => window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications;
 
     async function state(k) {
         try {
+            if (k === 'sms') return (await NxNative.sms.allowed()) ? 'granted' : mem(k) === 'denied' ? 'denied' : 'prompt';
             if (k === 'notif') {
                 if (LN()) return (await LN().checkPermissions()).display === 'granted' ? 'granted' : mem(k) === 'denied' ? 'denied' : 'prompt';
                 return window.Notification ? (Notification.permission === 'default' ? 'prompt' : Notification.permission) : 'denied';
@@ -44,6 +49,7 @@
     }
     async function ask(k) {
         try {
+            if (k === 'sms') return await NxNative.sms.ask();
             if (k === 'notif') {
                 const ok = LN() ? (await LN().requestPermissions()).display === 'granted'
                     : window.Notification ? (await Notification.requestPermission()) === 'granted' : false;
@@ -82,6 +88,7 @@
 
     async function open() {
         if (document.querySelector('.nxp-wrap')) return;
+        if (smsKit() && !KEYS.includes('sms')) KEYS.push('sms');      // the Android app can also send the Distress SMS by itself
         if (!document.getElementById('nxpCss')) { const s = document.createElement('style'); s.id = 'nxpCss'; s.textContent = css; document.head.appendChild(s); }
         const wrap = document.createElement('div');
         wrap.className = 'nxp-wrap';

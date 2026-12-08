@@ -6,7 +6,9 @@ import '../core/cloud.dart';
 import '../core/data.dart';
 import '../core/kv.dart';
 import '../core/lock.dart';
+import '../core/native.dart';
 import '../core/remind.dart';
+import '../core/tr.dart';
 import '../core/voice.dart';
 import '../core/updater.dart';
 import '../ui/chrome.dart';
@@ -148,10 +150,15 @@ class _MoreScreenState extends State<MoreScreen> {
                 row('🗂', T('My issues'), () => go((c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const IssuesScreen())))),
                 row('👤', Data.L('My profile', 'എന്റെ പ്രൊഫൈൽ'), () => go(openProfile)),
                 row('🔒', Data.L('Privacy & data', 'സ്വകാര്യതയും ഡാറ്റയും'), () => go(openPrivacy)),
-                row('🌐', Data.malayalam ? 'English' : 'മലയാളം', () => KV.i.set('neutrixLang', Data.malayalam ? 'English' : 'Malayalam')),
+                row('🌐', '${Data.L('Language', 'ഭാഷ')} · ${Tr.names[Tr.current]}', () => go(openLanguage)),
                 row(dark ? '☀️' : '🌙', dark ? Data.L('Light mode', 'ലൈറ്റ് മോഡ്') : Data.L('Dark mode', 'ഡാർക്ക് മോഡ്'), () => KV.i.set('neutrixTheme', dark ? 'light' : 'dark')),
                 row('🔤', Data.L('Easy reading', 'എളുപ്പത്തിൽ വായിക്കാൻ'), () => KV.i.set('nxReadable', readableMode ? '0' : '1'), trailing: readableMode ? T('On') : T('Off')),
                 row('⏰', T('Medicine reminders'), () => Remind.setOn(!Remind.on), trailing: Remind.on ? T('On') : T('Off')),
+                row('🔊', Data.L('Speak reminders aloud', 'ഓർമ്മപ്പെടുത്തൽ ഉറക്കെ പറയുക'), () {
+                  Native.setSpeak(!Native.speakOn);
+                  Remind.sync();
+                  if (Native.speakOn) Native.test();
+                }, trailing: Native.speakOn ? T('On') : T('Off')),
                 row('🔊', T('Emma’s voice'), () => setState(() => Voice.setEmmaVoice(!Voice.emmaVoiceOn)), trailing: Voice.emmaVoiceOn ? T('On') : T('Off')),
                 FutureBuilder<bool>(
                   future: Lock.available(),
@@ -194,3 +201,33 @@ class _MoreScreenState extends State<MoreScreen> {
     );
   }
 }
+
+
+/// English, Malayalam, Hindi or Tamil (Hindi and Tamil are translated; Emma speaks the same one)
+Future<void> openLanguage(BuildContext context) => showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (c) {
+        final mx = MX.of(c);
+        return Container(
+          decoration: BoxDecoration(color: mx.surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(28))),
+          padding: EdgeInsets.fromLTRB(14, 12, 14, 14 + MediaQuery.of(c).padding.bottom),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Center(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: mx.line, borderRadius: BorderRadius.circular(3)))),
+            const SizedBox(height: 12),
+            Padding(padding: const EdgeInsets.only(left: 6, bottom: 8), child: Text(Data.L('Language', 'ഭാഷ'), style: display(22, mx.text))),
+            for (final l in Tr.langs)
+              ListTile(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                title: Text(Tr.names[l]!, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+                subtitle: l == 'English' ? null : Text(l),
+                trailing: Tr.current == l ? Icon(Icons.check_circle, color: mx.mint) : null,
+                onTap: () {
+                  Navigator.pop(c);
+                  Tr.set(l);
+                },
+              ),
+          ]),
+        );
+      },
+    );
