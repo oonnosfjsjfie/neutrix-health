@@ -150,6 +150,26 @@ def push_distress_to(req: DistressToRequest, authorization: str = Header("")):
         return {"ok": False, "message": "Could not send."}
 
 
+@app.get("/api/assistant/diag")
+def assistant_diag():
+    """Short check of which AI key + model answers from this server (key names only, never the keys)."""
+    import os, re
+    from google.genai import types as gtypes
+    from services import assistant as A
+    out = []
+    for name in ("NEUTRIX_ASSISTANT_API_KEY", "GEMINI_API_KEY"):
+        k = (os.getenv(name) or "").strip()
+        if not k:
+            out.append({"key": name, "set": False}); continue
+        for model in ("gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-flash"):
+            try:
+                A.client(k).models.generate_content(model=model, contents="Say OK", config=gtypes.GenerateContentConfig(max_output_tokens=5))
+                out.append({"key": name, "model": model, "ok": True})
+            except Exception as e:
+                out.append({"key": name, "model": model, "ok": False, "err": re.sub(r"AIza[\w-]+|AQ\.[\w.-]+", "[key]", str(e))[:140]})
+    return {"results": out}
+
+
 @app.post("/api/auth/web-token")
 def auth_web_token(authorization: str = Header("")):
     """The Flutter app's pages sign in to Firebase as the same person (family sharing, live map)."""
