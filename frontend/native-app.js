@@ -666,7 +666,7 @@
         const toB64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(blob); });
         NxNative.notify = (item, page) => {
             if (!item || !item.title) return;
-            F('notify', { id: String(item.id || item.title), title: (item.icon ? item.icon + ' ' : '') + item.title, text: String(item.text || '').slice(0, 300), url: page || item.href || 'index.html' }).catch(() => {});
+            F('notify', { id: String(item.id || item.title), title: item.title, icon: item.icon || '', level: item.level || 'info', issue: item.issue || '', text: String(item.text || '').slice(0, 400), url: page || item.href || '' }).catch(() => {});
         };
         NxNative.reminders = {
             available: true,

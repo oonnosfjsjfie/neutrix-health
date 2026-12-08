@@ -11,6 +11,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'care.dart';
 import 'data.dart';
 import 'kv.dart';
+import 'notes.dart';
 
 class Remind {
   static final _n = FlutterLocalNotificationsPlugin();
@@ -111,6 +112,11 @@ class Remind {
 
   /// Shows a notification now, once per [key] (so the same alert doesn't repeat). where: medicines | care | update | family
   static Future<void> now(String key, String title, String body, {String where = 'care', bool update = false, bool distress = false}) async {
+    // also kept in the bell's history (like the main app)
+    try {
+      Notes.add(id: key, title: title, text: body, level: distress ? 'red' : 'amber', icon: distress ? '🆘' : '',
+          href: where.startsWith('page:') ? where.substring(5) : (where == 'family' ? 'family.html' : ''));
+    } catch (_) {}
     if (!_ready) return;
     try {
       final seen = KV.i.json('nxNotified');

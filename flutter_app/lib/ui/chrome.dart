@@ -8,12 +8,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/care.dart';
 import '../core/cloud.dart';
+import '../core/notes.dart';
 import '../core/data.dart';
 import '../core/kv.dart';
 import '../screens/care.dart';
 import '../screens/profile.dart';
 import '../screens/distress.dart';
 import '../screens/sos.dart';
+import '../screens/web_feature.dart';
 import 'theme.dart';
 
 /// Things that need attention (the bell).
@@ -84,7 +86,7 @@ class NxAppBar extends StatelessWidget implements PreferredSizeWidget {
                 ...actions,
                 const Padding(padding: EdgeInsets.only(right: 6), child: DistressPill()),
                 if (home || sos) Padding(padding: const EdgeInsets.only(right: 8), child: SosPill(onTap: () => openSOS(context))),
-                _Bell(count: alerts.length),
+                _Bell(count: alerts.length + Notes.unread()),
                 const SizedBox(width: 8),
                 Semantics(
                   button: true,
@@ -179,38 +181,153 @@ class _Bell extends StatelessWidget {
 }
 
 void showAlerts(BuildContext context) {
-  final m = MX.of(context);
-  final list = appAlerts();
   showModalBottomSheet(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
-    builder: (ctx) => SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * .75),
-        child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
-          Text(Data.L('Alerts', 'മുന്നറിയിപ്പുകൾ'), style: display(22, m.text)),
-          const SizedBox(height: 12),
-          if (list.isEmpty) Text(Data.L('Nothing needs your attention right now. ✓', 'ഇപ്പോൾ ശ്രദ്ധിക്കേണ്ടതൊന്നുമില്ല. ✓'), style: TextStyle(color: m.muted)),
-          for (final a in list)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: AlertCard(
-                level: a.level,
-                title: '${a.icon} ${a.title}',
-                text: a.text,
-                onTap: a.open(ctx) == null
-                    ? null
-                    : () {
-                        Navigator.pop(ctx);
-                        a.open(context)!();
-                      },
-              ),
+    builder: (ctx) => const _BellSheet(),
+  ).whenComplete(() {});
+  // seen once the list has been open a moment (like the main app)
+  Future.delayed(const Duration(milliseconds: 1500), Notes.markAllRead);
+}
+
+/// The bell: what needs attention now, then every notification so far (Today / Earlier), like the main app.
+class _BellSheet extends StatelessWidget {
+  const _BellSheet();
+
+  static String _when(String iso) {
+    final d = DateTime.tryParse(iso)?.toLocal();
+    if (d == null) return '';
+    final now = DateTime.now(), mins = now.difference(d).inMinutes;
+    if (mins < 1) return Data.L('just now', 'ഇപ്പോൾ');
+    if (mins < 60) return Data.L('$mins min ago', '$mins മിനിറ്റ് മുമ്പ്');
+    final h = d.hour % 12 == 0 ? 12 : d.hour % 12, mm = d.minute.toString().padLeft(2, '0'), ap = d.hour < 12 ? 'am' : 'pm';
+    const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final same = d.year == now.year && d.month == now.month && d.day == now.day;
+    return same ? '$h:$mm $ap' : '${d.day} ${mon[d.month - 1]}, $h:$mm $ap';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = MX.of(context);
+    return ListenableBuilder(
+      listenable: KV.i,
+      builder: (ctx, _) {
+        final list = appAlerts();
+        final notes = Notes.all();
+        final today = DateTime.now();
+        bool isToday(Map n) {
+          final d = DateTime.tryParse('${n['at']}')?.toLocal();
+          return d != null && d.year == today.year && d.month == today.month && d.day == today.day;
+        }
+        String? last;
+        final rows = <Widget>[];
+        for (final n in notes) {
+          final g = isToday(n) ? Data.L('TODAY', 'ഇന്ന്') : Data.L('EARLIER', 'മുമ്പ്');
+          if (g != last) {
+            last = g;
+            rows.add(Padding(
+              padding: const EdgeInsets.fromLTRB(2, 14, 0, 8),
+              child: Text(g, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.6, color: m.muted)),
+            ));
+          }
+          final lvl = '${n['level'] ?? 'info'}';
+          final icon = '${n['icon'] ?? ''}'.isNotEmpty ? '${n['icon']}' : (lvl == 'red' ? '⚠️' : lvl == 'amber' ? '⏰' : lvl == 'good' ? '✅' : 'ℹ️');
+          final href = '${n['href'] ?? ''}';
+          final issue = '${n['issue'] ?? ''}';
+          rows.add(Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            decoration: BoxDecoration(
+              color: n['read'] == true ? Colors.transparent : m.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: lvl == 'red' ? m.coral : m.line.withValues(alpha: .7)),
             ),
-        ]),
-      ),
-    ),
-  );
+            padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(icon, style: const TextStyle(fontSize: 20)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${n['title']}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, height: 1.35, color: m.text)),
+                  if ('${n['text'] ?? ''}'.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text('${n['text']}', style: TextStyle(color: m.muted, fontSize: 14, height: 1.45)),
+                  ],
+                  const SizedBox(height: 6),
+                  Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    Text(_when('${n['at']}') + (issue.isNotEmpty ? ' · $issue' : ''), style: TextStyle(color: m.muted, fontSize: 12.5)),
+                    if (href.isNotEmpty)
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          openPage(context, href, '${n['title']}');
+                        },
+                        child: Text('  ·  ${Data.L('Open', 'തുറക്കുക')}',
+                            style: TextStyle(color: m.text, fontSize: 12.5, fontWeight: FontWeight.w700, decoration: TextDecoration.underline)),
+                      ),
+                  ]),
+                ]),
+              ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                tooltip: Data.L('Delete', 'ഇല്ലാതാക്കുക'),
+                onPressed: () => Notes.remove('${n['id']}'),
+                icon: Icon(Icons.close_rounded, size: 18, color: m.muted),
+              ),
+            ]),
+          ));
+        }
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * .85),
+            child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
+              Row(children: [
+                Expanded(child: Text(Data.L('Notifications', 'അറിയിപ്പുകൾ'), style: display(22, m.text))),
+                if (notes.isNotEmpty) ...[
+                  TextButton(onPressed: Notes.markAllRead, child: Text(Data.L('Mark all read', 'എല്ലാം വായിച്ചു'), style: TextStyle(color: m.muted, decoration: TextDecoration.underline))),
+                  TextButton(onPressed: Notes.clear, child: Text(Data.L('Clear all', 'എല്ലാം മായ്ക്കുക'), style: TextStyle(color: m.muted, decoration: TextDecoration.underline))),
+                ],
+              ]),
+              if (list.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(Data.L('NEEDS ATTENTION NOW', 'ഇപ്പോൾ ശ്രദ്ധിക്കേണ്ടവ'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.6, color: m.muted)),
+                const SizedBox(height: 8),
+                for (final a in list)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: AlertCard(
+                      level: a.level,
+                      title: '${a.icon} ${a.title}',
+                      text: a.text,
+                      onTap: a.open(ctx) == null
+                          ? null
+                          : () {
+                              Navigator.pop(ctx);
+                              a.open(context)!();
+                            },
+                    ),
+                  ),
+              ],
+              ...rows,
+              if (list.isEmpty && notes.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 28),
+                  child: Column(children: [
+                    const Text('🔔', style: TextStyle(fontSize: 34)),
+                    const SizedBox(height: 10),
+                    Text(
+                        Data.L('No notifications yet. Missed doses, warnings, family alerts and weather alerts will show here.',
+                            'ഇതുവരെ അറിയിപ്പുകളില്ല. വിട്ടുപോയ ഡോസുകൾ, മുന്നറിയിപ്പുകൾ, കുടുംബ അലേർട്ടുകൾ, കാലാവസ്ഥ അലേർട്ടുകൾ ഇവിടെ കാണാം.'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: m.muted, height: 1.5)),
+                  ]),
+                ),
+            ]),
+          ),
+        );
+      },
+    );
+  }
 }
 
 /// Red / amber bordered card, like the main app's warnings.

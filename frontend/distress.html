@@ -71,6 +71,41 @@
         .them-wrap { position: relative; width: 26px; height: 26px; }
         .them-arrow { position: absolute; left: 50%; top: 50%; width: 0; height: 0; margin-left: -7px; margin-top: -30px; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 14px solid #dc2626; transform-origin: 7px 30px; filter: drop-shadow(0 0 2px #fff); }
         .leaflet-bottom { bottom: calc(140px + var(--safe-b)); }
+        .more { display: none; }
+
+        /* ---------- Phones: the map comes first. A slim top card (tap ▾ for more) and two rows of buttons. ---------- */
+        @media (max-width: 700px) {
+            .top { left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top, 0px)); padding: 10px 12px; border-radius: 18px; }
+            h1 { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .more { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14);
+                color: #fff; font-size: 15px; cursor: pointer; transition: transform .2s; }
+            .top.open .more { transform: rotate(180deg); }
+            .sub { margin: 4px 0 0 22px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 6px; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+            .chips::-webkit-scrollbar { display: none; }
+            .chips span { font-size: 11.5px; padding: 3px 8px; }
+            .addr { font-size: 12.5px; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            /* details only when opened */
+            .top:not(.open) .layers { display: none; }
+            .med { font-size: 12px; padding: 6px 9px; margin-top: 6px; }
+            .top:not(.open) .med { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .top.open .sub, .top.open .addr { white-space: normal; }
+            .top.open .chips { flex-wrap: wrap; -webkit-mask-image: none; mask-image: none; }
+
+            .bottom { left: 8px; right: 8px; bottom: calc(8px + var(--safe-b)); grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+            .bottom .wide { grid-column: span 2; }
+            #dirBtn[hidden] + #meBtn, #dirBtn:has(+ #meBtn[hidden]) { grid-column: 1 / -1; }
+            .bottom a, .bottom button { min-height: 50px; font-size: 14px; border-radius: 14px; padding: 8px 6px; }
+            .bottom .wide span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            /* the small ones: icon over a short label */
+            .bottom .sm { flex-direction: column; gap: 2px; min-height: 52px; font-size: 18px; }
+            .bottom .sm span { font-size: 10.5px; font-weight: 700; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+            .leaflet-top { top: calc(var(--topH, 120px) + 14px); }
+            .leaflet-bottom { bottom: calc(var(--botH, 120px) + 14px); }
+            .sheet { padding: 8px; }
+        }
+        /* very small phones: shorter words */
+        @media (max-width: 360px) { .bottom .sm span { font-size: 9.5px; } h1 { font-size: 15px; } }
     </style>
     <link rel="stylesheet" href="monsoon.css?v=20261202b">
     <script src="monsoon.js?v=20261202b"></script>
@@ -78,7 +113,7 @@
 <body>
     <div id="map" role="application" aria-label="Map"></div>
     <header class="top" id="top">
-        <div class="row"><a class="back" id="back" href="index.html" aria-label="Back" hidden>‹</a><span class="dot" aria-hidden="true"></span><h1 id="title">Loading live location…</h1></div>
+        <div class="row"><a class="back" id="back" href="index.html" aria-label="Back" hidden>‹</a><span class="dot" aria-hidden="true"></span><h1 id="title">Loading live location…</h1><button type="button" class="more" id="moreBtn" aria-expanded="false" aria-controls="top" aria-label="More details">▾</button></div>
         <p class="sub" id="sub" aria-live="polite"></p>
         <div class="chips" id="chips"></div>
         <p class="addr" id="addr" hidden></p>
@@ -86,12 +121,12 @@
         <div class="layers"><button type="button" id="lyStreet" class="on">🗺️ <span>Map</span></button><button type="button" id="lySat">🛰️ <span>Satellite</span></button></div>
     </header>
     <nav class="bottom" id="actions">
-        <button type="button" id="follow">🎯 <span>Centre on them</span></button>
-        <button type="button" id="shareBtn">🔗 <span>Share link</span></button>
         <a id="dirBtn" class="wide dir" href="#" target="_blank" rel="noopener" hidden>🧭 <span>Directions to them</span></a>
         <button type="button" id="meBtn" class="wide help">📍 <span>Share my location too</span></button>
-        <a class="red" href="tel:112">🆘 Call 112</a>
-        <a href="tel:108">🚑 Call 108</a>
+        <button type="button" id="follow" class="sm">🎯 <span>Centre on them</span></button>
+        <button type="button" id="shareBtn" class="sm">🔗 <span>Share link</span></button>
+        <a class="red sm" href="tel:112">🆘 <span>Call 112</span></a>
+        <a class="sm" href="tel:108">🚑 <span>Call 108</span></a>
     </nav>
     <div class="msg" id="msg" hidden><div><h2 id="msgT"></h2><p id="msgP"></p></div></div>
 
@@ -112,6 +147,28 @@
         if (mine) { $('back').hidden = false; $('back').onclick = e => { if (history.length > 1) { e.preventDefault(); history.back(); } }; }
         if (id.length < 20) return fail(T('Link incomplete', 'ലിങ്ക് പൂർണമല്ല'), T('Ask them to send the link again.', 'ലിങ്ക് വീണ്ടും അയയ്ക്കാൻ പറയുക.'));
         if (!window.L || !window.NeutrixCloud) return fail(T('Could not load the map', 'മാപ്പ് തുറക്കാനായില്ല'), T('Check the internet and reload this page.', 'ഇന്റർനെറ്റ് നോക്കി പേജ് വീണ്ടും തുറക്കുക.'));
+
+        // ---------- Phone layout: ▾ opens the details; keep the map controls clear of the cards; short button words ----------
+        $('moreBtn').onclick = () => { const o = $('top').classList.toggle('open'); $('moreBtn').setAttribute('aria-expanded', o); sizes(); };
+        const sizes = () => {
+            document.documentElement.style.setProperty('--topH', $('top').offsetHeight + 'px');
+            document.documentElement.style.setProperty('--botH', $('actions').offsetHeight + 'px');
+        };
+        if (window.ResizeObserver) { const ro = new ResizeObserver(sizes); ro.observe($('top')); ro.observe($('actions')); }
+        addEventListener('resize', sizes);
+        const words = () => {
+            const small = matchMedia('(max-width: 700px)').matches;
+            const set = (sel, long, short) => { const el = document.querySelector(sel); if (el) el.textContent = small ? short : long; };
+            set('#follow span', T('Centre on them', 'അവരെ മധ്യത്തിലാക്കുക'), T('Centre', 'മധ്യം'));
+            set('#shareBtn span', T('Share link', 'ലിങ്ക് പങ്കിടുക'), T('Share', 'പങ്കിടുക'));
+            set('.bottom a[href="tel:112"] span', T('Call 112', '112 വിളിക്കുക'), '112');
+            set('.bottom a[href="tel:108"] span', T('Call 108', '108 വിളിക്കുക'), '108');
+            set('#dirBtn span', T('Directions to them', 'അവരിലേക്കുള്ള വഴി'), T('Directions', 'വഴി'));
+            if (typeof helpBtn === 'function') try { helpBtn(); } catch (e) {}
+            sizes();
+        };
+        words();
+        matchMedia('(max-width: 700px)').addEventListener('change', words);
 
         // ---------- Map ----------
         const map = L.map('map', { zoomControl: true, attributionControl: true, maxZoom: 20 }).setView([10.0, 76.3], 13);
@@ -261,7 +318,9 @@
         }
         function helpBtn() {
             const b = $('meBtn'); b.classList.toggle('on', !!myHelp);
-            b.querySelector('span').textContent = myHelp ? T('Stop sharing my location', 'എന്റെ ലൊക്കേഷൻ നിർത്തുക') : T('Share my location too', 'എന്റെ ലൊക്കേഷനും പങ്കിടുക');
+            const small = matchMedia('(max-width: 700px)').matches;
+            b.querySelector('span').textContent = myHelp ? (small ? T('Stop mine', 'എന്റേത് നിർത്തുക') : T('Stop sharing my location', 'എന്റെ ലൊക്കേഷൻ നിർത്തുക'))
+                : (small ? T('Share mine', 'എന്റേതും പങ്കിടുക') : T('Share my location too', 'എന്റെ ലൊക്കേഷനും പങ്കിടുക'));
         }
         function startHelping(name) {
             myHelp = { hid: (myHelp && myHelp.hid) || rnd(), name: name.slice(0, 40) };

@@ -14,6 +14,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'cloud.dart';
 import 'distress.dart';
+import 'notes.dart';
 import 'voice.dart';
 
 class WebBridge {
@@ -72,6 +73,10 @@ class WebBridge {
         await Voice.stop();
         return true;
       case 'notify':
+        // a page's notification goes into the bell's history (like the main app)
+        Notes.add(id: '${a['id'] ?? a['title']}', title: '${a['title'] ?? ''}', text: '${a['text'] ?? ''}', level: '${a['level'] ?? 'info'}',
+            icon: '${a['icon'] ?? ''}', href: '${a['url'] ?? ''}', issue: '${a['issue'] ?? ''}'.isEmpty ? null : '${a['issue']}');
+        return true;
       case 'reminders':
         return true; // the app makes its own reminders and alerts
       case 'getLocation':
