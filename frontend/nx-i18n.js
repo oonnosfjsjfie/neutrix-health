@@ -163,7 +163,9 @@
         if ([...waiting.values()].some(v => !v.sent)) schedule();
         let got = {};
         try {
-            const r = await fetch((window.API_BASE || '') + '/api/i18n', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang: LANG, texts: keys }) });
+            // inside the phone apps the page is not on our server: always ask the real one
+            const base = window.API_BASE || (/onrender\.com$|neutrix/i.test(location.hostname) && location.protocol === 'https:' && location.hostname !== 'localhost' ? '' : 'https://neutrix-health.onrender.com');
+            const r = await fetch(base + '/api/i18n', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang: LANG, texts: keys }) });
             const j = await r.json();
             got = (j && j.t) || {};
         } catch (e) { console.warn('[i18n]', e); }
