@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <script src="demo-mode.js?v=20261202a"></script>
+    <link rel="icon" type="image/png" href="assets/favicon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#000000">
+    <script src="pwa.js?v=20261128s" defer></script>
+    <script src="native-app.js?v=20261209a"></script>
+    <script src="app-shell.js?v=20261209a"></script>
+    <script src="assistant.js?v=20261209a" defer></script>
+    <link rel="apple-touch-icon" href="assets/neutrix-icon.png">
+    <!-- Accounts + online saving (must load before issue-scope.js) -->
+    <script src="firebase-config.js?v=20261202a"></script>
+    <script src="neutrix-cloud.js?v=20261209a"></script>
+    <script src="person-scope.js?v=20261201c"></script>
+    <script src="nx-extras.js?v=20261201d"></script>
+    <!-- Login check, per-issue data and the issue bar -->
+    <script src="issue-scope.js?v=20261201e"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neutrix | Trusted people</title>
+    <link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="pages.css">
+    <link rel="stylesheet" href="skin.css?v=20261202b">
+    <link rel="stylesheet" href="monsoon.css?v=20261202b">
+    <script src="monsoon.js?v=20261202b"></script>
+    <script src="nx-i18n.js?v=20261209b"></script>
+</head>
+<body data-page="trusted">
+
+    <nav class="ehr-navbar">
+        <div class="nav-container">
+            <div class="hospital-brand">
+                <div class="cross-icon">+</div>
+                <div class="brand-text">
+                    <span class="brand-title">NEUTRIX HEALTH</span>
+                    <span class="brand-sub" data-i18n="brandSub">Post-Discharge Patient Portal</span>
+                </div>
+            </div>
+            <div class="system-controls">
+                <button class="ctrl-btn" id="themeToggle" type="button">🌙 Dark Mode</button>
+                <button class="ctrl-btn" id="langToggle" type="button">🌐 മലയാളം</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="ehr-workspace">
+        <section class="ehr-card">
+            <h2 style="margin:0 0 6px">🤝 <span id="tpTitle">Trusted people</span></h2>
+            <p id="tpSub" style="margin:0 0 16px;opacity:.8;line-height:1.5">Family or friends you trust. Add them by the email of their Neutrix account; once they accept, you each see the other's name, and the Distress button can alert them in one tap.</p>
+            <div id="tpBox"></div>
+        </section>
+        <aside class="ehr-card chart-card">
+            <div class="chart-header"><h3 id="tpHowT">How it works</h3><span class="mrn-badge">🤝</span></div>
+            <ol class="info-list" id="tpHow">
+                <li>Type their email and tap Add. They get a request in their Neutrix.</li>
+                <li>When they accept, they show up here with the name from their profile.</li>
+                <li>In an emergency, open Distress → “Send to trusted people”, pick one, some or all of them, and they get a loud alarm with your live location.</li>
+                <li>Either of you can remove the other at any time.</li>
+            </ol>
+        </aside>
+    </main>
+
+    <script src="common.js?v=20261209c"></script>
+    <script src="account-menu.js?v=20261202a"></script>
+    <script src="feedback.js?v=20261030c"></script>
+    <script src="nx-notify.js?v=20261201a"></script>
+    <script src="nx-trusted.js?v=20261209a"></script>
+    <script>
+        (function () {
+            const ml = () => window.neutrixLang === 'Malayalam';
+            function texts() {
+                document.title = ml() ? 'Neutrix | വിശ്വസ്തർ' : 'Neutrix | Trusted people';
+                const set = (id, en, m) => { const el = document.getElementById(id); if (el) el.textContent = ml() ? m : en; };
+                set('tpTitle', 'Trusted people', 'വിശ്വസ്തർ');
+                set('tpSub', 'Family or friends you trust. Add them by the email of their Neutrix account; once they accept, you each see the other\'s name, and the Distress button can alert them in one tap.',
+                    'നിങ്ങൾ വിശ്വസിക്കുന്ന കുടുംബം അല്ലെങ്കിൽ സുഹൃത്തുക്കൾ. അവരുടെ Neutrix ഇമെയിൽ വഴി ചേർക്കുക; അവർ സ്വീകരിച്ചാൽ പരസ്പരം പേര് കാണാം, ഡിസ്ട്രസ് ബട്ടൺ ഒറ്റ ടാപ്പിൽ അവരെ അറിയിക്കും.');
+                set('tpHowT', 'How it works', 'എങ്ങനെ');
+            }
+            texts();
+            document.addEventListener('neutrix:langchange', texts);
+            addEventListener('load', () => NxTrusted.manage(document.getElementById('tpBox')));
+        })();
+    </script>
+</body>
+</html>

@@ -76,7 +76,7 @@
         /* ---------- Phones: a different layout made for one hand. Full-screen map, everything in one bottom sheet
            (like a maps app): name + status + medical line + the big buttons; drag up / tap the handle for more. ---------- */
         .pane-handle { display: none; }
-        @media (max-width: 700px) {
+        @media (max-width: 1024px), (pointer: coarse) and (max-width: 1366px) {
             #pane { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; background: #140e0f; border-top: 1px solid var(--line);
                 border-radius: 24px 24px 0 0; box-shadow: 0 -18px 40px rgba(0,0,0,.45); padding: 6px 14px calc(12px + var(--safe-b));
                 max-height: 82vh; overflow-y: auto; overscroll-behavior: contain; transition: box-shadow .2s; }
@@ -118,7 +118,27 @@
             .back { position: fixed; z-index: 11; top: calc(env(safe-area-inset-top, 0px) + 12px); right: 12px; background: rgba(20,12,13,.9); }
             .sheet { padding: 8px; }
         }
+        /* tablets: the same sheet, but a comfortable width in the middle instead of edge to edge */
+        @media (min-width: 701px) and (max-width: 1024px), (pointer: coarse) and (min-width: 701px) and (max-width: 1366px) {
+            #pane { padding-left: max(18px, calc((100% - 700px) / 2)); padding-right: max(18px, calc((100% - 700px) / 2)); border-radius: 28px 28px 0 0; }
+            #pane .bottom a, #pane .bottom button { min-height: 58px; font-size: 15.5px; }
+            .bottom .sm span { font-size: 12.5px; }
+        }
         @media (max-width: 360px) { .bottom .sm span { font-size: 10px; } h1 { font-size: 16px; } }
+
+        /* ---------- Computers: everything in a side panel on the left, the map gets the rest of the screen ---------- */
+        #side { display: none; }
+        html.desk #side { display: flex; flex-direction: column; gap: 14px; position: fixed; z-index: 10; top: 0; left: 0; bottom: 0; width: 400px; padding: 18px 16px;
+            overflow-y: auto; background: #120d0f; border-right: 1px solid var(--line); }
+        html.desk #side.on { border-right-color: #7f1d1d; }
+        html.desk #side .top { position: static; max-width: none; margin: 0; box-shadow: none; }
+        html.desk #side .bottom { position: static; max-width: none; margin: 0; }
+        html.desk #side .bottom a, html.desk #side .bottom button { box-shadow: none; min-height: 50px; }
+        html.desk #map { left: 400px; }
+        html.desk .leaflet-top { top: 14px; }
+        html.desk .leaflet-bottom { bottom: 0; }
+        html.desk #side .brand { margin-top: auto; font-size: 12px; color: var(--muted); text-align: center; padding-top: 6px; }
+        @media (min-width: 1600px) { html.desk #side { width: 440px; } html.desk #map { left: 440px; } }
     </style>
     <link rel="stylesheet" href="monsoon.css?v=20261202b">
     <script src="monsoon.js?v=20261202b"></script>
@@ -147,7 +167,7 @@
     <script src="firebase-config.js?v=20261202a"></script>
     <script src="neutrix-cloud.js?v=20261209a"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-    <script src="distress.js?v=20261202c"></script>
+    <script src="distress.js?v=20261209c"></script>
     <script>
     (function () {
         const q = new URLSearchParams(location.search);
@@ -168,16 +188,26 @@
         pane.setAttribute('aria-label', 'Live location');
         const handle = document.createElement('button');
         handle.type = 'button'; handle.className = 'pane-handle'; handle.setAttribute('aria-label', 'Show more or less');
+        // Two layouts: phones and tablets (touch, up to 1366 px) get the bottom sheet; computers get a side panel
+        const MOBILE = '(max-width: 1024px), (pointer: coarse) and (max-width: 1366px)';
+        const side = document.createElement('aside');
+        side.id = 'side';
+        side.setAttribute('aria-label', 'Live location');
+        const brand = document.createElement('div'); brand.className = 'brand'; brand.textContent = 'Neutrix Health · live location';
         const placeCards = () => {
-            const phone = matchMedia('(max-width: 700px)').matches;
+            const phone = matchMedia(MOBILE).matches;
+            document.documentElement.classList.toggle('desk', !phone);
             if (phone && !pane.isConnected) {
                 document.body.appendChild(pane);
                 pane.append(handle, $('top'), $('actions'));
                 const bk = $('back'); if (bk) document.body.appendChild(bk);
-            } else if (!phone && pane.isConnected) {
-                document.body.insertBefore($('top'), pane); document.body.insertBefore($('actions'), pane);
+                side.remove();
+            } else if (!phone && !side.isConnected) {
+                document.body.appendChild(side);
+                side.append($('top'), $('actions'), brand);
                 const bk = $('back'); if (bk) $('top').querySelector('.row').prepend(bk);
                 pane.remove();
+                $('top').classList.add('open');
             }
         };
         placeCards();
@@ -190,7 +220,7 @@
             const open = $('top').classList.contains('open');
             if ((dy < -40 && !open) || (dy > 40 && open)) $('moreBtn').click();
         }, { passive: true });
-        new MutationObserver(() => pane.classList.toggle('on', $('top').classList.contains('on'))).observe($('top'), { attributes: true, attributeFilter: ['class'] });
+        new MutationObserver(() => { const on = $('top').classList.contains('on'); if (pane.classList.contains('on') !== on) pane.classList.toggle('on', on); if (side.classList.contains('on') !== on) side.classList.toggle('on', on); }).observe($('top'), { attributes: true, attributeFilter: ['class'] });
 
         // ---------- ▾ opens the details; keep the map controls clear; short button words on phones ----------
         $('moreBtn').onclick = () => { const o = $('top').classList.toggle('open'); $('moreBtn').setAttribute('aria-expanded', o); sizes(); };
@@ -214,6 +244,7 @@
         };
         words();
         matchMedia('(max-width: 700px)').addEventListener('change', () => { placeCards(); words(); });
+        matchMedia(MOBILE).addEventListener('change', () => { placeCards(); words(); });
 
         // ---------- Map ----------
         const map = L.map('map', { zoomControl: true, attributionControl: true, maxZoom: 20 }).setView([10.0, 76.3], 13);

@@ -257,6 +257,9 @@
     .nx-dz-opt a { color: #dc2626; font-weight: 700; }
     .nx-dz-go { width: 100%; border: 0; border-radius: 16px; padding: 16px; background: #dc2626; color: #fff; font: 800 16px/1 Inter, system-ui, sans-serif; cursor: pointer; margin-top: 4px; }
     .nx-dz-go:disabled { opacity: .6; cursor: wait; }
+    .nx-dz-tp { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; border-radius: 16px; border: 2px solid #dc2626; background: transparent;
+        color: #dc2626; font: 800 15px/1.1 Inter, system-ui, sans-serif; cursor: pointer; margin: 0 0 10px; }
+    [data-theme="dark"] .nx-dz-tp { color: #fca5a5; border-color: #f87171; }
     .nx-dz-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
     .nx-dz-row > * { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 13px 10px; border-radius: 14px; border: 1.5px solid rgba(127,127,127,.3);
         background: transparent; color: inherit !important; font: 700 14px/1.1 Inter, system-ui, sans-serif; text-decoration: none; cursor: pointer; text-align: center; }
@@ -389,6 +392,13 @@
             <button type="button" class="copy wide">🔗 ${esc(L('Copy link / share', 'ലിങ്ക് കോപ്പി / ഷെയർ'))}</button>`;
     }
     // Send to more people by email: Neutrix users get the alarm and an in-app alert; others get a Gmail with the link
+    // Trusted people (nx-trusted.js): pick one, some or all; they get the same alarm as typing their email
+    function trustedPick(onSend, label) {
+        const go = () => NxTrusted.pick(onSend, label);
+        if (window.NxTrusted) return go();
+        const sc = document.createElement('script'); sc.src = 'nx-trusted.js?v=20261209a'; sc.onload = go; document.head.appendChild(sc);
+    }
+    const tpBtn = () => `<button type="button" class="nx-dz-tp">🤝 ${esc(L('Send to trusted people', 'വിശ്വസ്തർക്ക് അയയ്ക്കുക'))}</button>`;
     function peopleBox() {
         return `<div class="nx-dz-people"><b>${esc(L('Send to more people', 'കൂടുതൽ പേർക്ക് അയയ്ക്കുക'))}</b>
             <small>${esc(L('Type their Gmail. Neutrix users get a loud alarm in the app; others get an email with the link.', 'അവരുടെ ജിമെയിൽ ടൈപ്പ് ചെയ്യുക. Neutrix ഉപയോഗിക്കുന്നവർക്ക് ആപ്പിൽ അലാറം; മറ്റുള്ളവർക്ക് ലിങ്കുള്ള ഇമെയിൽ.'))}</small>
@@ -458,6 +468,7 @@
                 <div class="nx-dz-people" style="margin:0 0 10px"><b>${esc(L('Also send to (optional)', 'ഇവർക്കും അയയ്ക്കുക (ഐച്ഛികം)'))}</b>
                     <small>${esc(L('Type their Gmail. Neutrix users get a loud alarm in the app; others get an email with the link.', 'അവരുടെ ജിമെയിൽ ടൈപ്പ് ചെയ്യുക. Neutrix ഉപയോഗിക്കുന്നവർക്ക് ആപ്പിൽ അലാറം; മറ്റുള്ളവർക്ക് ലിങ്കുള്ള ഇമെയിൽ.'))}</small>
                     <div class="nx-dz-in"><input type="email" class="pe0" placeholder="name@gmail.com, …" autocomplete="email" inputmode="email"></div></div>
+                ${tpBtn()}
                 <button type="button" class="nx-dz-go">🔴 ${esc(L('Start sharing live location', 'ലൈവ് ലൊക്കേഷൻ പങ്കിടാൻ തുടങ്ങുക'))}</button>
                 <p style="margin:12px 0 0;font-size:13px">${esc(L('Or start and send the live map link straight away:', 'അല്ലെങ്കിൽ തുടങ്ങി ലൈവ് മാപ്പ് ലിങ്ക് ഉടനെ അയയ്ക്കുക:'))}</p>
                 <div class="nx-dz-row" style="margin-top:6px">
@@ -514,6 +525,12 @@
                 }
             };
             go.onclick = () => begin(false);
+            // trusted people: chosen ones go in with the emails, and it starts straight away
+            box.querySelector('.nx-dz-tp').onclick = () => trustedPick(emails => {
+                const inp = box.querySelector('.pe0');
+                inp.value = [...new Set(inp.value.split(/[\s,;]+/).filter(Boolean).concat(emails))].join(', ');
+                begin(false);
+            }, '🔴 ' + L('Start + send the alarm', 'തുടങ്ങി അലാറം അയയ്ക്കുക'));
             // the link is ready before starting (same id), so it can go out at once while location is found
             box.querySelector('.sw').addEventListener('click', () => begin(true));
             box.querySelector('.sm').addEventListener('click', () => begin(true));
@@ -539,12 +556,14 @@
                     ? (s.contact && c.phone ? L('Now send the map link to your trusted person:', 'ഇനി മാപ്പ് ലിങ്ക് വിശ്വസ്ത വ്യക്തിക്ക് അയയ്ക്കുക:') : L('Your family can see you on the map now.', 'നിങ്ങളുടെ കുടുംബത്തിന് ഇപ്പോൾ മാപ്പിൽ കാണാം.'))
                     : L('Keep this app open so your place keeps updating.', 'സ്ഥലം പുതുക്കിക്കൊണ്ടിരിക്കാൻ ഈ ആപ്പ് തുറന്നുവെക്കുക.'))}</p>
                 <div class="nx-dz-row">${sendRow(s)}</div>
+                ${tpBtn()}
                 ${peopleBox()}
                 <div class="nx-dz-row"><button type="button" class="map">🗺️ ${esc(L('View map', 'മാപ്പ് കാണുക'))}</button><a href="tel:112">🆘 ${esc(L('Call 112', '112 വിളിക്കുക'))}</a>
                 <button type="button" class="dark wide stop">■ ${esc(L('Stop sharing', 'പങ്കിടൽ നിർത്തുക'))}</button></div>`;
             bindCopy(box, s);
             const pe = box.querySelector('.pe'), pr = box.querySelector('.pr');
             box.querySelector('.ps').onclick = () => sendToEmails(pe.value, s, pr);
+            box.querySelector('.nx-dz-tp').onclick = () => trustedPick(emails => sendToEmails(emails.join(', '), load() || s, pr), '🚨 ' + L('Send the alarm', 'അലാറം അയയ്ക്കുക'));
             pe.addEventListener('keydown', e => { if (e.key === 'Enter') sendToEmails(pe.value, s, pr); });
             box.querySelector('.map').onclick = viewMap;
             box.querySelector('.stop').onclick = () => { box._close(); confirmStop(); };

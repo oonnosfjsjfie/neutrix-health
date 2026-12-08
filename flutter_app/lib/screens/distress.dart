@@ -9,6 +9,7 @@ import '../core/crash.dart';
 import '../core/data.dart';
 import '../core/distress.dart';
 import '../core/family.dart';
+import '../core/trusted.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'profile.dart';
@@ -176,6 +177,25 @@ class _StartSheetState extends State<_StartSheet> {
               decoration: InputDecoration(hintText: 'name@gmail.com, …', isDense: true, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
             ),
           ]),
+        ),
+        // trusted people (Profile → Trusted people): chosen ones are added to the emails and it starts straight away
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: SizedBox(
+            height: 52,
+            child: OutlinedButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      final picked = await Trusted.pick(context, '🔴 ${Data.L('Start + send the alarm', 'തുടങ്ങി അലാറം അയയ്ക്കുക')}');
+                      if (picked.isEmpty) return;
+                      emails.text = {...emails.text.split(RegExp(r'[\s,;]+')).where((x) => x.isNotEmpty), ...picked}.join(', ');
+                      go();
+                    },
+              style: OutlinedButton.styleFrom(foregroundColor: _red, side: const BorderSide(color: _red, width: 2), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+              child: Text('🤝 ${Data.L('Send to trusted people', 'വിശ്വസ്തർക്ക് അയയ്ക്കുക')}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+            ),
+          ),
         ),
         SizedBox(
           height: 58,
@@ -497,6 +517,22 @@ class _PeopleBoxState extends State<_PeopleBox> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: m.line, width: 1.5)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SizedBox(
+          height: 50,
+          child: OutlinedButton(
+            onPressed: busy
+                ? null
+                : () async {
+                    final picked = await Trusted.pick(context, '🚨 ${Data.L('Send the alarm', 'അലാറം അയയ്ക്കുക')}');
+                    if (picked.isEmpty) return;
+                    c.text = picked.join(', ');
+                    send();
+                  },
+            style: OutlinedButton.styleFrom(foregroundColor: _red, side: const BorderSide(color: _red, width: 2), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+            child: Text('🤝 ${Data.L('Send to trusted people', 'വിശ്വസ്തർക്ക് അയയ്ക്കുക')}', style: const TextStyle(fontWeight: FontWeight.w800)),
+          ),
+        ),
+        const SizedBox(height: 10),
         Text(Data.L('Send to more people', 'കൂടുതൽ പേർക്ക് അയയ്ക്കുക'), style: const TextStyle(fontWeight: FontWeight.w800)),
         const SizedBox(height: 2),
         Text(Data.L('Type their Gmail. Neutrix users get a loud alarm in the app; others get an email with the link.', 'അവരുടെ ജിമെയിൽ ടൈപ്പ് ചെയ്യുക. Neutrix ഉപയോഗിക്കുന്നവർക്ക് അലാറം; മറ്റുള്ളവർക്ക് ഇമെയിൽ.'),

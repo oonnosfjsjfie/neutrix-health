@@ -241,6 +241,18 @@
                             </div>
                         </div>
                         <p class="hint" data-pf="trustedHint" style="margin-top:-6px">Someone you trust to be called in an emergency. Only shown on your emergency card and QR code if you type a number.</p>
+                        <a href="trusted.html" class="btn-secondary nx-trusted-link" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin:6px 0 14px;text-decoration:none;border-radius:14px">🤝 <span id="trustedLinkTxt">Trusted people: add family or friends by email</span><span id="trustedReq" style="background:#dc2626;color:#fff;border-radius:999px;padding:1px 8px;font-size:12px" hidden></span></a>
+                        <script>
+                            (function () {
+                                const ml = () => window.neutrixLang === 'Malayalam';
+                                const t = () => { const e = document.getElementById('trustedLinkTxt'); if (e) e.textContent = ml() ? 'വിശ്വസ്തർ: കുടുംബത്തെയോ സുഹൃത്തുക്കളെയോ ഇമെയിൽ വഴി ചേർക്കുക' : 'Trusted people: add family or friends by email'; };
+                                document.addEventListener('neutrix:langchange', t); addEventListener('load', t);
+                                // waiting requests show as a red count
+                                addEventListener('load', () => setTimeout(() => {
+                                    try { const l = JSON.parse(localStorage.getItem('nxTrustedCache') || '[]'); const n = l.filter(p => p.status === 'incoming').length; const b = document.getElementById('trustedReq'); if (b && n) { b.hidden = false; b.textContent = n; } } catch (e) {}
+                                }, 800));
+                            })();
+                        </script>
 
                         <div class="tab-actions end">
                             <button type="button" class="btn-primary" id="btn-next-1">Next →</button>
@@ -520,7 +532,7 @@
     </footer>
 
     <script src="camera-capture.js?v=20261030c"></script>
-    <script src="profile.js?v=20261208f"></script>
+    <script src="profile.js?v=20261209c"></script>
     <script src="account-menu.js?v=20261202a"></script>
     <script src="feedback.js?v=20261030c"></script>
     <script>

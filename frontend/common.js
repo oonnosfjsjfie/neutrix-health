@@ -1216,7 +1216,7 @@ const NX_LAYOUT = {
     }
     function loadDistress() {
         if (window.NxDistress || document.querySelector('script[data-nx-distress]') || page === 'signin') return;
-        const s = document.createElement('script'); s.src = 'distress.js?v=20261209a'; s.dataset.nxDistress = '1'; document.head.appendChild(s);
+        const s = document.createElement('script'); s.src = 'distress.js?v=20261209c'; s.dataset.nxDistress = '1'; document.head.appendChild(s);
     }
     function renderLayout() {
         renderSos();

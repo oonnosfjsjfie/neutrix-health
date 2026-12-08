@@ -276,6 +276,26 @@ def family_tasks_change(req: FamilyTaskRequest, authorization: str = Header(""))
         return {"ok": False, "message": "Could not save. Try again."}
 
 
+class TrustedRequest(BaseModel):
+    action: str = "list"
+    email: Optional[str] = None
+    uid: Optional[str] = None
+    name: Optional[str] = None
+
+
+@app.post("/api/trusted")
+def trusted_people(req: TrustedRequest, authorization: str = Header("")):
+    """Trusted people (like friends): request by email, accept, remove; used by Distress "Send to trusted people"."""
+    from services import trusted
+    try:
+        return {"ok": True, **trusted.act(_bearer(authorization), req.dict())}
+    except (PermissionError, ValueError) as e:
+        return {"ok": False, "message": str(e)}
+    except Exception as e:
+        print(f"[trusted] {e}")
+        return {"ok": False, "message": "Could not save. Try again."}
+
+
 @app.get("/api/abdm/status")
 def abdm_status():
     """Whether the ABHA / ABDM records import is switched on (keys set after NHA approval)."""
