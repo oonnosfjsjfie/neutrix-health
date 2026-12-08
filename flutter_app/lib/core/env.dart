@@ -47,7 +47,8 @@ class Env {
     if (p == null) return null;
     final c = EnvData.from(KV.i.json(_cache));
     final same = c != null && c.lat == (p['lat'] as num).toDouble() && c.lon == (p['lon'] as num).toDouble();
-    if (same && !force && DateTime.now().millisecondsSinceEpoch - c.at < 3600000) return c;
+    // fresh enough: 30 minutes normally; when asked to refresh (app opened), anything older than 2 minutes is fetched again
+    if (c != null && same && DateTime.now().millisecondsSinceEpoch - c.at < (force ? 120000 : 1800000)) return c;
     try {
       final lat = p['lat'], lon = p['lon'];
       final results = await Future.wait([

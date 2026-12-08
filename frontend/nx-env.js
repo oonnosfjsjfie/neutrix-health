@@ -6,7 +6,8 @@
 (function () {
     if (window.NxEnv) return;
     const PLACE = 'neutrixEnvPlace', CACHE = 'nxEnvCache';
-    const TTL = 60 * 60 * 1000;                                       // refresh at most once an hour
+    const TTL = 30 * 60 * 1000;                                       // fresh for 30 minutes (and checked again every 30 minutes)
+    const OPEN_AGE = 2 * 60 * 1000;                                   // opening the app or a page: anything older than 2 minutes is fetched again
     const C = () => window.NxCare;
     const L = (en, ml) => (C() ? C().L(en, ml) : en);
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -22,8 +23,8 @@
         const p = get(PLACE);
         if (!p) return null;
         const c = get(CACHE);
-        const fresh = c && c.lat === p.lat && c.lon === p.lon && Date.now() - c.at < TTL;
-        if (fresh && !force) return c;
+        const fresh = c && c.lat === p.lat && c.lon === p.lon && Date.now() - c.at < (force ? OPEN_AGE : TTL);
+        if (fresh) return c;
         if (!navigator.onLine) return c && c.lat === p.lat ? { ...c, stale: true } : null;
         try {
             const [w, a] = await Promise.all([
@@ -180,7 +181,8 @@
         }
         const d = await load(force);
         const list = alerts(d);
-        if (window.NxNotify && d && !d.stale) { const day = new Date().toDateString(); list.forEach(a => NxNotify.add({ id: `env|${day}|${a.icon}`, icon: a.icon, level: a.level, title: a.title, text: a.text, href: 'care.html#careEnv', silent: true })); }
+        notify(d, list);
+        shown.set(box, opts);
         if (opts.compact) {
             // dashboard: small alert rows (icon, what and why, More) side by side, like the other alerts there
             box.innerHTML = list.length ? `<div class="db-grid">${list.map(a => `<a class="db-row ${a.level}" href="care.html#careEnv"><i class="db-ic">${a.icon}</i><span class="db-tx"><b>${esc(a.title)}</b><small>${esc(a.text)}</small></span><span class="db-go">${esc(L('More', 'കൂടുതൽ'))} ›</span></a>`).join('')}</div>` : '';
@@ -198,5 +200,27 @@
             <p class="nxe-credit">${esc(L('Weather and air data: ', 'കാലാവസ്ഥ ഡാറ്റ: '))}<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>. ${esc(L('General advice only. Follow your doctor’s advice first.', 'പൊതുവായ ഉപദേശം മാത്രം. ഡോക്ടറുടെ ഉപദേശം ആദ്യം.'))}</p>`;
         wire(box, opts);
     }
-    window.NxEnv = { render, alerts, load, useLocation, hasPlace: () => !!get(PLACE) };
+    // Notifications: once a day for each kind (air, heat, humid, cold); again only if it gets worse (amber → red)
+    function notify(d, list) {
+        if (!window.NxNotify || !d || d.stale) return;
+        const day = new Date().toDateString();
+        (list || alerts(d)).forEach(a => NxNotify.add({ id: `env|${day}|${a.icon}|${a.level}`, icon: a.icon, level: a.level, title: a.title, text: a.text, href: 'care.html#careEnv', silent: a.level !== 'red' }));
+    }
+    // Fresh weather and air: when the app or a page is opened, when you come back to it, and every 30 minutes
+    const shown = new Map();
+    let busy = false;
+    async function refresh() {
+        if (busy || !get(PLACE)) return;
+        busy = true;
+        try {
+            await refreshLocation().catch(() => false);
+            const d = await load(true);
+            notify(d);
+            for (const [box, opts] of shown) { if (box.isConnected) render(box, opts, false); else shown.delete(box); }
+        } catch (e) {} finally { busy = false; }
+    }
+    setTimeout(refresh, 3000);
+    setInterval(refresh, TTL);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+    window.NxEnv = { render, alerts, load, useLocation, refresh, hasPlace: () => !!get(PLACE) };
 })();

@@ -9,6 +9,7 @@ import '../core/cloud.dart';
 import '../core/data.dart';
 import '../core/remind.dart';
 import '../core/updater.dart';
+import '../core/alerts.dart';
 import '../core/voice.dart';
 import '../ui/ml.dart';
 import '../ui/chrome.dart';
@@ -91,6 +92,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     if (s == AppLifecycleState.resumed) {
       Cloud.i.pull();
       Updater.check(context);
+      Alerts.check(fresh: true);   // back in the app: fresh weather and air
     }
     if (s == AppLifecycleState.paused) {
       Voice.stopListening();   // never listen in the background

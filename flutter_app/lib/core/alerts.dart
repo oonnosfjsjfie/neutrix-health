@@ -23,10 +23,10 @@ class Alerts {
   static void start() {
     KV.i.addListener(_soon);
     Cloud.i.addListener(_family);
-    Timer.periodic(const Duration(minutes: 30), (_) => check());
+    Timer.periodic(const Duration(minutes: 30), (_) => check(fresh: true));   // weather and air: every 30 minutes
     Timer.periodic(const Duration(hours: 6), (_) => _update());
     Timer(const Duration(seconds: 8), () {
-      check();
+      check(fresh: true);   // the app was opened: fresh weather and air
       _update();
     });
   }
@@ -36,7 +36,7 @@ class Alerts {
     _t = Timer(const Duration(seconds: 6), check);
   }
 
-  static Future<void> check() async {
+  static Future<void> check({bool fresh = false}) async {
     try {
       final day = Data.dayKey(DateTime.now());
       for (final u in Care.urgentReadings()) {
@@ -49,10 +49,11 @@ class Alerts {
         await Remind.now('refill|$day|${r.key}', '🔁 ${Data.L('Refill soon', 'ഉടൻ വാങ്ങുക')}: ${r.name}', Data.L('About ${r.daysLeft} days left', 'ഏകദേശം ${r.daysLeft} ദിവസം ബാക്കി'));
       }
       if (Env.place() != null) {
-        final d = await Env.load();
+        final d = await Env.load(force: fresh);
         if (d != null && !d.stale) {
           for (final a in Env.alerts(d)) {
-            await Remind.now('env|$day|${a.icon}', '${a.icon} ${a.title}', a.text);
+            // once a day per kind (air, heat, humid, cold); again only if it gets worse (amber → red)
+            await Remind.now('env|$day|${a.icon}|${a.level}', '${a.icon} ${a.title}', a.text);
           }
         }
       }
