@@ -1203,13 +1203,19 @@ const NX_LAYOUT = {
     }
 
     // Distress button (live location to the trusted person / family) sits next to Emergency Card; its red bar shows on every page while on
+    // First time: one screen that asks for notifications, location, camera and microphone (nx-perms.js)
+    function loadPerms() {
+        if (window.NxPerms || document.querySelector('script[data-nx-perms]') || page === 'signin') return;
+        const s = document.createElement('script'); s.src = 'nx-perms.js?v=20261208a'; s.dataset.nxPerms = '1'; document.head.appendChild(s);
+    }
     function loadDistress() {
         if (window.NxDistress || document.querySelector('script[data-nx-distress]') || page === 'signin') return;
-        const s = document.createElement('script'); s.src = 'distress.js?v=20261202c'; s.dataset.nxDistress = '1'; document.head.appendChild(s);
+        const s = document.createElement('script'); s.src = 'distress.js?v=20261208d'; s.dataset.nxDistress = '1'; document.head.appendChild(s);
     }
     function renderLayout() {
         renderSos();
         loadDistress();
+        loadPerms();
         renderNav();
         renderHero();
         renderFooter();

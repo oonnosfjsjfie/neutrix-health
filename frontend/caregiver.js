@@ -70,7 +70,7 @@
         const dzId = String(ev.id).startsWith('dz|') ? String(ev.id).slice(3) : '';
         if (dzId && window.NxNotify) NxNotify.add({ id: `family|${code}|${ev.id}`, icon: '🆘', level: 'red', alarm: true, title: L('Distress: needs help now', 'ഡിസ്ട്രസ്: ഉടനെ സഹായം വേണം'), text: ev.text, href: 'distress.html?id=' + dzId, issue: '', silent: true, noPhone: (() => { try { return localStorage.getItem('nxPushOn') === '1'; } catch (e) { return false; } })() });
         else if (window.NxNotify) NxNotify.add({ id: `family|${code}|${ev.id}`, icon: '👨‍👩‍👧', level: ev.level, title: ev.level === 'red' ? L('Family: needs attention', 'കുടുംബം: ശ്രദ്ധിക്കുക') : L('Family: dose missed', 'കുടുംബം: ഡോസ് വിട്ടുപോയി'), text: ev.text, href: 'caregiver.html', issue: '', silent: true, noPhone: (() => { try { return localStorage.getItem('nxPushOn') === '1'; } catch (e) { return false; } })() });
-        if (String(ev.id).startsWith('dz|')) siren(); else beep(ev.level === 'red');
+        if (String(ev.id).startsWith('dz|')) { if (window.NxDistress && NxDistress.alarm) NxDistress.alarm(data[code] && data[code].name || entryOf(code).name, dzId, 'fam|' + dzId); else siren(); } else beep(ev.level === 'red');
         if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
             try { const n = new Notification(ev.level === 'red' ? L('Neutrix: needs attention', 'Neutrix: ശ്രദ്ധിക്കുക') : L('Neutrix: dose missed', 'Neutrix: ഡോസ് വിട്ടുപോയി'), { body: ev.text, tag: code + ev.id, icon: 'assets/neutrix-icon.png' }); n.onclick = () => { window.focus(); n.close(); }; } catch (e) {}
         }

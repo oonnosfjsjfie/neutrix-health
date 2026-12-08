@@ -250,7 +250,7 @@
     .nx-dz-alert { position: fixed; inset: 0; z-index: 10200; background: rgba(127,29,29,.92); display: grid; place-items: center; padding: 20px; color: #fff; font-family: Inter, system-ui, sans-serif; text-align: center; }
     .nx-dz-alert > div { max-width: 420px; } .nx-dz-alert .ic { font-size: 64px; animation: nxDzBlink 1s ease-in-out infinite; }
     .nx-dz-alert h2 { font-size: 26px; margin: 10px 0 6px; } .nx-dz-alert p { opacity: .9; margin: 0 0 18px; }
-    .nx-dz-alert a, .nx-dz-alert button { display: block; width: 100%; margin-top: 10px; padding: 16px; border-radius: 16px; border: 0; font: 800 17px/1 Inter, system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+    .nx-dz-alert > div { width: 100%; box-sizing: border-box; } .nx-dz-alert a, .nx-dz-alert button { display: block; box-sizing: border-box; width: 100%; margin-top: 10px; padding: 16px; border-radius: 16px; border: 0; font: 800 17px/1 Inter, system-ui, sans-serif; text-decoration: none; cursor: pointer; }
     .nx-dz-alert a { background: #fff; color: #991b1b; } .nx-dz-alert button { background: rgba(255,255,255,.16); color: #fff; }
     .mx-sos-row .nx-dz-sos { grid-column: 1 / -1; background: #dc2626 !important; color: #fff !important; border-color: #dc2626 !important; }`;
     function addCss() {
@@ -532,26 +532,91 @@
 
     // ---------- Distress sent to ME by email (I'm a Neutrix user) ----------
     // Also: put my email in the lookup, so others can send me theirs.
-    let sirenA = null;
-    function siren() {
-        try { if (sirenA) return; const a = new Audio('assets/distress.wav'); let n = 0; a.onended = () => { if (++n < 4) a.play().catch(() => {}); else sirenA = null; }; sirenA = a; a.play().catch(() => { sirenA = null; }); } catch (e) {}
-        buzz([600, 200, 600, 200, 600]);
+    // ---------- Someone else pressed Distress: loud alarm on any Neutrix page ----------
+    // A siren that keeps sounding until it is closed (up to 2 minutes), a big screen, and a browser / phone
+    // notification (shown even when this tab is in the background or minimised; it stays until tapped).
+    let sirenA = null, sirenStop = 0, actx = null;
+    addEventListener('pointerdown', () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {} }, { once: true });
+    function beepSiren() {   // fallback when the browser blocks the sound file: a rising and falling tone made here
+        try {
+            actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+            const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime;
+            o.type = 'sawtooth'; o.connect(g); g.connect(actx.destination); g.gain.value = 0.18;
+            for (let i = 0; i < 6; i++) { o.frequency.setValueAtTime(650, t0 + i * 0.8); o.frequency.linearRampToValueAtTime(1250, t0 + i * 0.8 + 0.4); o.frequency.linearRampToValueAtTime(650, t0 + i * 0.8 + 0.8); }
+            o.start(t0); o.stop(t0 + 4.8);
+        } catch (e) {}
     }
-    function alertMe(doc) {
-        const d = doc.data() || {};
+    function siren() {
+        try {
+            if (sirenA) return;
+            sirenStop = Date.now() + 120000;
+            const a = new Audio('assets/distress.wav');
+            a.onended = () => { if (sirenA === a && Date.now() < sirenStop) a.play().catch(beepSiren); else if (sirenA === a) sirenA = null; };
+            sirenA = a;
+            a.play().catch(() => { beepSiren(); const iv = setInterval(() => { if (sirenA !== a || Date.now() > sirenStop) { clearInterval(iv); return; } beepSiren(); }, 5000); });
+        } catch (e) { beepSiren(); }
+        buzz([600, 200, 600, 200, 600, 200, 600]);
+    }
+    function sirenOff() { if (sirenA) { try { sirenA.pause(); } catch (e) {} } sirenA = null; sirenStop = 0; }
+    async function sysNotify(tag, title, body, url) {
+        try {
+            if (!('Notification' in window) || Notification.permission !== 'granted') return;
+            const opts = { body, tag, renotify: true, requireInteraction: true, icon: 'assets/neutrix-icon.png', badge: 'assets/neutrix-icon.png',
+                vibrate: [600, 200, 600, 200, 600], data: { url } };
+            const reg = navigator.serviceWorker && await Promise.race([navigator.serviceWorker.getRegistration(), new Promise(r => setTimeout(() => r(null), 1500))]);
+            if (reg && reg.showNotification) { await reg.showNotification(title, opts); return; }
+            const n = new Notification(title, opts);
+            n.onclick = () => { window.focus(); location.href = url; n.close(); };
+        } catch (e) {}
+    }
+    // name: who pressed it; dz: the live map id; key: shown once per key; onSeen: when they open the map or close it
+    function alarm(name, dz, key, onSeen) {
+        let done = {}; try { done = JSON.parse(localStorage.getItem('nxDzSeen') || '{}') || {}; } catch (e) {}
+        if (done[key]) return;
+        done[key] = Date.now();
+        try { localStorage.setItem('nxDzSeen', JSON.stringify(Object.fromEntries(Object.entries(done).sort((x, y) => y[1] - x[1]).slice(0, 50)))); } catch (e) {}
+        const url = 'distress.html?id=' + encodeURIComponent(dz || '');
+        const title = L(`🆘 ${name || 'Someone'} needs help`, `🆘 ${name || 'ഒരാൾ'}-ന് സഹായം വേണം`);
+        const body = L('They pressed the Distress button. Tap to see where they are right now (live map).', 'അവർ ഡിസ്ട്രസ് ബട്ടൺ അമർത്തി. ഇപ്പോൾ എവിടെയാണെന്ന് കാണാൻ തൊടുക (ലൈവ് മാപ്പ്).');
+        sysNotify('dz-' + key, title, body, url);
+        siren();
+        if (window.NxNotify) NxNotify.add({ id: 'dzin|' + key, icon: '🆘', level: 'red', alarm: true, title, text: body, href: url, issue: '', silent: true,
+            noPhone: (() => { try { return localStorage.getItem('nxPushOn') === '1'; } catch (e) { return false; } })() });
         if (document.querySelector('.nx-dz-alert')) return;
         const w = document.createElement('div'); w.className = 'nx-dz-alert'; w.setAttribute('role', 'alertdialog');
         w.innerHTML = `<div><div class="ic">🆘</div><h2></h2><p>${esc(L('They pressed the Distress button. See where they are right now.', 'അവർ ഡിസ്ട്രസ് ബട്ടൺ അമർത്തി. ഇപ്പോൾ എവിടെയാണെന്ന് കാണുക.'))}</p>
-            <a href="distress.html?id=${encodeURIComponent(d.dz || '')}">🗺️ ${esc(L('View live location', 'ലൈവ് ലൊക്കേഷൻ കാണുക'))}</a><a href="tel:112" style="background:#dc2626;color:#fff">🆘 ${esc(L('Call 112', '112 വിളിക്കുക'))}</a>
+            <a href="${url}">🗺️ ${esc(L('View live location', 'ലൈവ് ലൊക്കേഷൻ കാണുക'))}</a><a href="tel:112" style="background:#dc2626;color:#fff">🆘 ${esc(L('Call 112', '112 വിളിക്കുക'))}</a>
             <button type="button">${esc(L('Close', 'അടയ്ക്കുക'))}</button></div>`;
-        w.querySelector('h2').textContent = L(`${d.name || 'Someone'} needs help`, `${d.name || 'ഒരാൾ'}-ന് സഹായം വേണം`);
-        const seen = () => { try { doc.ref.update({ seen: true }); } catch (e) {} if (sirenA) { try { sirenA.pause(); } catch (e) {} sirenA = null; } };
+        w.querySelector('h2').textContent = title.replace(/^🆘\s*/, '');
+        const seen = () => { try { onSeen && onSeen(); } catch (e) {} sirenOff(); };
         w.querySelector('a').addEventListener('click', seen);
         w.querySelector('button').onclick = () => { seen(); w.remove(); };
         document.body.appendChild(w);
-        siren();
-        if (window.NxNotify) NxNotify.add({ id: 'dzin|' + doc.id, icon: '🆘', level: 'red', alarm: true, title: L(`${d.name || 'Someone'} needs help (Distress)`, `${d.name || 'ഒരാൾ'}-ന് സഹായം വേണം`), text: L('Tap to see their live location.', 'ലൈവ് ലൊക്കേഷൻ കാണാൻ തൊടുക.'), href: 'distress.html?id=' + (d.dz || ''), issue: '', silent: true,
-            noPhone: (() => { try { return localStorage.getItem('nxPushOn') === '1'; } catch (e) { return false; } })() });
+    }
+    function alertMe(doc) {
+        const d = doc.data() || {};
+        alarm(d.name, d.dz, 'in|' + doc.id, () => doc.ref.update({ seen: true }));
+    }
+    // Family I look after (codes kept on this device): their Distress reaches me on every page, not only "Looking after"
+    const famSubs = {};
+    async function watchFamily() {
+        if (/caregiver\.html$/.test(location.pathname)) return;      // that page has its own alarm for this
+        let list = [];
+        try { list = JSON.parse(localStorage.getItem('neutrixWatching') || '[]') || []; } catch (e) {}
+        const ids = list.map(x => typeof x === 'string' ? null : x && x.id).filter(Boolean).slice(0, 10);
+        if (!ids.length) return;
+        try {
+            const { db } = await cloud();
+            ids.forEach(id => {
+                if (famSubs[id]) return;
+                const who = (list.find(x => x && x.id === id) || {}).name || '';
+                famSubs[id] = db.collection('shares').doc(id).onSnapshot(snap => {
+                    const d = snap.exists ? snap.data() : null;
+                    const z = d && d.distress;
+                    if (z && z.id && (!z.at || Date.now() - z.at < 4 * 3600000)) alarm(d.name || who, z.id, 'fam|' + z.id);
+                }, e => console.warn('[distress] family', e));
+            });
+        } catch (e) {}
     }
     async function inbox() {
         try {
@@ -569,6 +634,7 @@
     }
 
     function boot() {
+        if (window.NX_DZ_WATCH_ONLY) { addCss(); setTimeout(inbox, 1500); setTimeout(watchFamily, 1800); return; }
         addCss();
         paint();
         const s = load();
@@ -578,12 +644,13 @@
         }
         hookSos();
         setTimeout(inbox, 1200);
+        setTimeout(watchFamily, 1500);
         document.addEventListener('neutrix:langchange', () => setTimeout(paint, 0));
         // the top bar may be drawn after this runs
         let n = 0; const iv = setInterval(() => { buttons(); if (++n > 10) clearInterval(iv); }, 500);
         addEventListener('storage', e => { if (e.key === KEY) { const t = load(); if (!t || !t.active) untrack(); paint(); } });
     }
 
-    window.NxDistress = { open, stop: () => stop(), state: load, link };
+    window.NxDistress = { open, stop: () => stop(), state: load, link, alarm };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

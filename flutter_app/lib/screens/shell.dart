@@ -22,6 +22,7 @@ import 'home.dart';
 import 'issues.dart';
 import 'medicines.dart';
 import 'more.dart';
+import 'perms.dart';
 import 'tracker.dart';
 import 'web_feature.dart';
 
@@ -57,7 +58,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     Shell.open.addListener(_opened);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _opened();
-      Future.delayed(const Duration(seconds: 2), () { if (mounted) Updater.check(context); });
+      // first time: ask for notifications, location, camera and microphone (once), then look for updates
+      Future.delayed(const Duration(milliseconds: 1200), () async {
+        if (mounted) await maybeAskPermissions(context);
+        if (mounted) Updater.check(context);
+      });
     });
   }
 

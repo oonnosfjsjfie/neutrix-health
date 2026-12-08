@@ -25,6 +25,7 @@ import 'shell.dart';
 import 'web_feature.dart';
 import 'doc_view.dart';
 import 'issues.dart';
+import 'perms.dart';
 import 'home.dart' show Unlock;
 import 'reports.dart';
 
@@ -174,6 +175,7 @@ class _MoreScreenState extends State<MoreScreen> {
                   minTileHeight: 60,
                   onTap: _checkUpdate,
                 ),
+                row('🛂', Data.L('App permissions', 'ആപ്പ് അനുമതികൾ'), () => go((c) => openPermissions(c))),
                 row('📜', T('Privacy policy'), () => launchUrl(Uri.parse('$kServer/privacy-policy.html'), mode: LaunchMode.externalApplication)),
                 row('🌍', T('Open the website'), () => launchUrl(Uri.parse(kServer), mode: LaunchMode.externalApplication)),
                 row('🚪', T('Sign out'), () {

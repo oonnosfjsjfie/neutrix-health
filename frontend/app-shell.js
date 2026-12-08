@@ -664,6 +664,7 @@
         }
     }
     async function openPermissions() {
+        if (window.NxPerms) return NxPerms.open();
         if (document.querySelector('.mx-perm-wrap')) return;
         const keys = ['notif', 'loc', 'cam', 'mic'];
         const icons = { notif: '🔔', loc: '📍', cam: '📷', mic: '🎙️' };
@@ -700,6 +701,7 @@
     window.NxAppUI.permissions = openPermissions;
     // First time the Android app opens (after sign-in): ask for everything once
     function maybeAskPermissions() {
+        if (window.NxPerms || document.querySelector('script[data-nx-perms]')) return;   // nx-perms.js asks the first time, everywhere
         const native = window.NxNative && NxNative.isApp;
         let shown = false; try { shown = !!localStorage.getItem('nxPermsShown'); } catch (e) {}
         if (!native || shown || page === 'signin' || !document.querySelector('.nx-tabbar')) return;
