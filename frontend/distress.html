@@ -73,39 +73,52 @@
         .leaflet-bottom { bottom: calc(140px + var(--safe-b)); }
         .more { display: none; }
 
-        /* ---------- Phones: the map comes first. A slim top card (tap ▾ for more) and two rows of buttons. ---------- */
+        /* ---------- Phones: a different layout made for one hand. Full-screen map, everything in one bottom sheet
+           (like a maps app): name + status + medical line + the big buttons; drag up / tap the handle for more. ---------- */
+        .pane-handle { display: none; }
         @media (max-width: 700px) {
-            .top { left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top, 0px)); padding: 10px 12px; border-radius: 18px; }
-            h1 { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-            .more { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14);
+            #pane { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; background: #140e0f; border-top: 1px solid var(--line);
+                border-radius: 24px 24px 0 0; box-shadow: 0 -18px 40px rgba(0,0,0,.45); padding: 6px 14px calc(12px + var(--safe-b));
+                max-height: 82vh; overflow-y: auto; overscroll-behavior: contain; transition: box-shadow .2s; }
+            #pane.on { border-top: 3px solid #dc2626; }
+            .pane-handle { display: block; width: 100%; height: 22px; border: 0; background: none; cursor: pointer; padding: 0; margin-bottom: 2px; }
+            .pane-handle::before { content: ""; display: block; width: 44px; height: 5px; border-radius: 3px; background: #4a3437; margin: 8px auto 0; }
+            #pane .top { position: static; max-width: none; margin: 0; padding: 0 2px; background: none !important; border: 0; box-shadow: none; backdrop-filter: none; border-radius: 0; }
+            #pane .top.on h1 { color: #fca5a5; }
+            h1 { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .more { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255,255,255,.1);
                 color: #fff; font-size: 15px; cursor: pointer; transition: transform .2s; }
             .top.open .more { transform: rotate(180deg); }
-            .sub { margin: 4px 0 0 22px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-            .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 6px; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+            .sub { margin: 4px 0 0 22px; font-size: 13px; }
+            .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 8px; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
             .chips::-webkit-scrollbar { display: none; }
-            .chips span { font-size: 11.5px; padding: 3px 8px; }
-            .addr { font-size: 12.5px; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-            /* details only when opened */
-            .top:not(.open) .layers { display: none; }
-            .med { font-size: 12px; padding: 6px 9px; margin-top: 6px; }
+            .chips span { font-size: 12px; padding: 4px 9px; }
+            .addr { font-size: 13px; margin-top: 8px; }
+            .med { font-size: 12.5px; padding: 8px 10px; margin-top: 8px; background: rgba(220,38,38,.14); border: 1px solid rgba(220,38,38,.3); }
             .top:not(.open) .med { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-            .top.open .sub, .top.open .addr { white-space: normal; }
+            .top:not(.open) .addr { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .top:not(.open) .layers { display: none; }
             .top.open .chips { flex-wrap: wrap; -webkit-mask-image: none; mask-image: none; }
 
-            .bottom { left: 8px; right: 8px; bottom: calc(8px + var(--safe-b)); grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+            #pane .bottom { position: static; max-width: none; margin: 14px 0 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+            #pane .bottom a, #pane .bottom button { box-shadow: none; }
             .bottom .wide { grid-column: span 2; }
             #dirBtn[hidden] + #meBtn, #dirBtn:has(+ #meBtn[hidden]) { grid-column: 1 / -1; }
-            .bottom a, .bottom button { min-height: 50px; font-size: 14px; border-radius: 14px; padding: 8px 6px; }
+            #stopBtn { grid-column: 1 / -1; }
+            .bottom a, .bottom button { min-height: 54px; font-size: 15px; border-radius: 16px; padding: 8px 6px; }
             .bottom .wide span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-            /* the small ones: icon over a short label */
-            .bottom .sm { flex-direction: column; gap: 2px; min-height: 52px; font-size: 18px; }
-            .bottom .sm span { font-size: 10.5px; font-weight: 700; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-            .leaflet-top { top: calc(var(--topH, 120px) + 14px); }
-            .leaflet-bottom { bottom: calc(var(--botH, 120px) + 14px); }
+            .bottom .sm { flex-direction: column; gap: 3px; min-height: 58px; font-size: 20px; background: #1f1617; }
+            .bottom .sm.red { background: #dc2626; }
+            .bottom .sm span { font-size: 11px; font-weight: 700; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+            /* the map fills the space above the sheet, so the person stays in view */
+            #map { bottom: calc(var(--botH, 220px) - 24px); }
+            /* the map's own buttons stay clear of the sheet */
+            .leaflet-top { top: calc(env(safe-area-inset-top, 0px) + 12px); }
+            .leaflet-bottom { bottom: 30px; }
+            .back { position: fixed; z-index: 11; top: calc(env(safe-area-inset-top, 0px) + 12px); right: 12px; background: rgba(20,12,13,.9); }
             .sheet { padding: 8px; }
         }
-        /* very small phones: shorter words */
-        @media (max-width: 360px) { .bottom .sm span { font-size: 9.5px; } h1 { font-size: 15px; } }
+        @media (max-width: 360px) { .bottom .sm span { font-size: 10px; } h1 { font-size: 16px; } }
     </style>
     <link rel="stylesheet" href="monsoon.css?v=20261202b">
     <script src="monsoon.js?v=20261202b"></script>
@@ -148,13 +161,44 @@
         if (id.length < 20) return fail(T('Link incomplete', 'ലിങ്ക് പൂർണമല്ല'), T('Ask them to send the link again.', 'ലിങ്ക് വീണ്ടും അയയ്ക്കാൻ പറയുക.'));
         if (!window.L || !window.NeutrixCloud) return fail(T('Could not load the map', 'മാപ്പ് തുറക്കാനായില്ല'), T('Check the internet and reload this page.', 'ഇന്റർനെറ്റ് നോക്കി പേജ് വീണ്ടും തുറക്കുക.'));
 
-        // ---------- Phone layout: ▾ opens the details; keep the map controls clear of the cards; short button words ----------
+        // ---------- Phone layout: one bottom sheet holds the card and the buttons ----------
+        const pane = document.createElement('section');
+        pane.id = 'pane';
+        pane.setAttribute('aria-label', 'Live location');
+        const handle = document.createElement('button');
+        handle.type = 'button'; handle.className = 'pane-handle'; handle.setAttribute('aria-label', 'Show more or less');
+        const placeCards = () => {
+            const phone = matchMedia('(max-width: 700px)').matches;
+            if (phone && !pane.isConnected) {
+                document.body.appendChild(pane);
+                pane.append(handle, $('top'), $('actions'));
+                const bk = $('back'); if (bk) document.body.appendChild(bk);
+            } else if (!phone && pane.isConnected) {
+                document.body.insertBefore($('top'), pane); document.body.insertBefore($('actions'), pane);
+                const bk = $('back'); if (bk) $('top').querySelector('.row').prepend(bk);
+                pane.remove();
+            }
+        };
+        placeCards();
+        handle.onclick = () => $('moreBtn').click();
+        // swipe the sheet up / down
+        let y0 = null;
+        pane.addEventListener('touchstart', e => { y0 = pane.scrollTop === 0 ? e.touches[0].clientY : null; }, { passive: true });
+        pane.addEventListener('touchend', e => {
+            if (y0 == null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null;
+            const open = $('top').classList.contains('open');
+            if ((dy < -40 && !open) || (dy > 40 && open)) $('moreBtn').click();
+        }, { passive: true });
+        new MutationObserver(() => pane.classList.toggle('on', $('top').classList.contains('on'))).observe($('top'), { attributes: true, attributeFilter: ['class'] });
+
+        // ---------- ▾ opens the details; keep the map controls clear; short button words on phones ----------
         $('moreBtn').onclick = () => { const o = $('top').classList.toggle('open'); $('moreBtn').setAttribute('aria-expanded', o); sizes(); };
         const sizes = () => {
             document.documentElement.style.setProperty('--topH', $('top').offsetHeight + 'px');
-            document.documentElement.style.setProperty('--botH', $('actions').offsetHeight + 'px');
+            document.documentElement.style.setProperty('--botH', (pane.isConnected ? pane.offsetHeight : $('actions').offsetHeight) + 'px');
+            try { if (window.nxMap) { const c = nxMap.getCenter(); nxMap.invalidateSize(false); if (follow && data) nxMap.panTo([data.lat, data.lng], { animate: false }); else nxMap.panTo(c, { animate: false }); } } catch (e) {}
         };
-        if (window.ResizeObserver) { const ro = new ResizeObserver(sizes); ro.observe($('top')); ro.observe($('actions')); }
+        if (window.ResizeObserver) { const ro = new ResizeObserver(sizes); ro.observe($('top')); ro.observe($('actions')); ro.observe(pane); }
         addEventListener('resize', sizes);
         const words = () => {
             const small = matchMedia('(max-width: 700px)').matches;
@@ -168,10 +212,11 @@
             sizes();
         };
         words();
-        matchMedia('(max-width: 700px)').addEventListener('change', words);
+        matchMedia('(max-width: 700px)').addEventListener('change', () => { placeCards(); words(); });
 
         // ---------- Map ----------
         const map = L.map('map', { zoomControl: true, attributionControl: true, maxZoom: 20 }).setView([10.0, 76.3], 13);
+        window.nxMap = map;
         const street = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 20, maxNativeZoom: 19, subdomains: 'abc', attribution: '© OpenStreetMap' }).addTo(map);
         const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19, attribution: 'Imagery © Esri' });
         const satLabels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19 });
