@@ -45,6 +45,17 @@ Future<void> main() async {
     IssuesScreen.picked.value = true; // a reminder opens its screen straight away
     Shell.open.value = where;
   };
+  // "Taken" on a medicine notification: ticked, and said so
+  Remind.onTaken = (ok) {
+    if (!ok) return;
+    HapticFeedback.lightImpact();
+    Timer(const Duration(milliseconds: 600), () {
+      final c = CrashReport.nav.currentContext;
+      if (c != null) ScaffoldMessenger.maybeOf(c)?.showSnackBar(SnackBar(content: Text('✓ ${Data.L('Marked as taken', 'കഴിച്ചതായി ടിക്ക് ചെയ്തു')}')));
+    });
+    IssuesScreen.picked.value = true;
+    Shell.open.value = 'medicines';
+  };
   safe('reminders', Remind.init);
   // family notices: from phone push when it is on (works when the app is closed), else from the app itself
   Family.onNotice = (id, title, text) {

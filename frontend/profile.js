@@ -1,3 +1,11 @@
+// ABHA: a 14-digit number (shown as 12-3456-7890-1234) or an address like name@abdm; anything else is dropped
+window.neutrixAbha = function (v) {
+    const s = String(v || '').trim();
+    const digits = s.replace(/[\s-]/g, '');
+    if (/^\d{14}$/.test(digits)) return `${digits.slice(0, 2)}-${digits.slice(2, 6)}-${digits.slice(6, 10)}-${digits.slice(10)}`;
+    if (/^[a-z0-9._]{3,40}@(abdm|sbx)$/i.test(s)) return s.toLowerCase();
+    return '';
+};
 document.addEventListener('DOMContentLoaded', () => {
     const profileForm = document.getElementById('profileForm');
     const messageArea = document.getElementById('messageArea');
@@ -432,6 +440,7 @@ document.addEventListener('DOMContentLoaded', () => {
             age: neutrixAgeFromDob(document.getElementById('dob').value) ?? '',
             gender: document.getElementById('gender').value,
             bloodGroup: document.getElementById('bloodGroup').value,
+            abha: neutrixAbha((document.getElementById('abha') || {}).value || ''),
             patientPhone: document.getElementById('patientPhone').value.trim(),
             patientEmail: document.getElementById('patientEmail').value.trim(),
             trustedName: (document.getElementById('trustedName') || {}).value?.trim() || '',
@@ -593,6 +602,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (document.getElementById('dob')) updateAge();
         document.getElementById('lbl-gender').textContent = dict.lblGender;
         document.getElementById('lbl-blood').textContent = dict.lblBlood;
+        if (document.getElementById('lbl-abha')) {
+            const ml = window.neutrixLang === 'Malayalam';
+            document.getElementById('lbl-abha').textContent = ml ? 'ABHA നമ്പർ അല്ലെങ്കിൽ വിലാസം (ഐച്ഛികം)' : 'ABHA number or address (optional)';
+            document.getElementById('abhaHint').textContent = ml ? 'നിങ്ങളുടെ ആയുഷ്മാൻ ഭാരത് ഹെൽത്ത് അക്കൗണ്ട്. ആശുപത്രികൾക്ക് രേഖകൾ കണ്ടെത്താൻ ഡോക്ടർ കാർഡിൽ കാണിക്കും. abha.abdm.gov.in-ൽ സൗജന്യമായി എടുക്കാം.'
+                : 'Your Ayushman Bharat Health Account. Shown on your Doctor Card so hospitals can find your records. Get one free at abha.abdm.gov.in.';
+        }
         document.getElementById('lbl-conditions').textContent = dict.lblCond;
         document.getElementById('lbl-allergies').textContent = dict.lblAllergies;
         document.getElementById('txt-quick-allergies').textContent = dict.quickAllergies;
@@ -626,6 +641,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById('dob').value = data.dob || '';
                 document.getElementById('gender').value = data.gender || 'Female';
                 document.getElementById('bloodGroup').value = data.bloodGroup || 'Select';
+                if (document.getElementById('abha')) document.getElementById('abha').value = data.abha || '';
                 document.getElementById('conditions').value = data.condition || 'None';
                 document.getElementById('allergies').value = data.allergies === 'None reported' ? '' : data.allergies;
                 document.getElementById('caregiverName').value = data.caregiverName || '';

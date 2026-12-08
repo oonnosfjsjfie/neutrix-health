@@ -7,7 +7,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#000000">
     <script src="pwa.js?v=20261128s" defer></script>
-    <script src="native-app.js?v=20261208a"></script>
+    <script src="native-app.js?v=20261208f"></script>
     <script src="app-shell.js?v=20261208d"></script>
     <script src="assistant.js?v=20261202b" defer></script>
     <link rel="apple-touch-icon" href="assets/neutrix-icon.png">
@@ -209,6 +209,11 @@
                                     <option value="B-">B-</option>
                                     <option value="AB-">AB-</option>
                                 </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="abha" id="lbl-abha">ABHA number or address (optional)</label>
+                                <input type="text" id="abha" placeholder="14-digit number or name@abdm" autocomplete="off" maxlength="60" inputmode="text">
+                                <small id="abhaHint" class="hint" style="display:block;margin-top:4px;opacity:.75">Your Ayushman Bharat Health Account. Shown on your Doctor Card so hospitals can find your records. Get one free at abha.abdm.gov.in.</small>
                             </div>
                         </div>
 
@@ -514,7 +519,7 @@
     </footer>
 
     <script src="camera-capture.js?v=20261030c"></script>
-    <script src="profile.js?v=20261201d"></script>
+    <script src="profile.js?v=20261208f"></script>
     <script src="account-menu.js?v=20261202a"></script>
     <script src="feedback.js?v=20261030c"></script>
     <script>

@@ -18,7 +18,7 @@
     function gather() {
         const p = profile();
         const issue = window.neutrixActiveIssue || {};
-        const f = { name: p.patientName || '', age: p.age || '', sex: p.gender || '', blood: p.bloodGroup || '', allergies: p.allergies || 'Not recorded',
+        const f = { name: p.patientName || '', age: p.age || '', sex: p.gender || '', blood: p.bloodGroup || '', abha: String(p.abha || '').slice(0, 60), allergies: p.allergies || 'Not recorded',
             phone: p.patientPhone || '', carer: [p.caregiverName, p.caregiverPhone && p.caregiverPhone !== 'Not provided' ? p.caregiverPhone : ''].filter(Boolean).join(', '),
             problem: issue.title || '', summary: '', meds: [], change: null, labs: [], readings: [], adherence: null, missedTop: [], symptoms: [], nextCheckup: '', missedCheckups: [], flags: [] };
         if (record) {
@@ -78,7 +78,7 @@
     // Plain text for the QR code (ASCII, short enough to scan easily)
     function asText(f) {
         const lines = [`NEUTRIX DOCTOR CARD ${fmt(new Date().toISOString())}`,
-            `Patient: ${f.name}${f.age ? ', ' + f.age + 'y' : ''}${f.sex ? ', ' + f.sex : ''}${f.blood ? ', ' + f.blood : ''}`,
+            `Patient: ${f.name}${f.age ? ', ' + f.age + 'y' : ''}${f.sex ? ', ' + f.sex : ''}${f.blood ? ', ' + f.blood : ''}${f.abha ? ', ABHA ' + f.abha : ''}`,
             `Allergies: ${f.allergies}`];
         if (f.problem) lines.push(`Problem: ${f.problem}`);
         if (f.meds.length) lines.push('Medicines: ' + f.meds.map(m => `${m.name} ${m.strength} (${m.when})`).join('; '));
@@ -198,6 +198,7 @@
                 <div class="dc-qr-print"></div></div>
             <table class="dc-id"><tr><th>Name</th><td>${esc(f.name || 'Not recorded')}</td><th>Age / sex</th><td>${esc([f.age && f.age + ' y', f.sex].filter(Boolean).join(', ') || 'Not recorded')}</td></tr>
                 <tr><th>Blood group</th><td>${esc(f.blood || 'Not recorded')}</td><th>Phone</th><td>${esc(f.phone || 'Not recorded')}</td></tr>
+                ${f.abha ? `<tr><th>ABHA</th><td colspan="3">${esc(f.abha)}</td></tr>` : ''}
                 <tr><th>Allergies</th><td colspan="3"><b>${esc(f.allergies)}</b></td></tr>
                 ${f.carer ? `<tr><th>Caregiver</th><td colspan="3">${esc(f.carer)}</td></tr>` : ''}</table>
             ${sec('Main problem', (f.problem ? `<p><b>${esc(f.problem)}</b></p>` : '') + (f.summary ? `<p>${esc(f.summary)}</p>` : '') || none('Not recorded'))}

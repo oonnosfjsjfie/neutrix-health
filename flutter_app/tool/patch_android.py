@@ -21,6 +21,16 @@ perms = [
     '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
     '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
     '<uses-permission android:name="android.permission.USE_BIOMETRIC" />',
+    # Medicine reminders at the exact minute
+    '<uses-permission android:name="android.permission.USE_EXACT_ALARM" />',
+    '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />',
+    # Health Connect: read BP, sugar, weight, temperature, pulse and steps (Recovery Tracker)
+    '<uses-permission android:name="android.permission.health.READ_BLOOD_PRESSURE" />',
+    '<uses-permission android:name="android.permission.health.READ_BLOOD_GLUCOSE" />',
+    '<uses-permission android:name="android.permission.health.READ_WEIGHT" />',
+    '<uses-permission android:name="android.permission.health.READ_BODY_TEMPERATURE" />',
+    '<uses-permission android:name="android.permission.health.READ_HEART_RATE" />',
+    '<uses-permission android:name="android.permission.health.READ_STEPS" />',
 ]
 for p in perms:
     if p not in s:
@@ -31,6 +41,7 @@ queries = '''<queries>
         <intent><action android:name="android.intent.action.PROCESS_TEXT" /><data android:mimeType="text/plain" /></intent>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
+        <package android:name="com.google.android.apps.healthdata" />
     </queries>'''
 s = re.sub(r'<queries>[\s\S]*?</queries>', queries, s, count=1) if '<queries>' in s else s.replace('</manifest>', '    ' + queries + '\n</manifest>')
 # Medicine reminders: scheduled notifications that survive a phone restart (flutter_local_notifications)
@@ -46,6 +57,20 @@ receivers = '''<receiver android:exported="false" android:name="com.dexterous.fl
     </application>'''
 if 'ScheduledNotificationReceiver' not in s:
     s = s.replace('</application>', receivers, 1)
+# buttons on notifications ("Snooze 15 min" works without opening the app)
+if 'ActionBroadcastReceiver' not in s:
+    s = s.replace('</application>', '<receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver" />\n    </application>', 1)
+# Health Connect: the "why Neutrix reads this" screen (privacy policy) Android shows from its permission page
+if 'ACTION_SHOW_PERMISSIONS_RATIONALE' not in s:
+    s = s.replace('</application>', '''<activity-alias android:name="ViewPermissionUsageActivity" android:exported="true"
+            android:targetActivity=".MainActivity" android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
+    </application>''', 1)
+    s = re.sub(r'(<activity[^>]*android:name="\.MainActivity"[\s\S]*?>)', r'\1\n            <intent-filter><action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" /></intent-filter>', s, count=1)
 # Home-screen widget "Next dose"
 widget = '''<receiver android:name=".NextDoseWidget" android:exported="true" android:label="Next dose">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
@@ -290,8 +315,8 @@ gradle = root / 'build.gradle.kts'
 if not gradle.exists():
     gradle = root / 'build.gradle'
 g = gradle.read_text()
-g2 = re.sub(r'minSdk\s*=\s*[^\n]+', 'minSdk = 23', g)
-g2 = re.sub(r'minSdkVersion\s+[^\n]+', 'minSdkVersion 23', g2)
+g2 = re.sub(r'minSdk\s*=\s*[^\n]+', 'minSdk = 26', g)
+g2 = re.sub(r'minSdkVersion\s+[^\n]+', 'minSdkVersion 26', g2)
 if g2 == g:
     sys.exit('patch_android: could not set minSdk in ' + str(gradle))
 # Android's release code checker (lint) crashes inside some plugins; it isn't needed to build the app
@@ -331,7 +356,7 @@ if gradle.suffix == '.kts' and 'proguard-rules.pro' not in g2:
     g2 = re.sub(r'(getByName\("release"\)\s*\{|release\s*\{)', lambda m: m.group(0) + '\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")', g2, count=1)
     print('patch_android: R8 keep rules', 'proguard-rules.pro' in g2)
 gradle.write_text(g2)
-print('patch_android: label, permissions, queries, minSdk 23, lint ->', gradle.name)
+print('patch_android: label, permissions, queries, minSdk 26, lint ->', gradle.name)
 
 # Distress alarm: a loud siren used ONLY for Distress alerts (notification channel "distress")
 import shutil

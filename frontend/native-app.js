@@ -469,7 +469,8 @@
                     const names = s.doses.map(d => `${d.medicine} ${d.strength || ''}`.trim());
                     list.push({ id: 70000 + (n++), title: `💊 ${SLOT_AT[s.slot][1]} medicines`,
                         body: `${names.slice(0, 3).join(', ')}${names.length > 3 ? ` +${names.length - 3}` : ''} · ${issue.title || ''}`.trim(),
-                        schedule: { at: s.at, allowWhileIdle: true }, extra: { url: 'schedule.html', issue: issue.id } });
+                        schedule: { at: s.at, allowWhileIdle: true }, actionTypeId: 'nxMed',
+                        extra: { url: 'schedule.html', issue: issue.id, day: dayKeyOf(day), ids: s.doses.map(d => d.id), slot: s.slot } });
                 }
             }
             if (!list.length) return;
@@ -485,9 +486,44 @@
             syncing = false;
         }
     }
+    // Buttons on the medicine notification: "Taken" ticks those doses, "Snooze 15 min" reminds again
+    const ML = () => rawGet('neutrixLang') === 'Malayalam';
+    if (LN && LN.registerActionTypes) LN.registerActionTypes({ types: [{ id: 'nxMed', actions: [
+        { id: 'taken', title: ML() ? '✓ കഴിച്ചു' : '✓ Taken' }, { id: 'snooze', title: ML() ? '15 മിനിറ്റ് കഴിഞ്ഞ്' : 'Snooze 15 min' }] }] }).catch(() => {});
+    function tickFromNotification(x) {
+        if (!x.issue || !Array.isArray(x.ids) || !x.ids.length || !x.day) return false;
+        try {
+            // that issue's own saved schedule ("neutrixSchedule::<issue>"), through the normal storage so it is saved online
+            const key = 'neutrixSchedule::' + x.issue;
+            const sch = JSON.parse(localStorage.getItem(key) || 'null');
+            if (!sch) return false;
+            sch.ticks = sch.ticks || {};
+            sch.ticks[x.day] = sch.ticks[x.day] || {};
+            const at = new Date().toISOString();
+            x.ids.forEach(id => { if (!sch.ticks[x.day][id]) sch.ticks[x.day][id] = at; });
+            localStorage.setItem(key, JSON.stringify(sch));
+            try { if (window.NxFamily) NxFamily.update(); } catch (e) {}
+            setTimeout(syncReminders, 500);
+            return true;
+        } catch (e) { return false; }
+    }
     if (LN && LN.addListener) {
-        LN.addListener('localNotificationActionPerformed', a => {
-            const x = (a && a.notification && a.notification.extra) || {};
+        LN.addListener('localNotificationActionPerformed', async a => {
+            const n = (a && a.notification) || {}, x = n.extra || {};
+            if (a.actionId === 'taken') {
+                const ok = tickFromNotification(x);
+                try { await LN.schedule({ notifications: [{ id: 79900, title: ok ? (ML() ? '✓ ടിക്ക് ചെയ്തു' : '✓ Marked as taken') : (ML() ? 'ടിക്ക് ചെയ്യാനായില്ല' : 'Could not mark it'),
+                    body: ok ? n.body || '' : (ML() ? 'ആപ്പ് തുറന്ന് ടിക്ക് ചെയ്യുക.' : 'Open the app to tick it.'), extra: { url: 'schedule.html' } }] }); } catch (e) {}
+                if (ok) setTimeout(() => { try { P.App && P.App.minimizeApp && P.App.minimizeApp(); } catch (e) {} }, 300);
+                if (!ok) location.href = 'schedule.html';
+                return;
+            }
+            if (a.actionId === 'snooze') {
+                try { await LN.schedule({ notifications: [{ id: 79800 + Math.floor(Math.random() * 99), title: n.title || '💊', body: n.body || '',
+                    schedule: { at: new Date(Date.now() + 15 * 60000), allowWhileIdle: true }, actionTypeId: 'nxMed', extra: x }] }); } catch (e) {}
+                setTimeout(() => { try { P.App && P.App.minimizeApp && P.App.minimizeApp(); } catch (e) {} }, 300);
+                return;
+            }
             try { if (x.issue) localStorage.setItem('neutrixActiveIssue', x.issue); } catch (e) {}
             location.href = x.url || 'schedule.html';
         });

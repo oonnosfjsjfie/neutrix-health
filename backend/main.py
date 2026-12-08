@@ -207,6 +207,13 @@ def env_watch(req: EnvWatchRequest, authorization: str = Header("")):
         return {"ok": False, "message": "Could not save."}
 
 
+@app.get("/api/abdm/status")
+def abdm_status():
+    """Whether the ABHA / ABDM records import is switched on (keys set after NHA approval)."""
+    from services import abdm
+    return {"ok": True, **abdm.status()}
+
+
 @app.get("/api/push/sweep")
 def push_sweep():
     """Run every 30 minutes by GitHub Actions: doses past their time and not ticked -> family's phones."""

@@ -30,6 +30,9 @@ const perms = [
     // Medicine reminders (Android 13+ asks before showing notifications)
     '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
     '<uses-permission android:name="android.permission.VIBRATE" />',
+    // Medicine reminders at the exact minute (not delayed by Android's battery saving)
+    '<uses-permission android:name="android.permission.USE_EXACT_ALARM" />',
+    '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />',
     // one-tap "Update": the app downloads the new APK and opens Android's installer
     '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />',
     '<queries><intent><action android:name="android.speech.RecognitionService" /></intent><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>'

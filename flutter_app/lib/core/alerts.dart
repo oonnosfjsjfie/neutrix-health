@@ -7,6 +7,7 @@ import 'care.dart';
 import 'cloud.dart';
 import 'data.dart';
 import 'env.dart';
+import 'health_import.dart';
 import 'family.dart';
 import 'push.dart';
 import 'insights.dart';
@@ -48,6 +49,7 @@ class Alerts {
       for (final r in Care.refills().where((r) => r.low)) {
         await Remind.now('refill|$day|${r.key}', '🔁 ${Data.L('Refill soon', 'ഉടൻ വാങ്ങുക')}: ${r.name}', Data.L('About ${r.daysLeft} days left', 'ഏകദേശം ${r.daysLeft} ദിവസം ബാക്കി'));
       }
+      HealthImport.sync();
       Env.syncWatch();
       if (Env.place() != null) {
         final d = await Env.load(force: fresh);

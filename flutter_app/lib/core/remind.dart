@@ -29,7 +29,8 @@ class Remind {
       tzdata.initializeTimeZones();
       await _n.initialize(
         const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
-        onDidReceiveNotificationResponse: (r) => onOpen?.call(r.payload ?? 'medicines'),
+        onDidReceiveNotificationResponse: _response,
+        onDidReceiveBackgroundNotificationResponse: remindBackground,
       );
       _ready = true;
       // the channel phone pushes from family sharing use (shown even when the app is closed)
@@ -48,7 +49,8 @@ class Remind {
       } catch (_) {}
       final launch = await _n.getNotificationAppLaunchDetails();
       if (launch?.didNotificationLaunchApp == true) {
-        Timer(const Duration(milliseconds: 900), () => onOpen?.call(launch!.notificationResponse?.payload ?? 'medicines'));
+        final r = launch!.notificationResponse;
+        Timer(const Duration(milliseconds: 900), () => r != null ? _response(r) : onOpen?.call('medicines'));
       }
       KV.i.addListener(_soon);
       _soon();
@@ -131,10 +133,68 @@ class Remind {
     } catch (_) {}
   }
 
-  static const _details = NotificationDetails(
-    android: AndroidNotificationDetails('meds', 'Medicine reminders',
-        channelDescription: 'Reminders to take your medicines', importance: Importance.high, priority: Priority.high),
-  );
+  // Medicine reminders with two buttons: "Taken" ticks those doses, "Snooze 15 min" reminds again
+  static NotificationDetails get _details => NotificationDetails(
+        android: AndroidNotificationDetails('meds', 'Medicine reminders',
+            channelDescription: 'Reminders to take your medicines', importance: Importance.high, priority: Priority.high,
+            category: AndroidNotificationCategory.reminder,
+            actions: [
+              AndroidNotificationAction('taken', Data.L('✓ Taken', '✓ കഴിച്ചു'), showsUserInterface: true, cancelNotification: true),
+              AndroidNotificationAction('snooze', Data.L('Snooze 15 min', '15 മിനിറ്റ് കഴിഞ്ഞ്'), showsUserInterface: false, cancelNotification: true),
+            ]),
+      );
+
+  // At the exact minute when Android allows it (Android 12+ may need "Alarms & reminders" allowed), otherwise close to it
+  static Future<AndroidScheduleMode> _mode() async {
+    try {
+      final a = _n.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      if (await a?.canScheduleExactNotifications() ?? false) return AndroidScheduleMode.exactAllowWhileIdle;
+    } catch (_) {}
+    return AndroidScheduleMode.inexactAllowWhileIdle;
+  }
+
+  /// "Taken" on a medicine notification: ticks those doses for that issue (saved online like a normal tick).
+  static bool tickFromPayload(String p) {
+    final parts = p.split('|');
+    if (parts.length < 4 || parts[0] != 'med') return false;
+    final issueId = parts[1], day = parts[2], ids = parts[3].split(',').where((x) => x.isNotEmpty).toList();
+    final s = Data.schedule(issueId);
+    if (s == null || ids.isEmpty) return false;
+    final all = s['ticks'] is Map ? Map<String, dynamic>.from(s['ticks']) : <String, dynamic>{};
+    final dayTicks = all[day] is Map ? Map<String, dynamic>.from(all[day]) : <String, dynamic>{};
+    final at = DateTime.now().toUtc().toIso8601String();
+    for (final id in ids) {
+      dayTicks.putIfAbsent(id, () => at);
+    }
+    all[day] = dayTicks;
+    s['ticks'] = all;
+    Data.put('neutrixSchedule', s, issueId);
+    return true;
+  }
+
+  static Future<void> _response(NotificationResponse r) async {
+    final p = r.payload ?? 'medicines';
+    if (r.actionId == 'taken') {
+      final ok = tickFromPayload(p);
+      onTaken?.call(ok);
+      if (!ok) onOpen?.call('medicines');
+      return;
+    }
+    if (r.actionId == 'snooze') {
+      await snooze(r.id ?? 79800, p);
+      return;
+    }
+    onOpen?.call(p.startsWith('med|') ? 'medicines' : p);
+  }
+
+  /// Set from the app: shows "Marked as taken" (or opens the medicines if it couldn't).
+  static void Function(bool ok)? onTaken;
+
+  static Future<void> snooze(int id, String payload) async {
+    final at = tz.TZDateTime.now(tz.UTC).add(const Duration(minutes: 15));
+    await _n.zonedSchedule(79800 + id % 150, '⏰ ${Data.L('Medicines (snoozed)', 'മരുന്നുകൾ (വീണ്ടും)')}', Data.L('Time to take them now.', 'ഇപ്പോൾ കഴിക്കാനുള്ള സമയം.'),
+        at, _details, androidScheduleMode: await _mode(), payload: payload);
+  }
 
   static bool _busy = false;
   static Future<void> sync() async {
@@ -166,14 +226,15 @@ class Remind {
             final names = ds.map(Data.doseName).toList();
             final who = issue.person == 'me' ? '' : '${Data.allPeople().firstWhere((p) => p['id'] == issue.person, orElse: () => {'name': ''})['name']} · ';
             final body = '$who${names.take(3).join(', ')}${names.length > 3 ? ' +${names.length - 3}' : ''} · ${issue.title}';
-            list.add((id++, '💊 ${Data.L('${kSlots[slot]![3]} medicines', '${kSlots[slot]![3]} മരുന്നുകൾ')}', body, at, 'medicines'));
+            list.add((id++, '💊 ${Data.L('${kSlots[slot]![3]} medicines', '${kSlots[slot]![3]} മരുന്നുകൾ')}', body, at,
+                'med|${issue.id}|$key|${ds.map((d) => d['id']).join(',')}'));
           });
         }
       }
       // still not taken 2 hours later (cancelled automatically when ticked: the list is redone on every change)
       for (final x in list.toList()) {
-        if (x.$5 != 'medicines') continue;
-        list.add((x.$1 + 5000, '⏰ ${Data.L('Still to take', 'ഇനിയും കഴിക്കാനുണ്ട്')}', x.$3, x.$4.add(const Duration(hours: 2)), 'medicines'));
+        if (!x.$5.startsWith('med|')) continue;
+        list.add((x.$1 + 5000, '⏰ ${Data.L('Still to take', 'ഇനിയും കഴിക്കാനുണ്ട്')}', x.$3, x.$4.add(const Duration(hours: 2)), x.$5));
       }
       // check-ups: 9 AM the day before
       var cid = 79000;
@@ -198,12 +259,33 @@ class Remind {
       if (list.isEmpty) return;
       if (!await _allowed()) return;
       for (final x in list.take(120)) {
-        await _n.zonedSchedule(x.$1, x.$2, x.$3, tz.TZDateTime.from(x.$4.toUtc(), tz.UTC), x.$5 == 'medicines' ? _details : _alertDetails,
-            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle, payload: x.$5);
+        await _n.zonedSchedule(x.$1, x.$2, x.$3, tz.TZDateTime.from(x.$4.toUtc(), tz.UTC), x.$5.startsWith('med|') ? _details : _alertDetails,
+            androidScheduleMode: await _mode(), payload: x.$5);
       }
     } catch (_) {
     } finally {
       _busy = false;
     }
   }
+}
+
+
+/// "Snooze 15 min" pressed while the app is closed: runs on its own, without opening the app.
+@pragma('vm:entry-point')
+Future<void> remindBackground(NotificationResponse r) async {
+  if (r.actionId != 'snooze') return;
+  try {
+    tzdata.initializeTimeZones();
+    final n = FlutterLocalNotificationsPlugin();
+    await n.initialize(const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+    final a = n.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    final exact = await a?.canScheduleExactNotifications() ?? false;
+    await n.zonedSchedule((r.id ?? 0) % 150 + 79800, '⏰ Medicines (snoozed)', 'Time to take them now.', tz.TZDateTime.now(tz.UTC).add(const Duration(minutes: 15)),
+        const NotificationDetails(android: AndroidNotificationDetails('meds', 'Medicine reminders', channelDescription: 'Reminders to take your medicines',
+            importance: Importance.high, priority: Priority.high, actions: [
+              AndroidNotificationAction('taken', '✓ Taken', showsUserInterface: true, cancelNotification: true),
+              AndroidNotificationAction('snooze', 'Snooze 15 min', showsUserInterface: false, cancelNotification: true),
+            ])),
+        androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle, payload: r.payload);
+  } catch (_) {}
 }

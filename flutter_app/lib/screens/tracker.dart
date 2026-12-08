@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/data.dart';
+import '../core/health_import.dart';
 import '../core/kv.dart';
 import '../ui/chrome.dart';
 import '../ui/ml.dart';
@@ -75,7 +76,9 @@ class _TrackerScreenState extends State<TrackerScreen> {
           bottom: false,
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 150), children: [
             Text(T('Add today’s readings. Your family and doctor see the trend.'), style: TextStyle(color: m.muted, height: 1.4)),
-            const SizedBox(height: 18),
+            const SizedBox(height: 14),
+            const _HealthCard(),
+            const SizedBox(height: 4),
             _label(Data.L('Temperature (°F)', 'താപനില (°F)')),
             TextField(controller: temp, decoration: const InputDecoration(hintText: '98.6'), keyboardType: const TextInputType.numberWithOptions(decimal: true)),
             _label(Data.L('Blood Pressure (e.g., 120/80)', 'രക്തസമ്മർദ്ദം (ഉദാ. 120/80)')),
@@ -241,6 +244,86 @@ class _DayCard extends StatelessWidget {
               ),
             ]),
           ),
+      ]),
+    );
+  }
+}
+
+
+/// Health Connect: readings from watches, BP machines and glucometer apps come in by themselves.
+class _HealthCard extends StatefulWidget {
+  const _HealthCard();
+  @override
+  State<_HealthCard> createState() => _HealthCardState();
+}
+
+class _HealthCardState extends State<_HealthCard> {
+  String? status; // ok | missing | unsupported
+  bool busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    HealthImport.available().then((s) { if (mounted) setState(() => status = s); });
+  }
+
+  Future<void> _connect() async {
+    setState(() => busy = true);
+    if (status == 'missing') {
+      await HealthImport.install();
+      final s = await HealthImport.available();
+      if (mounted) setState(() { status = s; busy = false; });
+      return;
+    }
+    final ok = await HealthImport.connect();
+    if (!mounted) return;
+    setState(() => busy = false);
+    toast(context, ok ? Data.L('Connected. New readings will come in by themselves.', 'ബന്ധിപ്പിച്ചു. പുതിയ റീഡിംഗുകൾ തനിയെ വരും.')
+        : Data.L('Not allowed. You can allow it in the Health Connect app.', 'അനുവദിച്ചില്ല. Health Connect ആപ്പിൽ അനുവദിക്കാം.'));
+  }
+
+  Future<void> _now() async {
+    setState(() => busy = true);
+    final n = await HealthImport.sync(force: true);
+    if (!mounted) return;
+    setState(() => busy = false);
+    toast(context, n == 0 ? Data.L('No new readings.', 'പുതിയ റീഡിംഗുകൾ ഇല്ല.') : Data.L('$n new reading${n > 1 ? 's' : ''} added.', '$n പുതിയ റീഡിംഗ് ചേർത്തു.'));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = MX.of(context);
+    if (status == null || status == 'unsupported') return const SizedBox.shrink();
+    final on = HealthImport.on && status == 'ok';
+    final steps = HealthImport.stepsToday();
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: m.surface2, borderRadius: BorderRadius.circular(20), border: Border.all(color: m.line)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Text('⌚', style: TextStyle(fontSize: 22)),
+          const SizedBox(width: 10),
+          Expanded(child: Text(on ? Data.L('Health Connect is on', 'Health Connect ഓണാണ്') : Data.L('Bring readings in automatically', 'റീഡിംഗുകൾ തനിയെ കൊണ്ടുവരിക'),
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5))),
+        ]),
+        const SizedBox(height: 6),
+        Text(on
+            ? '${Data.L('BP, sugar, weight, temperature and pulse from your watch or BP machine are added here by themselves.', 'വാച്ചിൽ നിന്നോ BP മെഷീനിൽ നിന്നോ BP, ഷുഗർ, ഭാരം, താപനില, പൾസ് തനിയെ ഇവിടെ ചേർക്കും.')}${steps != null ? '  🚶 ${Data.L('Steps today', 'ഇന്നത്തെ ചുവടുകൾ')}: $steps' : ''}'
+            : status == 'missing'
+                ? Data.L('Install Health Connect (free, from Google) to bring in readings from your watch, BP machine or glucometer apps.', 'വാച്ച്, BP മെഷീൻ, ഗ്ലൂക്കോമീറ്റർ ആപ്പുകളിൽ നിന്ന് റീഡിംഗുകൾ കൊണ്ടുവരാൻ Health Connect (സൗജന്യം) ഇൻസ്റ്റാൾ ചെയ്യുക.')
+                : Data.L('Connect Health Connect and readings from your watch, BP machine or glucometer apps come in by themselves. Read only.', 'Health Connect ബന്ധിപ്പിച്ചാൽ വാച്ച്, BP മെഷീൻ, ഗ്ലൂക്കോമീറ്റർ ആപ്പുകളിലെ റീഡിംഗുകൾ തനിയെ വരും. വായിക്കാൻ മാത്രം.'),
+            style: TextStyle(color: m.muted, fontSize: 13, height: 1.4)),
+        const SizedBox(height: 10),
+        Row(children: [
+          if (on) ...[
+            Expanded(child: FilledButton(onPressed: busy ? null : _now, child: Text(busy ? '…' : Data.L('Import now', 'ഇപ്പോൾ കൊണ്ടുവരിക')))),
+            const SizedBox(width: 8),
+            OutlinedButton(onPressed: busy ? null : () => setState(HealthImport.disconnect), child: Text(Data.L('Turn off', 'ഓഫ്'))),
+          ] else
+            Expanded(child: FilledButton(onPressed: busy ? null : _connect,
+                child: Text(busy ? '…' : status == 'missing' ? Data.L('Get Health Connect', 'Health Connect നേടുക') : Data.L('Connect Health Connect', 'Health Connect ബന്ധിപ്പിക്കുക')))),
+        ]),
       ]),
     );
   }

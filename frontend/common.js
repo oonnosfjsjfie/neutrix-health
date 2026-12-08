@@ -1206,16 +1206,22 @@ const NX_LAYOUT = {
     // First time: one screen that asks for notifications, location, camera and microphone (nx-perms.js)
     function loadPerms() {
         if (window.NxPerms || document.querySelector('script[data-nx-perms]') || page === 'signin') return;
-        const s = document.createElement('script'); s.src = 'nx-perms.js?v=20261208a'; s.dataset.nxPerms = '1'; document.head.appendChild(s);
+        const s = document.createElement('script'); s.src = 'nx-perms.js?v=20261208b'; s.dataset.nxPerms = '1'; document.head.appendChild(s);
+    }
+    // Browser push (Distress, family, weather) once notifications are allowed (nx-webpush.js)
+    function loadWebPush() {
+        if (window.NxWebPush || document.querySelector('script[data-nx-webpush]') || page === 'signin') return;
+        const s = document.createElement('script'); s.src = 'nx-webpush.js?v=20261208a'; s.dataset.nxWebpush = '1'; document.head.appendChild(s);
     }
     function loadDistress() {
         if (window.NxDistress || document.querySelector('script[data-nx-distress]') || page === 'signin') return;
-        const s = document.createElement('script'); s.src = 'distress.js?v=20261208d'; s.dataset.nxDistress = '1'; document.head.appendChild(s);
+        const s = document.createElement('script'); s.src = 'distress.js?v=20261208e'; s.dataset.nxDistress = '1'; document.head.appendChild(s);
     }
     function renderLayout() {
         renderSos();
         loadDistress();
         loadPerms();
+        loadWebPush();
         renderNav();
         renderHero();
         renderFooter();

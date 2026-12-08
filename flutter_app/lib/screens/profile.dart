@@ -26,7 +26,7 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   late final Map<String, dynamic> p = Data.profile();
   late final Map<String, TextEditingController> c = {
-    for (final k in ['patientName', 'patientPhone', 'patientEmail', 'trustedName', 'trustedPhone', 'condition', 'allergies', 'caregiverName', 'caregiverPhone', 'caregiverEmail'])
+    for (final k in ['patientName', 'patientPhone', 'patientEmail', 'trustedName', 'trustedPhone', 'condition', 'allergies', 'caregiverName', 'caregiverPhone', 'caregiverEmail', 'abha'])
       k: TextEditingController(text: _clean('${p[k] ?? ''}')),
   };
   late String dob = '${p['dob'] ?? ''}', gender = '${p['gender'] ?? ''}', blood = '${p['bloodGroup'] ?? ''}', language = '${p['language'] ?? ''}';
@@ -70,6 +70,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     out['age'] = age ?? '';
     out['gender'] = gender;
     out['bloodGroup'] = blood;
+    out['abha'] = abhaClean('${out['abha'] ?? ''}');
     out['language'] = language;
     if ('${out['allergies']}'.isEmpty) out['allergies'] = 'None reported';
     if ('${out['caregiverPhone']}'.isEmpty) out['caregiverPhone'] = 'Not provided';
@@ -178,6 +179,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           _choice('Gender', gender, const ['Male', 'Female', 'Other'], (v) => gender = v),
           _choice('Blood group', blood, const ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'], (v) => blood = v),
+          _field('abha', Data.L('ABHA number or address (optional)', 'ABHA നമ്പർ അല്ലെങ്കിൽ വിലാസം (ഐച്ഛികം)'), hint: '12-3456-7890-1234 / name@abdm'),
           _field('patientPhone', T('Phone'), type: TextInputType.phone),
           _field('patientEmail', T('Email'), type: TextInputType.emailAddress),
           _field('trustedName', T('Trusted person’s name (optional)'), hint: 'e.g. Anu (sister)'),
@@ -200,4 +202,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
   }
+}
+
+
+/// ABHA: a 14-digit number (shown as 12-3456-7890-1234) or an address like name@abdm (same as the website)
+String abhaClean(String v) {
+  final s = v.trim();
+  final d = s.replaceAll(RegExp(r'[\s-]'), '');
+  if (RegExp(r'^\d{14}$').hasMatch(d)) return '${d.substring(0, 2)}-${d.substring(2, 6)}-${d.substring(6, 10)}-${d.substring(10)}';
+  if (RegExp(r'^[a-z0-9._]{3,40}@(abdm|sbx)$', caseSensitive: false).hasMatch(s)) return s.toLowerCase();
+  return '';
 }

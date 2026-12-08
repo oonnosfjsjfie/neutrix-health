@@ -48,6 +48,7 @@
                 const ok = LN() ? (await LN().requestPermissions()).display === 'granted'
                     : window.Notification ? (await Notification.requestPermission()) === 'granted' : false;
                 if (ok && window.NxNative && NxNative.reminders) NxNative.reminders.set(true);
+                if (ok && window.NxWebPush) NxWebPush.setup(true);
                 return ok;
             }
             if (k === 'loc') {

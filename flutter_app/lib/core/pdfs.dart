@@ -62,6 +62,7 @@ class Pdfs {
         _kv('Age / gender', [if ('${p['age'] ?? ''}'.isNotEmpty) '${p['age']} years', '${p['gender'] ?? ''}'].where((x) => x.isNotEmpty).join(', ')),
         _kv('Date of birth', '${p['dob'] ?? ''}'),
         _kv('Blood group', '${p['bloodGroup'] ?? ''}'),
+        if ('${p['abha'] ?? ''}'.isNotEmpty) _kv('ABHA', '${p['abha']}'),
         _kv('Phone', '${p['patientPhone'] ?? ''}'),
         _kv('Allergies', '${e['al'] ?? 'Not recorded'}'),
         if (e['cg'] is Map) _kv('Emergency contact', [e['cg']['n'], e['cg']['p'], e['cg']['e']].where((x) => '${x ?? ''}'.isNotEmpty).join(', ')),

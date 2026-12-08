@@ -578,7 +578,7 @@
         const url = 'distress.html?id=' + encodeURIComponent(dz || '');
         const title = L(`🆘 ${name || 'Someone'} needs help`, `🆘 ${name || 'ഒരാൾ'}-ന് സഹായം വേണം`);
         const body = L('They pressed the Distress button. Tap to see where they are right now (live map).', 'അവർ ഡിസ്ട്രസ് ബട്ടൺ അമർത്തി. ഇപ്പോൾ എവിടെയാണെന്ന് കാണാൻ തൊടുക (ലൈവ് മാപ്പ്).');
-        sysNotify('dz-' + key, title, body, url);
+        sysNotify('dz-' + (dz || key), title, body, url);   // same tag as the server's browser push (sw.js)
         siren();
         if (window.NxNotify) NxNotify.add({ id: 'dzin|' + key, icon: '🆘', level: 'red', alarm: true, title, text: body, href: url, issue: '', silent: true,
             noPhone: (() => { try { return localStorage.getItem('nxPushOn') === '1'; } catch (e) { return false; } })() });

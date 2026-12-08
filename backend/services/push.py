@@ -141,6 +141,8 @@ def send(db, uid: str, title: str, body: str, key: str, page: str = "family.html
                           if alarm else
                           messaging.AndroidNotification(channel_id="family", tag=hashlib.sha1(key.encode()).hexdigest()[:20], sound="default")),
         ),
+        # browsers (nx-webpush.js): the website's service worker shows it from the data above
+        webpush=messaging.WebpushConfig(headers={"Urgency": "high", "TTL": "14400" if alarm else "43200"}),
     )
     res = messaging.send_each_for_multicast(msg, app=admin_tools._init())
     bad = [tokens[i] for i, r in enumerate(res.responses)
@@ -308,4 +310,10 @@ def sweep() -> dict:
     except Exception as e:
         print(f"[env] sweep failed: {e}")
         out["env_error"] = str(e)[:120]
+    try:
+        from services import weekly_push
+        out.update(weekly_push.sweep())
+    except Exception as e:
+        print(f"[weekly] sweep failed: {e}")
+        out["weekly_error"] = str(e)[:120]
     return out
