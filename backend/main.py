@@ -178,11 +178,11 @@ def assistant_diag():
     from google.genai import types as gtypes
     from services import assistant as A
     out = []
-    for name in ("NEUTRIX_ASSISTANT_API_KEY", "GEMINI_API_KEY"):
+    for name in ("NEUTRIX_ASSISTANT_API_KEY",):
         k = (os.getenv(name) or "").strip()
         if not k:
             out.append({"key": name, "set": False}); continue
-        for model in ("gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-flash"):
+        for model in ("gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3-flash-preview"):
             try:
                 A.client(k).models.generate_content(model=model, contents="Say OK", config=gtypes.GenerateContentConfig(max_output_tokens=5))
                 out.append({"key": name, "model": model, "ok": True})
