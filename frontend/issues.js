@@ -194,7 +194,9 @@ function personModal(p = null) {
     document.getElementById('nxPersonModal')?.remove();
     const F = window.NxFamily;
     const L = (en, m) => (ml() ? m : en);
-    let mode = (p && p.link) || 'share';
+    // manage: I look after their health in my account (no code). receive: they use their own Neutrix and share with me.
+    // (Sharing MY health is done per person in Trusted people, or in Family Sharing.)
+    let mode = p && p.link === 'receive' ? 'receive' : 'manage';
     const wrap = document.createElement('div');
     wrap.id = 'nxPersonModal';
     wrap.className = 'modal-backdrop';
@@ -205,13 +207,13 @@ function personModal(p = null) {
         <input id="pmName" class="modern-input" maxlength="40" required value="${esc(p ? p.name : '')}">
         <label class="field-label" for="pmRel" style="margin-top:12px">${esc(L('Relation', 'ബന്ധം'))}</label>
         <select id="pmRel" class="modern-select">${REL.map(r => `<option value="${r[0]}"${p && p.relation === r[0] ? ' selected' : ''}>${r[2]} ${esc(ml() ? r[1] : r[0])}</option>`).join('')}</select>
-        <div class="field-label" style="margin-top:14px">${esc(L('Share or receive', 'പങ്കിടുക / സ്വീകരിക്കുക'))}</div>
+        <div class="field-label" style="margin-top:14px">${esc(L('How do you look after them?', 'എങ്ങനെയാണ് നോക്കുന്നത്?'))}</div>
         <div class="pm-seg" role="radiogroup">
-            <button type="button" data-mode="share" role="radio"><b>📤 ${esc(L('Share', 'പങ്കിടുക'))}</b><small>${esc(L('They see my doses and alerts', 'അവർക്ക് എന്റെ ഡോസുകളും അലേർട്ടുകളും കാണാം'))}</small></button>
-            <button type="button" data-mode="receive" role="radio"><b>📥 ${esc(L('Receive', 'സ്വീകരിക്കുക'))}</b><small>${esc(L('I see their doses and alerts', 'എനിക്ക് അവരുടേത് കാണാം'))}</small></button>
+            <button type="button" data-mode="manage" role="radio"><b>🗂️ ${esc(L('I manage it here', 'ഞാൻ ഇവിടെ നോക്കുന്നു'))}</b><small>${esc(L('Their issues, reports and medicines live in my account', 'അവരുടെ വിവരങ്ങൾ എന്റെ അക്കൗണ്ടിൽ'))}</small></button>
+            <button type="button" data-mode="receive" role="radio"><b>📥 ${esc(L('They use Neutrix', 'അവർ Neutrix ഉപയോഗിക്കുന്നു'))}</b><small>${esc(L('They share with me using a code', 'കോഡ് വഴി അവർ എന്നോട് പങ്കിടുന്നു'))}</small></button>
         </div>
-        <label class="field-label" for="pmCode" style="margin-top:14px">${esc(L('Code', 'കോഡ്'))}</label>
-        <div class="pm-code"><input id="pmCode" class="modern-input" maxlength="11" autocomplete="off" spellcheck="false"><button type="button" class="btn-secondary" id="pmCopy">${esc(L('Copy', 'കോപ്പി'))}</button></div>
+        <div class="pm-codebox"><label class="field-label" for="pmCode" style="margin-top:14px">${esc(L('Their code', 'അവരുടെ കോഡ്'))}</label>
+        <div class="pm-code"><input id="pmCode" class="modern-input" maxlength="11" autocomplete="off" spellcheck="false"><button type="button" class="btn-secondary" id="pmCopy" hidden>${esc(L('Copy', 'കോപ്പി'))}</button></div></div>
         <p class="hint" id="pmCodeHint" style="margin-top:6px"></p>
         <div class="form-error hidden" id="pmErr"></div>
         <div class="modal-actions" style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
@@ -236,31 +238,24 @@ function personModal(p = null) {
     const close = () => wrap.remove();
     function paintMode() {
         wrap.querySelectorAll('.pm-seg button').forEach(b => { b.classList.toggle('on', b.dataset.mode === mode); b.setAttribute('aria-checked', String(b.dataset.mode === mode)); });
-        const code = $('#pmCode'), hint = $('#pmCodeHint'), copy = $('#pmCopy');
+        const code = $('#pmCode'), hint = $('#pmCodeHint');
         err('');
-        if (mode === 'share') {
-            code.readOnly = true;
-            code.value = '';
-            code.placeholder = L('A new one-time code is made when you press Add', 'ചേർക്കുമ്പോൾ പുതിയ കോഡ് ഉണ്ടാകും');
-            copy.hidden = true;
-            hint.textContent = L('A new code just for this person: it works once, for 24 hours. In their Neutrix app they choose Receive and type it. You can see and stop who is watching in Family Sharing. Never your profile.',
-                'ഈ ആൾക്ക് മാത്രം പുതിയ കോഡ്: ഒരിക്കൽ, 24 മണിക്കൂർ. Family Sharing-ൽ ആര് കാണുന്നുവെന്ന് കാണാം, നിർത്താം.');
+        $('.pm-codebox').hidden = mode !== 'receive';
+        if (mode === 'manage') {
+            hint.innerHTML = esc(L('They get their own profile, medical issues, reports and medicines, kept separate from yours. No code needed. Want someone to see YOUR health? Use', 'അവർക്ക് സ്വന്തം പ്രൊഫൈലും പ്രശ്നങ്ങളും. കോഡ് വേണ്ട. നിങ്ങളുടെ ആരോഗ്യം ആരെങ്കിലും കാണണോ? ഉപയോഗിക്കുക:'))
+                + ` <a href="trusted.html">🤝 ${esc(L('Trusted people', 'വിശ്വസ്തർ'))}</a>.`;
         } else {
-            code.readOnly = false;
             code.value = p && p.link === 'receive' && p.code ? F.fmtCode(p.code) : '';
             code.placeholder = 'XXXXX-XXXXX';
-            copy.hidden = true;
-            hint.textContent = L('Type the 10-character code from their Neutrix app (Share). You will see their doses and alerts live.', 'അവരുടെ Neutrix-ലെ 10 അക്ഷര കോഡ് ടൈപ്പ് ചെയ്യുക.');
+            hint.textContent = L('In their Neutrix they open Family Sharing → Invite someone and give you the 10-character code. Type it here: you will see their doses and alerts live.', 'അവരുടെ Neutrix-ൽ Family Sharing → Invite ചെയ്ത് 10 അക്ഷര കോഡ് തരും. ഇവിടെ ടൈപ്പ് ചെയ്യുക.');
         }
     }
     wrap.querySelectorAll('.pm-seg button').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; paintMode(); }));
-    $('#pmCode').addEventListener('input', e => { if (!e.target.readOnly) e.target.value = F.fmtCode(F.cleanCode(e.target.value)); });
-    $('#pmCopy').addEventListener('click', () => { try { navigator.clipboard.writeText(F.cleanCode($('#pmCode').value)); $('#pmCopy').textContent = L('Copied ✓', 'കോപ്പി ചെയ്തു ✓'); } catch (e) {} });
+    $('#pmCode').addEventListener('input', e => { if (!e.target.readOnly && F) e.target.value = F.fmtCode(F.cleanCode(e.target.value)); });
     wrap.addEventListener('click', e => { if (e.target === wrap) close(); });
     $('#pmCancel').addEventListener('click', close);
     $('#pmName').focus();
-    if (!F) { wrap.querySelector('.pm-seg').style.display = 'none'; $('.pm-code').style.display = 'none'; }
-    else paintMode();
+    paintMode();
     const rm = $('#pmRemove');
     let rmArmed = false, rmTimer = 0;
     if (rm) rm.addEventListener('click', () => {
@@ -290,18 +285,16 @@ function personModal(p = null) {
         const icon = (REL.find(r => r[0] === rel) || REL[REL.length - 1])[2];
         if (!name) { $('#pmName').focus(); return; }
         const save = $('#pmSave');
-        const unchanged = !!(p && (p.link || '') === mode);       // just renaming: no new code
-        let code = unchanged ? (p.code || '') : '', shareId = unchanged ? (p.share || '') : '';
-        if (F && !unchanged) {
+        const wasReceive = !!(p && p.link === 'receive');
+        const unchanged = !!p && wasReceive === (mode === 'receive');      // just renaming: nothing to connect
+        let shareId = unchanged ? (p.share || '') : '';
+        if (mode === 'receive' && !unchanged) {
+            if (!F) { err(L('Sign in (and be online) to connect.', 'കണക്റ്റ് ചെയ്യാൻ സൈൻ ഇൻ ചെയ്യുക.')); return; }
             save.disabled = true;
             try {
-                if (mode === 'share') {
-                    code = (await F.invite({ level: 'full', label: name })).code;
-                } else {
-                    code = F.cleanCode($('#pmCode').value);
-                    const en = await F.redeem(code);
-                    shareId = en.id;
-                }
+                const c = F.cleanCode($('#pmCode').value);
+                const en = await F.redeem(c);
+                shareId = en.id;
             } catch (x) {
                 save.disabled = false;
                 const m = String(x && x.message || x);
@@ -310,23 +303,17 @@ function personModal(p = null) {
                     : m === 'used' ? L('That code was already used. Ask them for a new one.', 'ആ കോഡ് ഉപയോഗിച്ചു. പുതിയത് ചോദിക്കുക.')
                     : m === 'expired' ? L('That code has expired (24 hours). Ask them for a new one.', 'കോഡ് കാലഹരണപ്പെട്ടു.')
                     : m === 'own' ? L('That is your own code: give it to them instead.', 'ഇത് നിങ്ങളുടെ സ്വന്തം കോഡാണ്.')
-                    : /signed|configured/.test(m) ? L('Sign in (and be online) to share or receive.', 'പങ്കിടാൻ സൈൻ ഇൻ ചെയ്യുക (ഇന്റർനെറ്റ് വേണം).')
+                    : /signed|configured/.test(m) ? L('Sign in (and be online) to connect.', 'കണക്റ്റ് ചെയ്യാൻ സൈൻ ഇൻ ചെയ്യുക (ഇന്റർനെറ്റ് വേണം).')
                     : L('Could not connect. Check the internet and try again.', 'കണക്റ്റ് ചെയ്യാനായില്ല.'));
                 return;
             }
         }
-        const fields = { name, relation: rel, icon, link: mode, code: mode === 'receive' ? '' : code, share: shareId };
+        // switching away: stop what the old link did
+        if (p && wasReceive && mode !== 'receive' && p.share && F) F.leave(p.share);
+        if (p && p.link === 'share' && p.code && F && F.revokeCode) F.revokeCode(p.code).catch(() => {});   // older "Share" members
+        const fields = { name, relation: rel, icon, link: mode === 'receive' ? 'receive' : '', code: '', share: mode === 'receive' ? shareId : '' };
         if (p) NxPeople.update(p.id, fields);
-        else { const id = NxPeople.add(fields); NxPeople.update(id, { link: mode, code: fields.code, share: shareId }); NxPeople.setActive(id); }
-        if (mode === 'share' && code && !unchanged) {
-            // show the code to give them
-            $('#pmCode').value = F.fmtCode(code); $('#pmCopy').hidden = false; save.hidden = true;
-            $('#pmCancel').textContent = L('Done', 'ശരി');
-            $('#pmCancel').addEventListener('click', () => { applyPageTexts(); renderIssues(); }, { once: true });
-            err('');
-            $('#pmCodeHint').textContent = L('Give them this code now: it works once, for 24 hours. In their Neutrix app they choose Receive and type it. You will see them in Family Sharing → Who can see.', 'ഈ കോഡ് ഇപ്പോൾ നൽകുക: ഒരിക്കൽ, 24 മണിക്കൂർ.');
-            return;
-        }
+        else { const id = NxPeople.add(fields); NxPeople.update(id, { link: fields.link, code: '', share: fields.share }); NxPeople.setActive(id); }
         close(); applyPageTexts(); renderIssues();
     });
 }
