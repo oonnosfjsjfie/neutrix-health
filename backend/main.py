@@ -308,8 +308,8 @@ def inbox(since: int = 0, authorization: str = Header("")):
     except PermissionError as e:
         return {"ok": False, "message": str(e)}
     except Exception as e:
-        print(f"[inbox] {e}")
-        return {"ok": False, "message": "Could not load."}
+        print(f"[inbox] {type(e).__name__}: {e}")
+        return {"ok": False, "message": "Could not load.", "why": type(e).__name__}
 
 
 @app.get("/api/abdm/status")

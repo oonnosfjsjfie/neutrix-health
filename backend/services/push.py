@@ -139,7 +139,9 @@ def inbox_list(db, uid: str, since: int = 0) -> list:
     """Newest first, the last 30 days (older ones are deleted as we go)."""
     cutoff = int(time.time() * 1000) - 30 * 86400000
     out = []
-    for d in db.collection("inbox").document(uid).collection("items").order_by("at", direction="DESCENDING").limit(60).stream():
+    docs = list(db.collection("inbox").document(uid).collection("items").limit(200).stream())
+    docs.sort(key=lambda d: (d.to_dict() or {}).get("at", 0), reverse=True)
+    for d in docs[:60]:
         x = d.to_dict() or {}
         if x.get("at", 0) < cutoff:
             try:
