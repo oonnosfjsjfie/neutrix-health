@@ -32,13 +32,22 @@
     }
 
     // ---------- the 🌐 menu ----------
-    const css = `.nxl-menu { position: fixed; z-index: 9500; min-width: 190px; padding: 6px; border-radius: 16px; background: var(--card-bg, #fff); color: var(--text-primary, #0b2a2c);
-        box-shadow: 0 18px 44px rgba(0,0,0,.28); border: 1px solid var(--card-border, rgba(0,0,0,.08)); }
-    .nxl-menu button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 11px;
-        background: transparent; color: inherit; font: 700 15px Inter, system-ui, sans-serif; cursor: pointer; text-align: left; }
-    .nxl-menu button:hover, .nxl-menu button:focus-visible { background: var(--pill-bg, #e7f2ef); outline: none; }
+    const css = `.nxl-menu { position: fixed; z-index: 9500; min-width: 200px; padding: 6px; border-radius: 16px; background: #ffffff; color: #0b2a2c;
+        box-shadow: 0 18px 44px rgba(0,0,0,.28); border: 1px solid rgba(0,0,0,.08); color-scheme: light; }
+    .nxl-menu button { display: flex; width: 100%; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 11px;
+        background: transparent; color: #0b2a2c; font: 700 15px Inter, system-ui, sans-serif; cursor: pointer; text-align: left; }
+    .nxl-menu button small { margin-left: auto; }
+    .nxl-menu button:hover, .nxl-menu button:focus-visible { background: #e7f2ef; outline: none; }
+    .nxl-menu button[aria-checked="true"] { background: rgba(12,155,128,.1); }
     .nxl-menu button[aria-checked="true"]::after { content: '✓'; color: #0c9b80; }
-    .nxl-menu small { color: var(--text-muted, #5f7f7e); font-weight: 600; }
+    .nxl-menu small { color: #5f7f7e; font-weight: 600; }
+    /* dark mode (dashboard, website and Monsoon all mark it on <html> or <body>) */
+    :is([data-theme="dark"], .dark, .dark-mode, .nx-dark) .nxl-menu, .nxl-menu.dark { background: #17191d; color: #f3f4f6; border-color: rgba(255,255,255,.12); box-shadow: 0 18px 44px rgba(0,0,0,.6); color-scheme: dark; }
+    :is([data-theme="dark"], .dark, .dark-mode, .nx-dark) .nxl-menu button, .nxl-menu.dark button { color: #f3f4f6; }
+    :is([data-theme="dark"], .dark, .dark-mode, .nx-dark) .nxl-menu button:hover, :is([data-theme="dark"], .dark, .dark-mode, .nx-dark) .nxl-menu button:focus-visible,
+        .nxl-menu.dark button:hover, .nxl-menu.dark button:focus-visible { background: rgba(255,255,255,.08); }
+    :is([data-theme="dark"], .dark, .dark-mode, .nx-dark) .nxl-menu button[aria-checked="true"], .nxl-menu.dark button[aria-checked="true"] { background: rgba(20,184,166,.16); }
+    :is([data-theme="dark"], .dark, .dark-mode, .nx-dark) .nxl-menu small, .nxl-menu.dark small { color: #9ca3af; }
     html.nx-tr-wait body { visibility: hidden; }
     /* Translated text is often longer (Tamil especially): long words may break inside their box instead of spilling out,
        and boxes may shrink, so buttons, tiles and cards keep their shape in every language */
@@ -83,6 +92,14 @@
         document.querySelectorAll('.nxl-menu').forEach(m => m.remove());
         const m = document.createElement('div');
         m.className = 'nxl-menu'; m.setAttribute('role', 'menu'); m.setAttribute('translate', 'no');
+        try {   // follow the page: if its background is dark, so is the menu
+            for (const el of [document.body, document.documentElement]) {
+                const [r, g, b, a] = (getComputedStyle(el).backgroundColor.match(/\d+(\.\d+)?/g) || []).map(Number);
+                if (a === 0 || r === undefined) continue;                  // transparent: look at the next one
+                if (r + g + b < 3 * 110) m.classList.add('dark');
+                break;
+            }
+        } catch (e) {}
         const cur = current();
         m.innerHTML = LANGS.map(l => `<button type="button" role="menuitemradio" aria-checked="${l.id === cur}" data-l="${l.id}">${l.name}${l.id !== 'English' ? ` <small>${l.id}</small>` : ''}</button>`).join('');
         document.body.appendChild(m);
