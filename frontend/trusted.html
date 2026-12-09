@@ -16,8 +16,9 @@
     <script src="neutrix-cloud.js?v=20261209a"></script>
     <script src="person-scope.js?v=20261201c"></script>
     <script src="nx-extras.js?v=20261201d"></script>
-    <!-- Login check, per-issue data and the issue bar -->
-    <script src="issue-scope.js?v=20261201e"></script>
+    <!-- Login check. This page works with or without a medical issue (an open issue is what the sharing switches share) -->
+    <script>window.NX_ISSUE_OPTIONAL = true;</script>
+    <script src="issue-scope.js?v=20261209k"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Neutrix | Trusted people</title>
     <link rel="stylesheet" href="theme.css">
@@ -57,6 +58,7 @@
                 <li>Type their email and tap Add. They get a request in their Neutrix.</li>
                 <li>When they accept, they show up here with the name from their profile.</li>
                 <li>In an emergency, open Distress → “Send to trusted people”, pick one, some or all of them, and they get a loud alarm with your live location.</li>
+                <li>Being trusted does <b>not</b> show them your health. To let someone see it, turn on “Share my health with them” next to their name (one medical issue at a time); turn it off to stop.</li>
                 <li>Either of you can remove the other at any time.</li>
             </ol>
         </aside>
@@ -66,7 +68,8 @@
     <script src="account-menu.js?v=20261209h"></script>
     <script src="feedback.js?v=20261030c"></script>
     <script src="nx-notify.js?v=20261201a"></script>
-    <script src="nx-trusted.js?v=20261209a"></script>
+    <script src="family.js?v=20261202b"></script>
+    <script src="nx-trusted.js?v=20261209k"></script>
     <script>
         (function () {
             const ml = () => window.neutrixLang === 'Malayalam';

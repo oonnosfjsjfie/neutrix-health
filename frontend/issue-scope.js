@@ -69,7 +69,11 @@
     // A family member's shared 3D view (from Looking after) does not need an issue of your own
     const sharedView = /[?&]shared=/.test(location.search) && /body3d\.html$/.test(location.pathname);
     if (sharedView) window.NX_SHARED_VIEW = true;
+    // Pages that work without a medical issue (Trusted people) set NX_ISSUE_OPTIONAL: no redirect, no issue bar;
+    // if an issue is open its data is still reachable (used to share it with someone)
+    const optional = !!window.NX_ISSUE_OPTIONAL;
     if (!issue && !sharedView) {
+        if (optional) { window.neutrixActiveIssue = null; return; }
         location.replace('issues.html');
         return;
     }
@@ -153,6 +157,6 @@
         updateBarText();
     }
 
-    document.addEventListener('DOMContentLoaded', buildBar);
+    if (!optional) document.addEventListener('DOMContentLoaded', buildBar);
     document.addEventListener('neutrix:langchange', updateBarText);
 })();

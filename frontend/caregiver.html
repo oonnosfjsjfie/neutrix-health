@@ -70,6 +70,11 @@
     <script src="family.js?v=20261202b"></script>
     <script src="nx-tasks.js?v=20261209a"></script>
     <script src="caregiver.js?v=20261209a"></script>
+    <script src="nx-trusted.js?v=20261209k"></script>
+    <script>
+        // a trusted person shared their health with me: join it, then show it here
+        addEventListener('load', () => setTimeout(() => window.NxTrusted && NxTrusted.takeOffers().then(n => { if (n) location.reload(); }), 800));
+    </script>
     <script src="chat.js?v=20261030c"></script>
     <script src="nx-notify.js?v=20261201a"></script>
 </body>

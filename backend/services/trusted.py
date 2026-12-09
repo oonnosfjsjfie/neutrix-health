@@ -3,7 +3,12 @@ Trusted people: like adding a friend. Type someone's email (their Neutrix accoun
 then each sees the other with the name from their own patient profile. Friends or family, anyone you trust.
 Used by Distress: "Send to trusted people" sends the same in-app alarm as typing their email.
 
-Stored at trusted/{uid}: { people: { otherUid: { name, email, status: sent | incoming | accepted, at } }, name, email }.
+Stored at trusted/{uid}: { people: { otherUid: { name, email, status: sent | incoming | accepted, at, offers } }, name, email }.
+
+Being trusted does NOT let anyone see your health. Each person has a "Share my health with them" switch (off by default).
+Turning it on makes a one-time family-sharing code for that medical issue on the sharer's phone; the server hands it
+to that person only ("offers" under the sharer in THEIR doc), and their Neutrix uses it by itself, exactly as if they
+had typed the code in "Looking after". Turning it off removes them from that issue's viewers.
 Only the server reads and writes it (checked with the person's sign-in); both sides are changed together.
 """
 import time
@@ -43,7 +48,13 @@ def _docs(db, a: str, b: str):
 
 def _out(d: dict) -> dict:
     people = d.get("people") or {}
-    rows = [{"uid": k, **{x: v.get(x) for x in ("name", "email", "status", "at")}} for k, v in people.items()]
+    rows = []
+    for k, v in people.items():
+        r = {"uid": k, **{x: v.get(x) for x in ("name", "email", "status", "at")}}
+        offers = v.get("offers") or {}
+        if offers and v.get("status") == "accepted":
+            r["offers"] = [{"code": c, "issue": str((o or {}).get("issue") or "")[:80]} for c, o in offers.items()][:10]
+        rows.append(r)
     rows.sort(key=lambda r: ({"incoming": 0, "accepted": 1, "sent": 2}.get(r.get("status"), 3), str(r.get("name") or "").lower()))
     return {"people": rows}
 
@@ -98,7 +109,7 @@ def act(id_token: str, body: dict) -> dict:
         if theirs_me.get("status") != "incoming":
             try:
                 send(db, other, f"🤝 {my_name} wants to add you as a trusted person",
-                     "Accept it in Profile → Trusted people. Then you can send each other Distress alerts in one tap.", f"trusted|{uid}", "trusted.html")
+                     "Open the menu under your picture → Trusted people to accept. Then you can send each other Distress alerts in one tap.", f"trusted|{uid}", "trusted.html")
             except Exception as e:
                 print(f"[trusted] notify: {e}")
         return _out(mine_ref.get().to_dict() or {})
@@ -123,6 +134,28 @@ def act(id_token: str, body: dict) -> dict:
             send(db, other, f"🤝 {my_name} accepted", "You are now each other's trusted people in Neutrix.", f"trusted|{uid}|ok", "trusted.html")
         except Exception as e:
             print(f"[trusted] notify: {e}")
+    elif action in ("offer", "unoffer"):
+        # share / stop sharing my health (one medical issue) with them: the code goes into THEIR doc, under me
+        if mine_them.get("status") != "accepted":
+            raise ValueError("They need to accept you first.")
+        code = "".join(ch for ch in str(body.get("code") or "") if ch.isalnum())[:12]
+        if len(code) != 10:
+            raise ValueError("Bad sharing code.")
+        if action == "offer":
+            issue = str(body.get("issue") or "")[:80]
+            rb.set({"people": {uid: {"offers": {code: {"issue": issue, "at": int(time.time() * 1000)}}}}}, merge=True)
+            try:
+                send(db, other, f"🩺 {my_name} shared their health with you",
+                     (f"{issue}. " if issue else "") + "Open Neutrix → Looking after to see how they're doing.", f"trusted|{uid}|share|{code}", "caregiver.html")
+            except Exception as e:
+                print(f"[trusted] notify: {e}")
+        elif rb.get().exists:
+            rb.update({f"people.{uid}.offers.{code}": DELETE_FIELD})
+    elif action == "took":
+        # I (the receiver) used, or could not use, a code they offered: clear it from my list
+        code = "".join(ch for ch in str(body.get("code") or "") if ch.isalnum())[:12]
+        if code:
+            ra.update({f"people.{other}.offers.{code}": DELETE_FIELD})
     elif action in ("decline", "remove", "cancel"):
         batch = db.batch()
         batch.update(ra, {f"people.{other}": DELETE_FIELD})
