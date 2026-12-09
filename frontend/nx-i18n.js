@@ -64,7 +64,11 @@
     /* phone app bar: a long page name may use two lines instead of being cut */
     html.nx-indic .nx-ab-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 17px; line-height: 1.18; overflow-wrap: break-word; }
     html.nx-indic .nx-ab-sub { font-size: 11.5px; }
-    html.nx-indic .nx-tab span { letter-spacing: 0; }
+    /* phone bottom tabs: a long name uses two short lines instead of "…" (icon a touch smaller to make room) */
+    html.nx-indic .nx-tab { gap: 2px; padding: 0 2px; }
+    html.nx-indic .nx-tab svg { width: 20px; height: 20px; }
+    html.nx-indic .nx-tab span { letter-spacing: 0; white-space: normal; text-overflow: clip; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+        font-size: 10px; line-height: 1.1; text-align: center; overflow-wrap: break-word; }
     html.nx-tr .nav-links a.nav-item { padding-left: 10px; padding-right: 10px; }
     .nx-fit > :is(button, a), .nx-fit > :is(button, a) * { white-space: nowrap !important; }
     .nx-fit > * { flex-shrink: 0; }
@@ -191,7 +195,13 @@
         });
     }
     let fitT = 0;
-    const fitSoon = () => { cancelAnimationFrame(fitT); fitT = requestAnimationFrame(() => requestAnimationFrame(fitAll)); };
+    let fitQ = false;
+    // runs right after the change, before the browser draws, so a bar is never seen in the wrong state; plus one
+    // more pass on the next frame for anything that settles late (fonts, images)
+    const fitSoon = () => {
+        if (!fitQ) { fitQ = true; queueMicrotask(() => { fitQ = false; try { fitAll(); } catch (e) {} }); }
+        cancelAnimationFrame(fitT); fitT = requestAnimationFrame(() => { try { fitAll(); } catch (e) {} });
+    };
     function watchBars() {
         fitSoon();
         addEventListener('resize', fitSoon, { passive: true });
