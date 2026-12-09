@@ -281,6 +281,8 @@ class TrustedRequest(BaseModel):
     email: Optional[str] = None
     uid: Optional[str] = None
     name: Optional[str] = None
+    code: Optional[str] = None      # health-sharing code (offer / unoffer / took)
+    issue: Optional[str] = None     # the medical issue being shared (its title)
 
 
 @app.post("/api/trusted")

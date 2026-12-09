@@ -46,22 +46,18 @@
         </div>
     </nav>
 
-    <main class="ehr-workspace">
-        <section class="ehr-card">
-            <h2 style="margin:0 0 6px">🤝 <span id="tpTitle">Trusted people</span></h2>
-            <p id="tpSub" style="margin:0 0 16px;opacity:.8;line-height:1.5">Family or friends you trust. Add them by the email of their Neutrix account; once they accept, you each see the other's name, and the Distress button can alert them in one tap.</p>
-            <div id="tpBox"></div>
-        </section>
-        <aside class="ehr-card chart-card">
-            <div class="chart-header"><h3 id="tpHowT">How it works</h3><span class="mrn-badge">🤝</span></div>
-            <ol class="info-list" id="tpHow">
-                <li>Type their email and tap Add. They get a request in their Neutrix.</li>
-                <li>When they accept, they show up here with the name from their profile.</li>
-                <li>In an emergency, open Distress → “Send to trusted people”, pick one, some or all of them, and they get a loud alarm with your live location.</li>
-                <li>Being trusted does <b>not</b> show them your health. To let someone see it, turn on “Share my health with them” next to their name (one medical issue at a time); turn it off to stop.</li>
-                <li>Either of you can remove the other at any time.</li>
+    <main class="ehr-workspace" style="display:block;max-width:1180px;margin:0 auto">
+        <h1 class="sr-only" id="tpTitle" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Trusted people</h1>
+        <div id="tpBox"></div>
+        <section style="margin-top:34px">
+            <div class="nxc-sec" style="margin:0 0 12px"><h3 id="tpHowT" style="margin:0;font:800 13px Inter,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;opacity:.65">✨ How it works</h3></div>
+            <ol class="nxc-steps" id="tpHow">
+                <li><span class="e">✈️</span><b data-k="s1t">Invite</b><span data-k="s1">Type the email of their Neutrix account. They get your invite instantly.</span></li>
+                <li><span class="e">🤝</span><b data-k="s2t">They accept</b><span data-k="s2">They join your circle and you see each other by the name in your profiles.</span></li>
+                <li><span class="e">🆘</span><b data-k="s3t">One tap in an emergency</b><span data-k="s3">Distress → “Send to trusted people” rings a loud alarm on their phone with your live location.</span></li>
+                <li><span class="e">🔒</span><b data-k="s4t">Health stays private</b><span data-k="s4">Nobody sees your health until you flip “Share my health” for them, one issue at a time. Flip it back anytime.</span></li>
             </ol>
-        </aside>
+        </section>
     </main>
 
     <script src="common.js?v=20261209f"></script>
@@ -69,7 +65,7 @@
     <script src="feedback.js?v=20261030c"></script>
     <script src="nx-notify.js?v=20261201a"></script>
     <script src="family.js?v=20261202b"></script>
-    <script src="nx-trusted.js?v=20261209k"></script>
+    <script src="nx-trusted.js?v=20261209m"></script>
     <script>
         (function () {
             const ml = () => window.neutrixLang === 'Malayalam';
@@ -77,9 +73,14 @@
                 document.title = ml() ? 'Neutrix | വിശ്വസ്തർ' : 'Neutrix | Trusted people';
                 const set = (id, en, m) => { const el = document.getElementById(id); if (el) el.textContent = ml() ? m : en; };
                 set('tpTitle', 'Trusted people', 'വിശ്വസ്തർ');
-                set('tpSub', 'Family or friends you trust. Add them by the email of their Neutrix account; once they accept, you each see the other\'s name, and the Distress button can alert them in one tap.',
-                    'നിങ്ങൾ വിശ്വസിക്കുന്ന കുടുംബം അല്ലെങ്കിൽ സുഹൃത്തുക്കൾ. അവരുടെ Neutrix ഇമെയിൽ വഴി ചേർക്കുക; അവർ സ്വീകരിച്ചാൽ പരസ്പരം പേര് കാണാം, ഡിസ്ട്രസ് ബട്ടൺ ഒറ്റ ടാപ്പിൽ അവരെ അറിയിക്കും.');
-                set('tpHowT', 'How it works', 'എങ്ങനെ');
+                set('tpHowT', '✨ How it works', '✨ എങ്ങനെ പ്രവർത്തിക്കുന്നു');
+                const ML = {
+                    s1t: 'ക്ഷണിക്കുക', s1: 'അവരുടെ Neutrix അക്കൗണ്ടിന്റെ ഇമെയിൽ നൽകുക. ഉടൻ ക്ഷണം ലഭിക്കും.',
+                    s2t: 'അവർ സ്വീകരിക്കുന്നു', s2: 'അവർ നിങ്ങളുടെ വലയത്തിൽ ചേരും; പ്രൊഫൈലിലെ പേര് പരസ്പരം കാണാം.',
+                    s3t: 'അടിയന്തരത്തിൽ ഒറ്റ ടാപ്പ്', s3: 'ഡിസ്ട്രസ് → “വിശ്വസ്തർക്ക് അയയ്ക്കുക”: ലൈവ് ലൊക്കേഷനോടെ അവരുടെ ഫോണിൽ ഉച്ചത്തിലുള്ള അലാറം.',
+                    s4t: 'ആരോഗ്യം സ്വകാര്യം', s4: 'നിങ്ങൾ “ആരോഗ്യം പങ്കിടുക” ഓണാക്കാതെ ആരും കാണില്ല. എപ്പോൾ വേണമെങ്കിലും ഓഫാക്കാം.'
+                };
+                document.querySelectorAll('#tpHow [data-k]').forEach(el => { if (!el.dataset.en) el.dataset.en = el.textContent; el.textContent = ml() ? ML[el.dataset.k] : el.dataset.en; });
             }
             texts();
             document.addEventListener('neutrix:langchange', texts);
