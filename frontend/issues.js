@@ -137,7 +137,9 @@ function issueData(key, id) {
 
 // ---------- Rendering ----------
 function applyWelcome() {
-    const name = localStorage.getItem('neutrix_patient_name') || 'User';
+    let name = '';
+    try { name = String((JSON.parse(localStorage.getItem('neutrix_hospital_profile') || '{}') || {}).patientName || '').trim().split(/\s+/)[0]; } catch (e) {}
+    name = name || localStorage.getItem('neutrix_patient_name') || (ml() ? 'സുഹൃത്തേ' : 'there');
     document.getElementById('welcomeLine').innerHTML = tt('welcome', { name: esc(name) });
 }
 function applyPageTexts() {

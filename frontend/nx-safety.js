@@ -153,6 +153,23 @@
     html.nx-elder-day main.ehr-workspace { display: block !important; max-width: 920px; margin-left: auto; margin-right: auto; }
     .nxs-burst { position: fixed; pointer-events: none; z-index: 10050; font-size: 26px; animation: nxsBurst 1.1s ease-out forwards; }
     @keyframes nxsBurst { to { transform: translate(var(--dx), var(--dy)) scale(.6); opacity: 0; } }
+    /* Elder mode on My Issues: bigger cards, one big Open button, nothing that can delete by mistake */
+    html.nx-elder-iss :is(.how-strip, .add-card, .del-btn, .issue-notes) { display: none !important; }
+    html.nx-elder-iss .issue-card { padding: 22px !important; border-radius: 26px !important; }
+    html.nx-elder-iss .issue-icon { width: 64px !important; height: 64px !important; font-size: 34px !important; }
+    html.nx-elder-iss .issue-title { font-size: 24px !important; line-height: 1.2 !important; }
+    html.nx-elder-iss .issue-meta { font-size: 15px !important; }
+    html.nx-elder-iss .issue-actions { display: grid !important; grid-template-columns: 1fr; gap: 10px; }
+    html.nx-elder-iss .issue-actions .open-btn { min-height: 64px !important; font-size: 20px !important; border-radius: 20px !important; }
+    html.nx-elder-iss .issue-actions .edit-btn { min-height: 44px !important; background: none !important; border: 0 !important; text-decoration: underline; opacity: .75; }
+    .nxs-iss { margin: 0 0 20px; }
+    .nxs-iss .nxs-hello h2 { font-size: clamp(26px, 5vw, 34px); }
+    .nxs-iss .nxs-big { margin: 14px 0 0; }
+    .nxs-iss .nxs-big .meds { background: linear-gradient(135deg, #0f766e, #14b8a6); }
+    .nxs-iss .nxs-big .read { grid-column: auto !important; flex-direction: column !important; min-height: 112px !important; }
+    .nxs-iss .nxs-big .help { grid-column: 1 / -1; }
+    .nxs-iss .nxs-big { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    html.nx-elder-iss #nxsRead { display: none; }
     /* fall: are you OK? */
     .nxs-fall { position: fixed; inset: 0; z-index: 10200; display: grid; place-items: center; padding: 20px; color: #fff; font-family: Inter, system-ui, sans-serif; text-align: center;
         background: radial-gradient(circle at 50% 30%, #dc2626, #7f1d1d 70%); animation: nxsFlash 1s ease-in-out infinite; }
@@ -321,8 +338,43 @@
         });
         document.body.appendChild(btn);
     }
+    // My Issues in elder mode: a big hello with "I need help" and "Today's medicines", and simpler issue cards
+    function issuesList() { try { return JSON.parse(localStorage.getItem('neutrixIssues') || '[]') || []; } catch (e) { return []; } }
+    function mountIssues() {
+        const on = elderOn() && page === 'issues.html';
+        document.documentElement.classList.toggle('nx-elder-iss', on);
+        let w = document.getElementById('nxsIss');
+        if (!on) { if (w) w.remove(); return; }
+        const main = document.querySelector('main') || document.querySelector('.ehr-workspace');
+        if (!main) return;
+        if (!w) { w = document.createElement('div'); w.id = 'nxsIss'; w.className = 'nxs-day nxs-iss'; main.prepend(w); }
+        const person = window.NxPeople ? NxPeople.activeId() : 'me';
+        const mine = issuesList().filter(i => (i.person || 'me') === person);
+        const recent = mine.find(i => i.id === get('neutrixActiveIssue')) || mine.slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0];
+        const h = new Date().getHours();
+        const part = h < 5 ? L('Good night', 'ശുഭരാത്രി') : h < 12 ? L('Good morning', 'സുപ്രഭാതം') : h < 17 ? L('Good afternoon', 'ശുഭ ഉച്ച') : L('Good evening', 'ശുഭ സന്ധ്യ');
+        w.innerHTML = `<section class="nxs-hello"><span class="sun" aria-hidden="true">🩺</span>
+                <h2>${esc(part)}${first() ? `, <span translate="no">${esc(first())}</span>` : ''} 👋</h2>
+                <p>${esc(mine.length ? (mine.length === 1 ? L('Tap your health problem below to open it.', 'താഴെയുള്ള ആരോഗ്യ പ്രശ്നം തൊട്ട് തുറക്കുക.') : L(`You have ${mine.length} health problems. Tap one to open it.`, `നിങ്ങൾക്ക് ${mine.length} ആരോഗ്യ പ്രശ്നങ്ങൾ. ഒന്ന് തൊട്ട് തുറക്കുക.`)) : L('Add your health problem with the big button below.', 'താഴെയുള്ള ബട്ടൺ ഉപയോഗിച്ച് ആരോഗ്യ പ്രശ്നം ചേർക്കുക.'))}</p></section>
+            <div class="nxs-big">
+                <button type="button" class="help" data-nxs="help"><span class="e">🆘</span>${esc(L('I need help', 'എനിക്ക് സഹായം വേണം'))}</button>
+                ${recent ? `<a class="meds" href="index.html?issue=${encodeURIComponent(recent.id)}"><span class="e">💊</span>${esc(L("Today's medicines", 'ഇന്നത്തെ മരുന്നുകൾ'))}</a>` : ''}
+                <button type="button" class="read" data-nxs="readiss"><span class="e">🔊</span>${esc(L('Read it to me', 'വായിച്ചു കേൾപ്പിക്കുക'))}</button>
+            </div>`;
+    }
+    document.addEventListener('click', e => {
+        const b = e.target.closest('[data-nxs="readiss"]');
+        if (!b) return;
+        if (speaking) { stopSpeak(); b.classList.remove('on'); return; }
+        const titles = [...document.querySelectorAll('.issue-card .issue-title')].map(x => x.innerText.trim()).filter(Boolean);
+        const hello = document.querySelector('#nxsIss .nxs-hello');
+        b.classList.add('on');
+        speak((hello ? hello.innerText + '. ' : '') + titles.join('. '), () => b.classList.remove('on'));
+    });
+    document.addEventListener('neutrix:personchange', () => setTimeout(mountIssues, 50));
     function applyElder() {
         document.documentElement.classList.toggle('nx-elder', elderOn());
+        mountIssues();
         if (!elderOn()) { document.documentElement.classList.remove('nx-elder-day'); const w = document.getElementById('nxsDayWrap'); if (w) w.remove(); const r = document.getElementById('nxsRead'); if (r) r.remove(); return; }
         mountDay(); mountReader();
     }
