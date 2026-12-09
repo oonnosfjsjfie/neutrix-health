@@ -25,6 +25,15 @@
         return j.people || [];
     }
     const cached = () => { try { return JSON.parse(localStorage.getItem(CACHE) || '[]') || []; } catch (e) { return []; } };
+    // health a trusted person shared WITH me: their uid -> the shares I joined (so I can stop seeing it myself)
+    const WK = 'nxTrustWatch';
+    const wmap = () => { try { return JSON.parse(localStorage.getItem(WK) || '{}') || {}; } catch (e) { return {}; } };
+    const setWmap = m => { try { localStorage.setItem(WK, JSON.stringify(m)); } catch (e) {} };
+    async function stopSeeing(uid) {
+        const m = wmap(), ids = m[uid] || [];
+        if (window.NxFamily) for (const id of ids) await NxFamily.leave(id).catch(() => {});
+        delete m[uid]; setWmap(m);
+    }
     const accepted = list => (list || []).filter(p => p.status === 'accepted' && p.email);
 
     const css = `
@@ -158,6 +167,8 @@
     .nxc-share[aria-checked="true"] .tg { background: linear-gradient(135deg, var(--c-acc), var(--c-acc2)); } .nxc-share[aria-checked="true"] .tg::after { transform: translateX(22px); }
     .nxc-share[aria-checked="true"] .ic { transform: rotate(-12deg) scale(1.15); }
     .nxc-share:disabled { opacity: .55; cursor: progress; } .nxc-share:focus-visible { outline: 3px solid var(--c-warm); outline-offset: 2px; }
+    .nxc-see { grid-template-columns: auto 1fr auto; border-color: rgba(34,197,94,.45); background: rgba(34,197,94,.08); }
+    .nxc-see a { color: inherit; font-weight: 700; }
     .nxc-empty-card { padding: 22px; border-radius: 22px; border: 1.5px dashed var(--c-line); text-align: center; opacity: .85; line-height: 1.5; font-size: 14px; }
     .nxc-empty-card .big { font-size: 34px; display: block; margin-bottom: 6px; }
     .nxc-note { font-size: 13px; opacity: .8; line-height: 1.45; margin: 0 0 10px; }
@@ -222,6 +233,10 @@
                 : kind === 'sent' ? `<button type="button" class="nxc-btn" data-a="cancel">${esc(L('Cancel', 'റദ്ദാക്കുക'))}</button>`
                 : `<button type="button" class="nxc-btn" data-a="remove" aria-label="${esc(L('Remove', 'നീക്കുക'))} ${esc(p.name || '')}">${esc(L('Remove', 'നീക്കുക'))}</button>`;
             const on = st === 'on' || st === 'wait';
+            const theirs = kind === 'acc' && (wmap()[p.uid] || []).length;
+            const seeRow = !theirs ? '' : `<div class="nxc-share nxc-see" style="cursor:default"><span class="ic" aria-hidden="true">💚</span>
+                <span><b>${esc(L('They share their health with you', 'അവർ ആരോഗ്യം നിങ്ങളുമായി പങ്കിടുന്നു'))}</b><small>${esc(L('See it in Looking after.', '"ശ്രദ്ധിക്കുന്നവർ" എന്നതിൽ കാണാം.'))} <a href="caregiver.html">${esc(L('Open', 'തുറക്കുക'))} →</a></small></span>
+                <button type="button" class="nxc-btn" data-a="unsee">${esc(L('Stop seeing', 'കാണുന്നത് നിർത്തുക'))}</button></div>`;
             const share = kind !== 'acc' ? '' : !issue ? '' : `<button type="button" class="nxc-share" role="switch" aria-checked="${on}" data-share ${busy === p.uid ? 'disabled' : ''}>
                 <span class="ic" aria-hidden="true">${on ? '🩺' : '🔒'}</span>
                 <span><b>${esc(on ? L('Sharing my health', 'ആരോഗ്യം പങ്കിടുന്നു') : L('My health is private', 'എന്റെ ആരോഗ്യം സ്വകാര്യം'))}</b><small>${esc(on
@@ -231,7 +246,7 @@
             return `<article class="nxc-card ${kind === 'inc' ? 'req' : ''} ${st === 'on' ? 'on' : ''} ${flash === p.uid ? 'flash' : ''}" data-uid="${esc(p.uid)}" id="nxc-${esc(p.uid)}">
                 <div class="nxc-top"><span class="nxc-av" style="background:${hue(p.email || p.name)}" aria-hidden="true">${esc(initial(p.name || p.email))}</span>
                     <div><b>${esc(p.name || p.email)}</b><small>${esc(p.email || '')}</small></div><div class="nxc-acts">${acts}</div></div>
-                <div class="nxc-chips">${chips}</div>${share}</article>`;
+                <div class="nxc-chips">${chips}${theirs ? `<span class="nxc-chip g">💚 ${esc(L('Shares their health with you', 'ആരോഗ്യം നിങ്ങളുമായി പങ്കിടുന്നു'))}</span>` : ''}</div>${share}${seeRow}</article>`;
         };
         const issueLine = () => !issues.length
             ? `<p class="nxc-note">🔒 ${esc(L('Being trusted never shows them your health. To share it with someone, first add a medical issue in', 'വിശ്വസ്തരായാലും ആരോഗ്യം അവർ കാണില്ല. പങ്കിടാൻ ആദ്യം ഒരു പ്രശ്നം ചേർക്കുക:'))} <a href="issues.html">${esc(L('My Issues', 'എന്റെ പ്രശ്നങ്ങൾ'))}</a>.</p>`
@@ -281,7 +296,13 @@
             const b = e.target.closest('[data-a]'), cardEl = e.target.closest('[data-uid]');
             if (!b || !cardEl) return;
             if (b.dataset.a === 'remove' && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.classList.add('sure'); b.textContent = L('Tap again to remove', 'നീക്കാൻ വീണ്ടും തൊടുക'); return; }
-            if (b.dataset.a === 'remove') stopSharing(cardEl.dataset.uid).catch(() => {});
+            if (b.dataset.a === 'unsee') {
+                if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.classList.add('sure'); b.textContent = L('Tap again', 'വീണ്ടും തൊടുക'); return; }
+                const who = (people.find(x => x.uid === cardEl.dataset.uid) || {}).name || '';
+                await stopSeeing(cardEl.dataset.uid); say(L(`✓ You no longer see ${who}'s health. They can share again anytime.`, `✓ ഇനി ${who}-ന്റെ ആരോഗ്യം കാണില്ല.`), 'ok'); draw(); return;
+            }
+            // removing someone ends sharing both ways
+            if (b.dataset.a === 'remove') { stopSharing(cardEl.dataset.uid).catch(() => {}); stopSeeing(cardEl.dataset.uid).catch(() => {}); }
             run({ action: b.dataset.a, uid: cardEl.dataset.uid });
         });
         box.addEventListener('change', e => { if (e.target.matches('.nxc-issue select') && e.target.value) location.href = 'trusted.html?issue=' + encodeURIComponent(e.target.value); });
@@ -340,7 +361,7 @@
         try { list = list || await api({ action: 'list' }); } catch (e) { return 0; }
         for (const p of list || []) for (const o of p.offers || []) {
             let done = false;
-            try { await NxFamily.redeem(o.code); taken++; done = true; }
+            try { const en = await NxFamily.redeem(o.code); taken++; done = true; const m = wmap(); m[p.uid] = [...new Set([...(m[p.uid] || []), en.id])]; setWmap(m); }
             catch (e) { done = ['nocode', 'used', 'expired', 'code', 'own'].includes(e && e.message); }
             if (done) await api({ action: 'took', uid: p.uid, code: o.code }).catch(() => {});
         }

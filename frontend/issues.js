@@ -278,7 +278,9 @@ function personModal(p = null) {
         clearTimeout(rmTimer);
         theirs.forEach(i => { try { deleteIssue(i.id); } catch (e) {} });
         if (!NxPeople.remove(p.id)) { err(L('Could not remove them. Try again.', 'നീക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.')); return; }
+        // cut the link both ways: I stop seeing them, or they stop seeing me
         if (p.link === 'receive' && p.share && F) F.leave(p.share);
+        if (p.link === 'share' && p.code && F && F.revokeCode) F.revokeCode(p.code).catch(() => {});
         close(); applyPageTexts(); renderIssues();
     });
     $('form').addEventListener('submit', async e => {

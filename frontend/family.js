@@ -182,6 +182,17 @@
         const sh = share();
         if (sh) { sh.invites = (sh.invites || []).filter(x => x.code !== code); keep(sh); }
     }
+    // Undo a code I gave someone: if they already used it, they are removed from that issue's viewers; if not, it stops working
+    async function revokeCode(code) {
+        const { db: d } = await db();
+        const ref = d.collection('invites').doc(cleanCode(code));
+        const snap = await ref.get().catch(() => null);
+        if (snap && snap.exists) {
+            const inv = snap.data();
+            if (inv.usedBy && inv.share) await d.collection('shares').doc(inv.share).collection('viewers').doc(inv.usedBy).delete().catch(() => {});
+            await ref.delete().catch(() => {});
+        }
+    }
     async function inviteStatus(code) {
         try { const { db: d } = await db(); const s = await d.collection('invites').doc(code).get(); return s.exists ? s.data() : null; } catch (e) { return null; }
     }
@@ -364,7 +375,7 @@
         };
     })();
 
-    window.NxFamily = { update, start, stop, invite, cancelInvite, inviteStatus, viewers, removeViewer, setLevel, share, redeem, read, readMore, watch, seen, nudge, leave,
+    window.NxFamily = { update, start, stop, invite, cancelInvite, revokeCode, inviteStatus, viewers, removeViewer, setLevel, share, redeem, read, readMore, watch, seen, nudge, leave,
         more, summary, watching, setWatching, fmtCode, cleanCode, upgradeOld, pushAsk };
     // keep the shared copy fresh whenever a page with it opens, and hear about new viewers / reminders
     setTimeout(() => { upgradeOld().catch(() => {}).finally(() => { if (share()) update(); watchMine(); }); }, 1500);
