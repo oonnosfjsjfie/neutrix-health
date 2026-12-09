@@ -121,6 +121,7 @@ class _MoreScreenState extends State<MoreScreen> {
             if (Unlock.report) ('🪪', Data.L('Doctor card', 'ഡോക്ടർ കാർഡ്'), (c) => shareDoctorCard(c)),
             ('👨‍👩‍👧', Data.L('Family sharing', 'കുടുംബ പങ്കിടൽ'), (c) => openFamily(c)),
             ('🤝', Data.L('Trusted people', 'വിശ്വസ്തർ'), (c) => openPage(c, 'trusted.html', Data.L('Trusted people', 'വിശ്വസ്തർ'))),
+            ('⚙️', Data.L('Settings', 'ക്രമീകരണങ്ങൾ'), (c) => openPage(c, 'settings.html', Data.L('Settings', 'ക്രമീകരണങ്ങൾ'))),
             ('💬', Data.L('AI chat', 'AI ചാറ്റ്'), (c) => Shell.emma(c)),
           ]),
         ];

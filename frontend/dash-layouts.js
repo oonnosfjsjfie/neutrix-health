@@ -484,6 +484,7 @@
         document.addEventListener('neutrix:healing', () => { if (layout() !== 'standard') { healOpen = false; render(); } });
         addEventListener('storage', e => { if (e.key && /neutrixSchedule|neutrixHealing|neutrixFluid|nxDashLayout|nxToolPins/.test(e.key)) render(); });
     }
+    if (location.hash === '#designs') setTimeout(openPicker, 900);      // from Settings
     window.NxDashLayouts = { open: openPicker, set: switchTo, get: layout, list: () => LAYOUTS.map(x => x.id) };
     // after the page's own dashboard script has drawn the tools
     if (document.readyState === 'complete') setTimeout(boot, 50); else addEventListener('load', () => setTimeout(boot, 50));

@@ -16,8 +16,8 @@
     const herePage = (location.pathname.split('/').pop() || 'home.html') + location.search;
 
     const TEXT = {
-        English: { signIn: 'Sign In', dashboard: '🗂 My Dashboard', profile: '🩺 My Patient Profile', trusted: '🤝 Trusted people', admin: '🛡 Admin Access', monsoon: '🌧️ Monsoon mode', mzOn: 'On', mzOff: 'Off', mzHint: 'Standard design is on', mzHintOn: 'Tap to go back to Standard', signOut: '🚪 Sign Out', signingOut: 'Signing out…', account: 'Your account', signedIn: 'Signed in' },
-        Malayalam: { signIn: 'സൈൻ ഇൻ', dashboard: '🗂 എന്റെ ഡാഷ്ബോർഡ്', profile: '🩺 എന്റെ രോഗി പ്രൊഫൈൽ', trusted: '🤝 വിശ്വസ്തരായ ആളുകൾ', admin: '🛡 അഡ്മിൻ ആക്സസ്', monsoon: '🌧️ മൺസൂൺ മോഡ്', mzOn: 'ഓൺ', mzOff: 'ഓഫ്', mzHint: 'ഇപ്പോൾ സ്റ്റാൻഡേർഡ് ഡിസൈൻ', mzHintOn: 'സ്റ്റാൻഡേർഡിലേക്ക് മാറാൻ ടാപ്പ് ചെയ്യുക', signOut: '🚪 സൈൻ ഔട്ട്', signingOut: 'സൈൻ ഔട്ട് ചെയ്യുന്നു…', account: 'നിങ്ങളുടെ അക്കൗണ്ട്', signedIn: 'സൈൻ ഇൻ ചെയ്തു' }
+        English: { signIn: 'Sign In', dashboard: '🗂 My Dashboard', profile: '🩺 My Patient Profile', trusted: '🤝 Trusted people', settings: '⚙️ Settings', elder: '👵 Elder mode', elOn: 'Big, simple screen is on', elOff: 'Big buttons, read aloud, simple day', admin: '🛡 Admin Access', monsoon: '🌧️ Monsoon mode', mzOn: 'On', mzOff: 'Off', mzHint: 'Standard design is on', mzHintOn: 'Tap to go back to Standard', signOut: '🚪 Sign Out', signingOut: 'Signing out…', account: 'Your account', signedIn: 'Signed in' },
+        Malayalam: { signIn: 'സൈൻ ഇൻ', dashboard: '🗂 എന്റെ ഡാഷ്ബോർഡ്', profile: '🩺 എന്റെ രോഗി പ്രൊഫൈൽ', trusted: '🤝 വിശ്വസ്തരായ ആളുകൾ', settings: '⚙️ ക്രമീകരണങ്ങൾ', elder: '👵 മുതിർന്നവർക്കുള്ള മോഡ്', elOn: 'വലിയ ലളിതമായ സ്ക്രീൻ ഓണാണ്', elOff: 'വലിയ ബട്ടണുകൾ, ഉറക്കെ വായന', admin: '🛡 അഡ്മിൻ ആക്സസ്', monsoon: '🌧️ മൺസൂൺ മോഡ്', mzOn: 'ഓൺ', mzOff: 'ഓഫ്', mzHint: 'ഇപ്പോൾ സ്റ്റാൻഡേർഡ് ഡിസൈൻ', mzHintOn: 'സ്റ്റാൻഡേർഡിലേക്ക് മാറാൻ ടാപ്പ് ചെയ്യുക', signOut: '🚪 സൈൻ ഔട്ട്', signingOut: 'സൈൻ ഔട്ട് ചെയ്യുന്നു…', account: 'നിങ്ങളുടെ അക്കൗണ്ട്', signedIn: 'സൈൻ ഇൻ ചെയ്തു' }
     };
     function tx(key) {
         const lang = window.neutrixLang || (localStorage.getItem('neutrixLang') === 'Malayalam' ? 'Malayalam' : 'English');
@@ -105,9 +105,11 @@
                     <a class="nx-acct-item" data-a="dash" href="issues.html"></a>
                     <a class="nx-acct-item" data-a="prof"></a>
                     <a class="nx-acct-item" data-a="trust"></a>
+                    <a class="nx-acct-item" data-a="sett" href="settings.html"></a>
                     <a class="nx-acct-item admin" data-a="admin" href="admin.html" hidden></a>
                     <div class="nx-acct-mz-sep"></div>
                     <button type="button" class="nx-acct-item nx-acct-mz" data-a="mz" role="switch" aria-checked="false"><span class="mz-l"><span data-a="mzT"></span><small data-a="mzS"></small></span><span class="mz-sw" aria-hidden="true"></span></button>
+                    <button type="button" class="nx-acct-item nx-acct-mz" data-a="eld" role="switch" aria-checked="false"><span class="mz-l"><span data-a="eldT"></span><small data-a="eldS"></small></span><span class="mz-sw" aria-hidden="true"></span></button>
                     <div class="nx-acct-mz-sep"></div>
                     <button type="button" class="nx-acct-item danger" data-a="out"></button>
                 </div>
@@ -125,6 +127,17 @@
     const el = build();
     if (!el) return;
     el.mz.addEventListener('click', () => { if (window.NxLook) { NxLook.toggle(); texts(); } });
+    // Elder mode (same switch as in Profile / Settings): big, simple "My day" screen, read aloud
+    function elderOn() { try { return localStorage.getItem('neutrixElder') === '1'; } catch (e) { return false; } }
+    el.eld.addEventListener('click', () => {
+        const on = !elderOn();
+        try { if (on) localStorage.setItem('neutrixElder', '1'); else localStorage.removeItem('neutrixElder'); } catch (e) {}
+        texts();
+        if (window.NxSafety) NxSafety.apply();
+        else document.documentElement.classList.toggle('nx-elder', on);
+        // the website's home page has no "My day": take them to the dashboard where it is
+        if (on && /(^|\/)(home\.html)?$/.test(location.pathname)) location.href = 'index.html';
+    });
     document.addEventListener('neutrix:look', () => texts());
     let profile = null;
 
@@ -135,6 +148,8 @@
         el.trust.textContent = tx('trusted');
         el.admin.textContent = tx('admin');
         const mz = !!(window.NxLook && NxLook.get() === 'monsoon');
+        el.eldT.textContent = tx('elder'); el.eldS.textContent = elderOn() ? tx('elOn') : tx('elOff'); el.eld.setAttribute('aria-checked', elderOn());
+        el.sett.textContent = tx('settings');
         el.mzT.textContent = tx('monsoon');
         el.mzS.textContent = mz ? tx('mzHintOn') : tx('mzHint');
         el.mz.setAttribute('aria-checked', mz);
