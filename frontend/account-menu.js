@@ -16,8 +16,8 @@
     const herePage = (location.pathname.split('/').pop() || 'home.html') + location.search;
 
     const TEXT = {
-        English: { signIn: 'Sign In', dashboard: '🗂 My Dashboard', profile: '🩺 My Patient Profile', admin: '🛡 Admin Access', monsoon: '🌧️ Monsoon mode', mzOn: 'On', mzOff: 'Off', mzHint: 'Standard design is on', mzHintOn: 'Tap to go back to Standard', signOut: '🚪 Sign Out', signingOut: 'Signing out…', account: 'Your account', signedIn: 'Signed in' },
-        Malayalam: { signIn: 'സൈൻ ഇൻ', dashboard: '🗂 എന്റെ ഡാഷ്ബോർഡ്', profile: '🩺 എന്റെ രോഗി പ്രൊഫൈൽ', admin: '🛡 അഡ്മിൻ ആക്സസ്', monsoon: '🌧️ മൺസൂൺ മോഡ്', mzOn: 'ഓൺ', mzOff: 'ഓഫ്', mzHint: 'ഇപ്പോൾ സ്റ്റാൻഡേർഡ് ഡിസൈൻ', mzHintOn: 'സ്റ്റാൻഡേർഡിലേക്ക് മാറാൻ ടാപ്പ് ചെയ്യുക', signOut: '🚪 സൈൻ ഔട്ട്', signingOut: 'സൈൻ ഔട്ട് ചെയ്യുന്നു…', account: 'നിങ്ങളുടെ അക്കൗണ്ട്', signedIn: 'സൈൻ ഇൻ ചെയ്തു' }
+        English: { signIn: 'Sign In', dashboard: '🗂 My Dashboard', profile: '🩺 My Patient Profile', trusted: '🤝 Trusted people', admin: '🛡 Admin Access', monsoon: '🌧️ Monsoon mode', mzOn: 'On', mzOff: 'Off', mzHint: 'Standard design is on', mzHintOn: 'Tap to go back to Standard', signOut: '🚪 Sign Out', signingOut: 'Signing out…', account: 'Your account', signedIn: 'Signed in' },
+        Malayalam: { signIn: 'സൈൻ ഇൻ', dashboard: '🗂 എന്റെ ഡാഷ്ബോർഡ്', profile: '🩺 എന്റെ രോഗി പ്രൊഫൈൽ', trusted: '🤝 വിശ്വസ്തരായ ആളുകൾ', admin: '🛡 അഡ്മിൻ ആക്സസ്', monsoon: '🌧️ മൺസൂൺ മോഡ്', mzOn: 'ഓൺ', mzOff: 'ഓഫ്', mzHint: 'ഇപ്പോൾ സ്റ്റാൻഡേർഡ് ഡിസൈൻ', mzHintOn: 'സ്റ്റാൻഡേർഡിലേക്ക് മാറാൻ ടാപ്പ് ചെയ്യുക', signOut: '🚪 സൈൻ ഔട്ട്', signingOut: 'സൈൻ ഔട്ട് ചെയ്യുന്നു…', account: 'നിങ്ങളുടെ അക്കൗണ്ട്', signedIn: 'സൈൻ ഇൻ ചെയ്തു' }
     };
     function tx(key) {
         const lang = window.neutrixLang || (localStorage.getItem('neutrixLang') === 'Malayalam' ? 'Malayalam' : 'English');
@@ -104,6 +104,7 @@
                     </div>
                     <a class="nx-acct-item" data-a="dash" href="issues.html"></a>
                     <a class="nx-acct-item" data-a="prof"></a>
+                    <a class="nx-acct-item" data-a="trust"></a>
                     <a class="nx-acct-item admin" data-a="admin" href="admin.html" hidden></a>
                     <div class="nx-acct-mz-sep"></div>
                     <button type="button" class="nx-acct-item nx-acct-mz" data-a="mz" role="switch" aria-checked="false"><span class="mz-l"><span data-a="mzT"></span><small data-a="mzS"></small></span><span class="mz-sw" aria-hidden="true"></span></button>
@@ -116,6 +117,7 @@
         el.slot = slot;
         el.signin.href = 'signin.html?next=' + encodeURIComponent(herePage);
         el.prof.href = 'profile.html?back=' + encodeURIComponent(herePage);
+        el.trust.href = 'trusted.html?back=' + encodeURIComponent(herePage);
         if (isWebsite) { el.dash.target = '_blank'; el.dash.rel = 'noopener'; }
         return el;
     }
@@ -130,6 +132,7 @@
         el.signin.textContent = tx('signIn');
         el.dash.textContent = tx('dashboard');
         el.prof.textContent = tx('profile');
+        el.trust.textContent = tx('trusted');
         el.admin.textContent = tx('admin');
         const mz = !!(window.NxLook && NxLook.get() === 'monsoon');
         el.mzT.textContent = tx('monsoon');

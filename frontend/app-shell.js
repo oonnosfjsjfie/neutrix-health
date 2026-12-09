@@ -113,7 +113,7 @@
         // Emergency Card: red button at the top of Home and My Issues
         if (['dashboard', 'issues'].includes(page)) {
             const sos = document.createElement('a');
-            sos.className = 'nx-ab-sos';
+            sos.className = 'nx-ab-sos'; sos.setAttribute('translate', 'no');
             sos.href = 'emergency-card.html';
             sos.setAttribute('aria-label', t('emergencycard'));
             sos.innerHTML = '<i aria-hidden="true"></i><span>SOS</span>';
@@ -797,6 +797,20 @@
     .nx-tab svg { width: 23px; height: 23px; transition: transform .15s; }
     .nx-tab:active svg { transform: scale(.86); }
     .nx-tab span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    /* Distress in the app bar keeps its red ring and red dot (the generic app-bar button reset was removing them) */
+    .nx-appbar .nx-ab-distress { border: 2px solid var(--mx-coral, #ff5d5d) !important; color: var(--mx-coral, #ff5d5d) !important; margin-right: 0; }
+    .nx-appbar .nx-ab-distress.on { background: #dc2626 !important; border-color: #dc2626 !important; color: #fff !important; }
+    /* small phones: tighter buttons so the page name always has room */
+    @media (max-width: 430px) {
+        .nx-appbar { gap: 5px; padding-right: 8px; }
+        .nx-ab-titles { min-width: 92px; }
+        .nx-appbar .nxf-ab { width: 34px; height: 34px; font-size: 16px; margin-right: 0; }
+        .nx-appbar .nx-ab-distress { min-width: 34px; height: 34px; padding: 0 9px; }
+        .nx-ab-sos { height: 34px; padding: 0 10px; gap: 5px; font-size: 12.5px; letter-spacing: .02em; }
+        .nx-appbar .nxn-bell { width: 36px; height: 36px; }
+        .nx-ab-me { width: 36px; height: 36px; }
+    }
+    @media (max-width: 370px) { .nx-ab-sos i { display: none; } }
     .nx-tab.active { color: var(--text-primary); font-weight: 800; }
     .nx-tab.active::after { content: ''; position: absolute; bottom: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--mx-mint); }
     .nx-tab[data-tab="emma"] { justify-content: flex-end; padding-bottom: 6px; color: var(--text-primary); }

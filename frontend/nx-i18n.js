@@ -44,23 +44,37 @@
        and boxes may shrink, so buttons, tiles and cards keep their shape in every language */
     /* only boxes holding translated words (marked data-nxtr), so numbers, icons and charts are never touched */
     html.nx-tr [data-nxtr] { overflow-wrap: break-word; min-width: 0; }
-    html.nx-tr :is(button, a, label)[data-nxtr], html.nx-tr :is(button, a, label):has(> [data-nxtr]) { white-space: normal; min-width: 0; }
+    html.nx-tr :is(button, a, label)[data-nxtr], html.nx-tr :is(button, a, label):has(> [data-nxtr]) { white-space: normal; }
     html.nx-tr :has(> [data-nxtr]) { min-width: 0; }
+    /* buttons and links never get narrower than their longest word (a row of buttons wraps instead of splitting words) */
+    html.nx-tr :is(button, a, label, [class*="btn"]):is([data-nxtr], :has(> [data-nxtr])) { min-width: auto; }
     html.nx-tr :is(.nav-links a, .nav-item, .nx-nav-item, .nx-nav-item .nx-lbl, [role="tab"], .fx-new, [class*="badge"]) { white-space: nowrap; }
     /* small floating labels (3D body, map pins): one tidy box, words never split letter by letter */
     html.nx-tr :is(.nxb-label .txt, .nx-pin-lbl) { width: max-content; max-width: 170px; white-space: normal; overflow-wrap: normal; word-break: keep-all; line-height: 1.25; }
     /* Top bar (every language): always one row. When the names don't fit, the least-used buttons show only their
        icon (full name on hover / long-press), most-used last: Distress, Emergency card, Emma keep their names longest. */
-    .nx-fit { flex-wrap: nowrap !important; flex-shrink: 1 !important; min-width: 0; max-width: 100%; }
+    .nx-fit { flex-wrap: nowrap !important; min-width: 0; max-width: 100%; }
+    .nx-fit.nx-fit-tight { flex-shrink: 1 !important; }
+    /* page-link rows: links keep their size and the row scrolls (never squashed on top of each other) */
+    .nx-nav-links > *, html.nx-tr .nav-links > * { flex-shrink: 0; }
+    html.nx-tr .nav-links { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    html.nx-tr .nav-links::-webkit-scrollbar { display: none; }
+    .nx-scrollfade { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+    html.nx-tr .nav-wrapper { max-width: 1520px; }
+    /* phone app bar: a long page name may use two lines instead of being cut */
+    html.nx-indic .nx-ab-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 17px; line-height: 1.18; overflow-wrap: break-word; }
+    html.nx-indic .nx-ab-sub { font-size: 11.5px; }
+    html.nx-indic .nx-tab span { letter-spacing: 0; }
+    html.nx-tr .nav-links a.nav-item { padding-left: 10px; padding-right: 10px; }
     .nx-fit > :is(button, a), .nx-fit > :is(button, a) * { white-space: nowrap !important; }
     .nx-fit > * { flex-shrink: 0; }
     .nx-fit > .nx-ico { padding-left: 10px !important; padding-right: 10px !important; gap: 0 !important; letter-spacing: 0; min-width: 38px; justify-content: center; }
-    .nx-fit > .nx-ico :is(.nx-bl, .nx-sos-lbl, .nx-dz-lbl, .lbl, .nx-lbl) { display: none !important; }
+    .nx-fit > .nx-ico :is(.nx-bl, .nx-sos-lbl, .nx-dz-lbl, .lbl, .nx-lbl, .nxa-lbl) { display: none !important; }
     .nx-fit > .nx-ico .nx-dz-dot { margin: 0 !important; }
     /* last resort on very narrow screens: names without an icon shorten with … */
     .nx-fit.nx-fit-tight > :not(.nx-ico):not(.nxn-bell):not(.nx-acct) { flex-shrink: 1; min-width: 44px; overflow: hidden; text-overflow: ellipsis; }
 `;
-    function addCss() { if (document.getElementById('nxlCss')) return; const s = document.createElement('style'); s.id = 'nxlCss'; s.textContent = css; (document.head || document.documentElement).appendChild(s); }
+    function addCss() { if (current() !== 'English') document.documentElement.classList.add('nx-indic'); if (document.getElementById('nxlCss')) return; const s = document.createElement('style'); s.id = 'nxlCss'; s.textContent = css; (document.head || document.documentElement).appendChild(s); }
     function menu(btn) {
         document.querySelectorAll('.nxl-menu').forEach(m => m.remove());
         const m = document.createElement('div');
@@ -101,11 +115,11 @@
     }
 
     // ---------- top bar fitting (all languages) ----------
-    const ORDER = ['.nx-readable-btn', '.nxf-btn', '#themeToggle', '#themeToggleBtn', 'a.nav-link', '.nav-link', '#nxReportBtn', '#langToggle', '#nxaButton', '.nx-sos-btn', '.nx-distress-btn'];
+    const ORDER = ['.nx-readable-btn', '.nxf-btn', '#themeToggle', '#themeToggleBtn', 'a.nav-link', '.nav-link', '#nxReportBtn', '#langToggle', '.nxa-btn', '.nx-sos-btn', '.nx-distress-btn'];
     const rank = el => { const i = ORDER.findIndex(q => el.matches(q)); return i < 0 ? 4.5 : i; };
     const PICT = /^[\s\p{Extended_Pictographic}\p{S}\p{P}‍️⃣]+/u;
     function splitLabel(b) {   // puts the words of a button (not its icon) in <span class="nx-bl">, so they can be hidden
-        if (b.querySelector(':scope :is(.nx-sos-lbl, .nx-dz-lbl, .lbl, .nx-lbl)')) return;
+        if (b.querySelector(':scope :is(.nx-sos-lbl, .nx-dz-lbl, .lbl, .nx-lbl, .nxa-lbl)')) return;
         [...b.childNodes].forEach(n => {
             if (n.nodeType !== 3 || !/\p{L}/u.test(n.nodeValue)) return;
             const v = n.nodeValue, m = v.match(PICT), cut = m ? m[0].length : 0;
@@ -116,7 +130,7 @@
     function hasIcon(b) {
         for (const n of b.childNodes) {
             if (n.nodeType === 3 && n.nodeValue.trim()) return true;
-            if (n.nodeType === 1 && !n.matches('.nx-bl, .nx-sos-lbl, .nx-dz-lbl, .lbl, .nx-lbl') && (n.textContent.trim() || n.matches('svg, img, .nx-dz-dot, .ic, [class*="dot"]'))) return true;
+            if (n.nodeType === 1 && !n.matches('.nx-bl, .nx-sos-lbl, .nx-dz-lbl, .lbl, .nx-lbl, .nxa-lbl') && (n.textContent.trim() || n.matches('svg, img, .nx-dz-dot, .ic, [class*="dot"]'))) return true;
         }
         return false;
     }
@@ -128,10 +142,15 @@
             bar.classList.add('nx-fit'); bar.classList.remove('nx-fit-tight');
             const kids = [...bar.children].filter(c => c.offsetWidth || c.getClientRects().length);
             kids.forEach(c => { c.classList.remove('nx-ico'); if (c.matches('button, a')) splitLabel(c); });
-            const pr = () => (bar.parentElement || bar).getBoundingClientRect().right;
-            const over = () => bar.scrollWidth > bar.clientWidth + 1 || bar.getBoundingClientRect().right > Math.min(document.documentElement.clientWidth, pr()) + 1 || [...bar.children].some(c => c.getBoundingClientRect().right > document.documentElement.clientWidth + 1);
+            const vw = document.documentElement.clientWidth, par = bar.parentElement || bar;
+            // hard: the bar itself doesn't fit on the screen / in its row
+            const hard = () => bar.scrollWidth > bar.clientWidth + 1 || bar.getBoundingClientRect().right > Math.min(vw, par.getBoundingClientRect().right) + 1
+                || [...bar.children].some(c => c.getBoundingClientRect().right > vw + 1);
+            // soft: it fits, but only by squeezing the page links next to it (they would scroll / hide)
+            const squeezed = () => [...(par.parentElement || par).querySelectorAll('.nav-links, .nx-nav-links')].some(l => l.offsetWidth && l.scrollWidth > l.clientWidth + 1 && getComputedStyle(l).flexBasis !== '100%');
+            const over = () => hard() || squeezed();
             if (over()) {
-                const cand = kids.filter(c => c.matches('button, a') && !c.matches('.nxn-bell') && hasIcon(c) && c.querySelector('.nx-bl, .nx-sos-lbl, .nx-dz-lbl, .lbl, .nx-lbl'))
+                const cand = kids.filter(c => c.matches('button, a') && !c.matches('.nxn-bell') && hasIcon(c) && c.querySelector('.nx-bl, .nx-sos-lbl, .nx-dz-lbl, .lbl, .nx-lbl, .nxa-lbl'))
                     .sort((a, b) => rank(a) - rank(b));
                 for (const c of cand) {
                     if (!over()) break;
@@ -140,17 +159,33 @@
                     if (name && !c.getAttribute('aria-label')) c.setAttribute('aria-label', name);
                     c.classList.add('nx-ico');
                 }
-                if (over()) bar.classList.add('nx-fit-tight');
+                if (hard()) bar.classList.add('nx-fit-tight');   // only when it truly can't fit (small phones)
             }
-        } finally { fitting = false; }
+        } finally {
+            const p = bar.parentElement || bar;
+            (p.parentElement || p).querySelectorAll('.nav-links, .nx-nav-links').forEach(l => l.classList.toggle('nx-scrollfade', l.scrollWidth > l.clientWidth + 1 && l.scrollLeft + l.clientWidth < l.scrollWidth - 2));
+            [p, ...p.children, ...bar.children].forEach(e => { e._nxW = e.offsetWidth; if (bar._nxRo && e.parentElement === bar && !e._nxObs) { e._nxObs = 1; bar._nxRo.observe(e); } });
+            fitting = false;
+        }
     }
     const seenBars = new WeakSet();
     function fitAll() {
         document.querySelectorAll('.system-controls, .nav-right').forEach(bar => {
             if (!seenBars.has(bar)) {   // refit when its buttons change (theme, language, a new button) or the space changes
                 seenBars.add(bar);
-                new MutationObserver(() => { if (!fitting) fitSoon(); }).observe(bar, { childList: true, subtree: true, characterData: true });
-                if (window.ResizeObserver) new ResizeObserver(fitSoon).observe(bar.parentElement || bar);
+                // the whole header row: a neighbour (page links, title) growing takes space from the bar too
+                const row = (bar.parentElement && bar.parentElement.parentElement) || bar.parentElement || bar;
+                new MutationObserver(() => { if (!fitting) fitSoon(); }).observe(row, { childList: true, subtree: true, characterData: true });
+                if (window.ResizeObserver) {
+                    // anything in the row changing size (a font loading, a button's state) → fit again; sizes we set
+                    // ourselves while fitting are remembered and ignored, so this never loops
+                    const ro = new ResizeObserver(es => { if (!fitting && es.some(e => Math.abs(e.target.offsetWidth - (e.target._nxW ?? -9)) > 0.5)) fitSoon(); });
+                    const p = bar.parentElement || bar;
+                    ro.observe(p); [...p.children].forEach(c => ro.observe(c)); [...bar.children].forEach(c => ro.observe(c));
+                    bar._nxRo = ro;
+                }
+                row.querySelectorAll('.nav-links, .nx-nav-links').forEach(l => l.addEventListener('scroll', () =>
+                    l.classList.toggle('nx-scrollfade', l.scrollWidth > l.clientWidth + 1 && l.scrollLeft + l.clientWidth < l.scrollWidth - 2), { passive: true }));
             }
             fitBar(bar);
         });
@@ -190,7 +225,7 @@
             if (cs.whiteSpace === 'nowrap' || cs.whiteSpace === 'pre') {      // one-line titles: shrink a little before …
                 if (cs.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1) {
                     const base = el._nxFs || (el._nxFs = parseFloat(cs.fontSize));
-                    const want = Math.max(base * 0.8, base * el.clientWidth / el.scrollWidth);
+                    const want = Math.max(base * 0.75, base * el.clientWidth / el.scrollWidth * 0.98);
                     if (Math.abs(want - parseFloat(cs.fontSize)) > 0.4) el.style.fontSize = want.toFixed(1) + 'px';
                 }
                 continue;
@@ -208,8 +243,17 @@
             if (!widest) continue;
             if (widest > avail + 0.5) {
                 el._nxFs = base;
-                const want = Math.max(base * (/^H[12]$/.test(el.tagName) ? 0.6 : 0.68), base * (avail - 1) / widest);
-                if (Math.abs(want - parseFloat(cs.fontSize)) > 0.4) el.style.fontSize = want.toFixed(1) + 'px';
+                const floor = base * (/^H[12]$/.test(el.tagName) ? 0.6 : 0.68);
+                let size = Math.max(floor, base * avail * 0.96 / widest);
+                // text shaping isn't exactly proportional: re-measure at the new size and step down until the word fits
+                for (let i = 0; i < 5 && size > floor; i++) {
+                    canvas.font = `${cs.fontStyle} ${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+                    let w2 = 0;
+                    for (const n of el.childNodes) if (n.nodeType === 3) for (const w of n.nodeValue.split(/[\s\u200b]+/)) if (w.length >= 4) w2 = Math.max(w2, canvas.measureText(w).width + ls * w.length);
+                    if (w2 <= avail * 0.97) break;
+                    size = Math.max(floor, size * avail * 0.96 / w2);
+                }
+                if (Math.abs(size - parseFloat(cs.fontSize)) > 0.4) el.style.fontSize = size.toFixed(1) + 'px';
             } else if (el._nxFs && parseFloat(cs.fontSize) < base - 0.4 && widest * 1.02 <= avail) {
                 el.style.fontSize = '';                                    // room again (wider window)
             }
