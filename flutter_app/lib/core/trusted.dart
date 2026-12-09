@@ -42,6 +42,19 @@ class Trusted {
     );
     return out ?? [];
   }
+  /// The bell: everything the server sent this person (trusted requests, health shared with them, reminders,
+  /// family alerts, weekly summaries), so it shows here even with phone notifications off. Same list as the website.
+  static Future<List<Map<String, dynamic>>> inbox(int since) async {
+    final u = FirebaseAuth.instance.currentUser;
+    if (u == null) return [];
+    try {
+      final r = await http.get(Uri.parse('$kServer/api/inbox?since=$since'), headers: {'Authorization': 'Bearer ${await u.getIdToken()}'})
+          .timeout(const Duration(seconds: 30));
+      final j = jsonDecode(utf8.decode(r.bodyBytes));
+      if (j is Map && j['ok'] == true && j['items'] is List) return (j['items'] as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    } catch (_) {}
+    return [];
+  }
 }
 
 class _Picker extends StatefulWidget {
@@ -120,17 +133,4 @@ class _PickerState extends State<_Picker> {
     );
   }
 
-  /// The bell: everything the server sent this person (trusted requests, health shared with them, reminders,
-  /// family alerts, weekly summaries), so it shows here even with phone notifications off. Same list as the website.
-  static Future<List<Map<String, dynamic>>> inbox(int since) async {
-    final u = FirebaseAuth.instance.currentUser;
-    if (u == null) return [];
-    try {
-      final r = await http.get(Uri.parse('$kServer/api/inbox?since=$since'), headers: {'Authorization': 'Bearer ${await u.getIdToken()}'})
-          .timeout(const Duration(seconds: 30));
-      final j = jsonDecode(utf8.decode(r.bodyBytes));
-      if (j is Map && j['ok'] == true && j['items'] is List) return (j['items'] as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
-    } catch (_) {}
-    return [];
-  }
 }
