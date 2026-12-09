@@ -6,6 +6,9 @@
 // first time a page appears straight away in that language.
 // The 🌐 language button on every page opens a menu with all four languages.
 // =====================================================
+// Elder mode's design, before the page draws (no flash of the normal design). The rest is in nx-safety.js.
+(function () { try { if (localStorage.getItem('neutrixElder') === '1') { document.documentElement.classList.add('nx-elder');
+    if (!document.getElementById('nxElderCss')) { const l = document.createElement('link'); l.id = 'nxElderCss'; l.rel = 'stylesheet'; l.href = 'elder.css?v=20261210f'; document.head.appendChild(l); } } } catch (e) {} })();
 (function () {
     if (window.NxLang) return;
     const LANGS = [

@@ -1,0 +1,109 @@
+/* =====================================================
+   elder.css: Elder mode's own design (only when <html class="nx-elder">; loaded by nx-safety.js).
+   Made for parents and grandparents: calm warm colours with strong contrast, big text and big buttons, one
+   thing per row, nothing small or technical (no "AI" badges, numbers, pins, search, small print), and a short
+   side menu with just what matters. Never changes letter spacing (that breaks Hindi, Tamil and Malayalam).
+   ===================================================== */
+
+/* ---------- colours: warm cream / deep navy, strong text ---------- */
+html.nx-elder:not(.nx-monsoon) {
+    --bg-page: #fbf6ec; --bg-workspace: #fbf6ec; --card-bg: #ffffff; --bg-card: #ffffff; --input-bg: #ffffff;
+    --text-primary: #17140f; --text-secondary: #3f3a32; --text-muted: #5b544a;
+    --border-color: #e2d6c0; --border-light: #ece3d2; --pill-bg: #f3ecde; --pill-hover: #ebe1cd;
+    --elder-accent: #0f766e; --elder-accent-2: #115e59; --elder-ring: rgba(15, 118, 110, .35);
+}
+html.nx-elder[data-theme="dark"]:not(.nx-monsoon) {
+    --bg-page: #0e1320; --bg-workspace: #0e1320; --card-bg: #171e2e; --bg-card: #171e2e; --input-bg: #121827;
+    --text-primary: #f7f5ef; --text-secondary: #dcd6ca; --text-muted: #bfb8aa;
+    --border-color: #2e3850; --border-light: #263046; --pill-bg: #222b3f; --pill-hover: #2a3550;
+    --elder-accent: #2dd4bf; --elder-accent-2: #14b8a6; --elder-ring: rgba(45, 212, 191, .35);
+}
+html.nx-elder:not(.nx-monsoon) body { background: var(--bg-page) !important; }
+
+/* ---------- size and reading comfort ---------- */
+html.nx-elder { font-size: 118%; }
+html.nx-elder body :is(p, li, label, td, small, .subtitle, .hint, .tile-desc, .db-tx small) { line-height: 1.6; }
+html.nx-elder body :is(small, .hint, .subtitle, .tile-desc, .issue-meta, .nxdl-muted) { font-size: max(1em, 15px); color: var(--text-secondary); }
+html.nx-elder h1 { font-size: clamp(30px, 4.2vw, 42px) !important; line-height: 1.15 !important; }
+html.nx-elder h2 { font-size: clamp(22px, 3vw, 28px) !important; line-height: 1.2 !important; }
+html.nx-elder h3 { font-size: clamp(19px, 2.4vw, 22px) !important; }
+
+/* ---------- buttons and fields: big, round, clearly a button ---------- */
+html.nx-elder body :is(.btn-primary, .btn-secondary, .btn-success, a.btn-primary, a.btn-secondary, .nxdl-btn, .slot-take, .open-btn, .nxst-btn, .nxc-btn, button[type="submit"]) {
+    min-height: 54px; border-radius: 16px; font-size: max(1em, 17px);
+}
+html.nx-elder body :is(input, select, textarea) { min-height: 56px; font-size: 18px !important; border-width: 2px !important; border-radius: 14px !important; }
+html.nx-elder body :is(a, button, input, select, textarea, [tabindex]):focus-visible { outline: 4px solid #f59e0b !important; outline-offset: 3px !important; }
+html.nx-elder :is(.btn-primary, a.btn-primary):not(.nxs-take) { background: var(--elder-accent) !important; border-color: var(--elder-accent) !important; color: #fff !important; }
+
+/* ---------- cards: soft, roomy, one clear edge ---------- */
+html.nx-elder .ehr-card { padding: clamp(18px, 3vw, 30px) !important; border-radius: 26px !important; border: 2px solid var(--border-color) !important; box-shadow: 0 6px 22px rgba(60, 40, 10, .06) !important; }
+
+/* ---------- nothing small or technical ---------- */
+html.nx-elder :is(.nxdl-ai, .tile-num, .tile-owner, .nxdl-search, .nxdl-pin, .nxdl-eyebrow, .dash-eyebrow, .nx-dl-btn, [data-dl-open], .chat-fab, .px-footer .footer-grid, .nx-footer .footer-grid, .issue-notes) { display: none !important; }
+html.nx-elder .dash-tile.ai .tile-num::after { content: none !important; }
+
+/* ---------- side menu: short, big, easy to hit ---------- */
+html.nx-elder .nx-side-item { min-height: 54px; padding: 12px 14px !important; border-radius: 14px; gap: 14px; }
+html.nx-elder body.nx-has-side:not(.nx-side-mini) { --side-w: 284px; }
+html.nx-elder .nx-side-item .nx-side-lbl { font-size: 17px; font-weight: 700; color: var(--text-primary); white-space: normal; line-height: 1.25; }
+html.nx-elder .nx-side-grp { font-size: 12.5px !important; color: var(--text-secondary); margin: 18px 12px 6px !important; }
+html.nx-elder .nx-side-item.active, html.nx-elder .nx-side-item[aria-current="page"] { background: var(--elder-accent) !important; box-shadow: none !important; }
+html.nx-elder .nx-side-item.active .nx-side-lbl, html.nx-elder .nx-side-item[aria-current="page"] .nx-side-lbl { color: #fff !important; }
+/* only what matters day to day (everything else is still there with "Show the full dashboard" / Elder mode off) */
+html.nx-elder .nx-side-item:is([href^="summary.html"], [href^="body3d.html"], [href^="improvements.html"], [href^="progress.html"], [href^="careflow.html"], [href^="exercise.html"]) { display: none !important; }
+
+/* ---------- dashboard tools (Standard design) ---------- */
+html.nx-elder .dash-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)) !important; gap: 16px !important; }
+html.nx-elder .dash-tile { padding: 22px !important; border-radius: 24px !important; border: 2px solid var(--border-color) !important; min-height: 0 !important; gap: 10px; }
+html.nx-elder .dash-tile:hover { border-color: var(--elder-accent) !important; }
+html.nx-elder .tile-icon { width: 64px !important; height: 64px !important; font-size: 32px !important; }
+html.nx-elder .dash-tile .tile-title { font-size: 21px; }
+html.nx-elder .tile-desc { font-size: 16px !important; }
+html.nx-elder .tile-arrow { width: 44px !important; height: 44px !important; font-size: 20px !important; }
+html.nx-elder .dash-tile:is([href^="body3d.html"], [href^="improvements.html"], [href^="progress.html"], [href^="careflow.html"], [href^="exercise.html"]) { display: none !important; }
+
+/* ---------- dashboard tools (the other designs) ---------- */
+html.nx-elder :is(.nxdl-grid4, .nxdl-cols) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)) !important; gap: 14px !important; }
+html.nx-elder .nxdl-tool, html.nx-elder .nxdl-li { border-radius: 22px !important; border: 2px solid var(--border-color) !important; }
+html.nx-elder .nxdl-tool-a, html.nx-elder .nxdl-li > a { min-height: 86px; gap: 14px; }
+html.nx-elder :is(.nxdl-tool, .nxdl-li) b { font-size: 19px !important; }
+html.nx-elder :is(.nxdl-tool, .nxdl-li) small { font-size: 15.5px !important; }
+html.nx-elder .nxdl-tool:has(a[href^="body3d.html"], a[href^="improvements.html"], a[href^="progress.html"], a[href^="careflow.html"], a[href^="exercise.html"]),
+html.nx-elder .nxdl-li:has(a[href^="body3d.html"], a[href^="improvements.html"], a[href^="progress.html"], a[href^="careflow.html"], a[href^="exercise.html"]) { display: none !important; }
+
+/* ---------- alerts on the dashboard (warning signs, weather) ---------- */
+html.nx-elder .db-row { padding: 18px !important; border-radius: 22px !important; border-width: 2px !important; gap: 14px; }
+html.nx-elder .db-row .db-tx b, html.nx-elder .db-row .db-tx strong { font-size: 18px !important; }
+html.nx-elder .db-row .db-tx { font-size: 16px !important; line-height: 1.5; }
+
+/* ---------- medicine schedule: big ticks ---------- */
+html.nx-elder .dose-row { min-height: 64px; padding: 14px 16px !important; border-radius: 18px !important; font-size: 18px; }
+html.nx-elder .dose-row input[type="checkbox"] { width: 30px !important; height: 30px !important; min-height: 0 !important; }
+html.nx-elder .slot-take { min-height: 60px !important; font-size: 19px !important; border-radius: 18px !important; }
+html.nx-elder .dose-name, html.nx-elder .dose-name strong { font-size: 20px !important; line-height: 1.3 !important; }
+html.nx-elder :is(.dose-instr, .dose-purpose, .dose-warn) { font-size: 16px !important; line-height: 1.45 !important; }
+html.nx-elder .slot-title { font-size: 17px !important; color: var(--text-primary) !important; }
+html.nx-elder .slot-block { border-radius: 22px !important; }
+
+/* ---------- top bar: bigger, fewer, clearer ---------- */
+html.nx-elder .system-controls :is(.nx-distress-btn, .nx-sos-btn) { min-height: 48px; padding: 0 18px; font-size: 16px; }
+html.nx-elder .system-controls .nxa-btn { min-height: 48px; padding: 0 18px; font-size: 16px; }
+
+/* ---------- phone app: big tabs and page name ---------- */
+html.nx-elder .nx-tab { height: 68px !important; }
+html.nx-elder .nx-tab svg { width: 28px !important; height: 28px !important; }
+html.nx-elder .nx-tabbar .nx-tab span, html.nx-elder .nx-tab span { font-size: 13px; font-weight: 800; }
+html.nx-elder .nx-appbar .nx-ab-title { font-size: 21px; }
+html.nx-elder.nx-indic .nx-tab span { font-size: 11.5px; }
+html.nx-elder.nx-indic .nx-appbar .nx-ab-title { font-size: 18px; }
+html.nx-elder.nx-indic .nx-side-item .nx-side-lbl { font-size: 15.5px; }
+
+/* the read-aloud button sits just right of the side menu on computers */
+@media (min-width: 900px) { html.nx-elder body.nx-has-side #nxsRead { left: calc(var(--side-w, 240px) + 18px); } }
+
+/* ---------- a gentle "Elder mode" badge so it's clear why things look different ---------- */
+html.nx-elder .nx-elder-badge { display: inline-flex; }
+.nx-elder-badge { display: none; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 99px; background: var(--elder-accent, #0f766e); color: #fff; font: 800 13px Inter, system-ui, sans-serif; text-decoration: none; }
+
+@media (prefers-reduced-motion: reduce) { html.nx-elder * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

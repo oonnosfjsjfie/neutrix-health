@@ -157,7 +157,7 @@
     html.nx-elder-iss :is(.how-strip, .add-card, .del-btn, .issue-notes) { display: none !important; }
     html.nx-elder-iss .issue-card { padding: 22px !important; border-radius: 26px !important; }
     html.nx-elder-iss .issue-icon { width: 64px !important; height: 64px !important; font-size: 34px !important; }
-    html.nx-elder-iss .issue-title { font-size: 24px !important; line-height: 1.2 !important; }
+    html.nx-elder-iss .issue-card .issue-title { font-size: 24px; line-height: 1.2; }
     html.nx-elder-iss .issue-meta { font-size: 15px !important; }
     html.nx-elder-iss .issue-actions { display: grid !important; grid-template-columns: 1fr; gap: 10px; }
     html.nx-elder-iss .issue-actions .open-btn { min-height: 64px !important; font-size: 20px !important; border-radius: 20px !important; }
@@ -372,8 +372,26 @@
         speak((hello ? hello.innerText + '. ' : '') + titles.join('. '), () => b.classList.remove('on'));
     });
     document.addEventListener('neutrix:personchange', () => setTimeout(mountIssues, 50));
+    function elderSheet() {             // elder.css: Elder mode's own design, only loaded while it's on
+        let l = document.getElementById('nxElderCss');
+        if (elderOn() && !l) { l = document.createElement('link'); l.id = 'nxElderCss'; l.rel = 'stylesheet'; l.href = 'elder.css?v=20261210f'; document.head.appendChild(l); }
+    }
+    // plain words: "AI Discharge Summary" → "Discharge Summary" (the original comes back when Elder mode is off)
+    function plainTitles() {
+        document.querySelectorAll('.tile-title, .nxdl-tool b, .nxdl-li b, .nx-side-lbl').forEach(el => {
+            for (const n of el.childNodes) {
+                if (n.nodeType !== 3) continue;
+                if (elderOn() && /^\s*AI\s+/.test(n.nodeValue)) { n._nxAi = n.nodeValue; n.nodeValue = n.nodeValue.replace(/^\s*AI\s+/, ''); }
+                else if (!elderOn() && n._nxAi) { n.nodeValue = n._nxAi; n._nxAi = null; }
+            }
+        });
+    }
+    let ptT = 0;
+    new MutationObserver(() => { if (elderOn()) { clearTimeout(ptT); ptT = setTimeout(plainTitles, 120); } }).observe(document.documentElement, { childList: true, subtree: true });
     function applyElder() {
         document.documentElement.classList.toggle('nx-elder', elderOn());
+        elderSheet();
+        plainTitles();
         mountIssues();
         if (!elderOn()) { document.documentElement.classList.remove('nx-elder-day'); const w = document.getElementById('nxsDayWrap'); if (w) w.remove(); const r = document.getElementById('nxsRead'); if (r) r.remove(); return; }
         mountDay(); mountReader();
@@ -506,6 +524,7 @@
         if (location.hash === '#nxSafety' && slot) setTimeout(() => slot.scrollIntoView({ behavior: 'smooth', block: 'center' }), 400);
     }
     document.documentElement.classList.toggle('nx-elder', elderOn());     // early, so text is big from the first paint
+    if (elderOn()) elderSheet();
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
     addEventListener('storage', e => { if (['neutrixElder', 'neutrixFall', 'neutrixRefill'].includes(e.key)) { applyElder(); watchFalls(); } });
     window.NxSafety = { elder: elderOn, fall: fallOn, refill, speak, stopSpeak, testFall: () => fallen(true), card, apply: applyElder };
