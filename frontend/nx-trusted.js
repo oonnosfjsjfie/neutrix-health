@@ -236,6 +236,10 @@
         const PK = issue ? 'nxTrustOffers::' + issue.id : '';
         const pend = () => { if (!PK) return {}; try { const o = JSON.parse(localStorage.getItem(PK) || '{}') || {}; Object.keys(o).forEach(k => { if (!o[k] || o[k].exp < Date.now()) delete o[k]; }); return o; } catch (e) { return {}; } };
         const setPend = o => { try { if (PK) localStorage.setItem(PK, JSON.stringify(o)); } catch (e) {} };
+        // every code I ever sent each person for this issue (so stopping really ends all of them)
+        const SK2 = issue ? 'nxTrustSent::' + issue.id : '';
+        const sent = () => { try { return JSON.parse(localStorage.getItem(SK2) || '{}') || {}; } catch (e) { return {}; } };
+        const setSent = o => { try { if (SK2) localStorage.setItem(SK2, JSON.stringify(o)); } catch (e) {} };
         let viewers = new Set(), levels = {}, busy = '';
         const meName = myName() || L('You', 'നിങ്ങൾ');
         const shareState = uid => viewers.has(uid) ? 'on' : (pend()[uid] ? 'wait' : 'off');
@@ -360,6 +364,7 @@
                     inv = await NxFamily.invite({ level: 'full', label: (p.name || p.email || '').slice(0, 40) });
                     await api({ action: 'offer', uid, code: inv.code, issue: String(issue.title || '').slice(0, 80) });
                     const o = pend(); o[uid] = { code: inv.code, exp: inv.exp }; setPend(o);
+                    const sc = sent(); sc[uid] = [...new Set([...(sc[uid] || []), inv.code])].slice(-10); setSent(sc);
                     say(L(`🩺 ${p.name || p.email} can now see “${issue.title}”.`, `🩺 ${p.name || p.email}-ന് ഇപ്പോൾ “${issue.title}” കാണാം.`), 'ok'); flash = uid;
                 } else {
                     await stopSharing(uid);
@@ -378,9 +383,14 @@
         }
         async function stopSharing(uid) {
             if (!issue || !window.NxFamily) return;
-            const o = pend(), w = o[uid];
+            const o = pend(), sc = sent();
             if (viewers.has(uid)) await NxFamily.removeViewer(uid);
-            if (w) { await NxFamily.cancelInvite(w.code).catch(() => {}); await api({ action: 'unoffer', uid, code: w.code }).catch(() => {}); delete o[uid]; setPend(o); }
+            const codes = [...new Set([...(sc[uid] || []), ...(o[uid] ? [o[uid].code] : [])])];
+            for (const c of codes) {
+                await (NxFamily.revokeCode ? NxFamily.revokeCode(c) : NxFamily.cancelInvite(c)).catch(() => {});
+                await api({ action: 'unoffer', uid, code: c }).catch(() => {});
+            }
+            delete o[uid]; setPend(o); delete sc[uid]; setSent(sc);
             viewers.delete(uid);
         }
         try { people = await api({ action: 'list' }); } catch (e) { say(e.message, 'bad'); }
@@ -404,7 +414,11 @@
         try { list = list || await api({ action: 'list' }); } catch (e) { try { syncPeople(cached()); } catch (x) {} return 0; }   // offline: still show who I already see
         for (const p of list || []) for (const o of p.offers || []) {
             let done = false;
-            try { const en = await NxFamily.redeem(o.code); taken++; done = true; const m = wmap(); m[p.uid] = [...new Set([...(m[p.uid] || []), en.id])]; setWmap(m); addPerson(p.name || p.email, en.id); }
+            try {
+                const en = await NxFamily.redeem(o.code); done = true;
+                let can = true; try { await NxFamily.read(en.id); } catch (x) { can = false; }     // an old code they already stopped
+                if (can) { taken++; const m = wmap(); m[p.uid] = [...new Set([...(m[p.uid] || []), en.id])]; setWmap(m); addPerson(p.name || p.email, en.id); }
+            }
             catch (e) { done = ['nocode', 'used', 'expired', 'code', 'own'].includes(e && e.message); }
             if (done) await api({ action: 'took', uid: p.uid, code: o.code }).catch(() => {});
         }
