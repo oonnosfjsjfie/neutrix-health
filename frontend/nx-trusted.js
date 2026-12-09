@@ -167,6 +167,17 @@
     .nxc-share[aria-checked="true"] .tg { background: linear-gradient(135deg, var(--c-acc), var(--c-acc2)); } .nxc-share[aria-checked="true"] .tg::after { transform: translateX(22px); }
     .nxc-share[aria-checked="true"] .ic { transform: rotate(-12deg) scale(1.15); }
     .nxc-share:disabled { opacity: .55; cursor: progress; } .nxc-share:focus-visible { outline: 3px solid var(--c-warm); outline-offset: 2px; }
+    .nxc-drop { margin-top: 8px; padding: 12px; border-radius: 16px; border: 1.5px solid rgba(20,184,166,.35); background: rgba(20,184,166,.06); animation: nxcDrop .35s cubic-bezier(.2, .9, .3, 1.2) both; transform-origin: top; }
+    @keyframes nxcDrop { from { opacity: 0; transform: translateY(-8px) scaleY(.9); } }
+    .nxc-drop-h { font: 800 12.5px Inter, system-ui, sans-serif; margin-bottom: 8px; }
+    .nxc-lv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 420px) { .nxc-lv { grid-template-columns: 1fr; } }
+    .nxc-lvb { text-align: left; padding: 10px; border-radius: 12px; border: 1.5px solid var(--c-line); background: var(--c-card); color: inherit; cursor: pointer; font: inherit; transition: border-color .2s, background .2s; }
+    .nxc-lvb b { display: block; font-size: 13px; } .nxc-lvb small { display: block; font-size: 11.5px; opacity: .7; margin-top: 2px; line-height: 1.3; }
+    .nxc-lvb.on { border-color: var(--c-acc); background: rgba(20,184,166,.12); } .nxc-lvb:disabled { opacity: .55; cursor: default; }
+    .nxc-drop-n { display: block; margin-top: 6px; font-size: 11.5px; opacity: .7; }
+    .nxc-drop-go { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; min-height: 40px; border-radius: 12px; text-decoration: none; color: #fff !important; font: 800 13.5px Inter, system-ui, sans-serif;
+        background: linear-gradient(135deg, var(--c-acc), var(--c-acc2)); }
     .nxc-see { grid-template-columns: auto 1fr auto; border-color: rgba(34,197,94,.45); background: rgba(34,197,94,.08); }
     .nxc-see a { color: inherit; font-weight: 700; }
     .nxc-empty-card { padding: 22px; border-radius: 22px; border: 1.5px dashed var(--c-line); text-align: center; opacity: .85; line-height: 1.5; font-size: 14px; }
@@ -205,7 +216,7 @@
         const PK = issue ? 'nxTrustOffers::' + issue.id : '';
         const pend = () => { if (!PK) return {}; try { const o = JSON.parse(localStorage.getItem(PK) || '{}') || {}; Object.keys(o).forEach(k => { if (!o[k] || o[k].exp < Date.now()) delete o[k]; }); return o; } catch (e) { return {}; } };
         const setPend = o => { try { if (PK) localStorage.setItem(PK, JSON.stringify(o)); } catch (e) {} };
-        let viewers = new Set(), busy = '';
+        let viewers = new Set(), levels = {}, busy = '';
         const meName = myName() || L('You', 'നിങ്ങൾ');
         const shareState = uid => viewers.has(uid) ? 'on' : (pend()[uid] ? 'wait' : 'off');
 
@@ -242,7 +253,12 @@
                 <span><b>${esc(on ? L('Sharing my health', 'ആരോഗ്യം പങ്കിടുന്നു') : L('My health is private', 'എന്റെ ആരോഗ്യം സ്വകാര്യം'))}</b><small>${esc(on
                     ? L(`They can see “${issue.title}” in Looking after. Tap to stop.`, `അവർക്ക് “${issue.title}” കാണാം. നിർത്താൻ തൊടുക.`)
                     : L(`Tap to let them see “${issue.title}”.`, `“${issue.title}” കാണാൻ അനുവദിക്കാൻ തൊടുക.`))}</small></span>
-                <span class="tg" aria-hidden="true"></span></button>`;
+                <span class="tg" aria-hidden="true"></span></button>${!on ? '' : `<div class="nxc-drop" role="group" aria-label="${esc(L('Medical sharing', 'മെഡിക്കൽ പങ്കിടൽ'))}">
+                    <div class="nxc-drop-h">🩺 ${esc(L('Medical sharing: what can they see?', 'മെഡിക്കൽ പങ്കിടൽ: അവർക്ക് എന്ത് കാണാം?'))}</div>
+                    <div class="nxc-lv">${[['full', '🗂️', L('Everything', 'എല്ലാം'), L('Doses, reports, progress, exercise, 3D view, doctor notes', 'ഡോസുകൾ, റിപ്പോർട്ടുകൾ, പുരോഗതി, വ്യായാമം, 3D')], ['basic', '💊', L('Doses & alerts only', 'ഡോസുകളും അലേർട്ടുകളും മാത്രം'), L('Today\'s medicines and warning signs', 'ഇന്നത്തെ മരുന്നുകളും മുന്നറിയിപ്പുകളും')]]
+                        .map(([v, ic, t, sub]) => `<button type="button" class="nxc-lvb${(levels[p.uid] || 'full') === v ? ' on' : ''}" data-level="${v}" ${st === 'on' ? '' : 'disabled'} aria-pressed="${(levels[p.uid] || 'full') === v}"><b>${ic} ${esc(t)}</b><small>${esc(sub)}</small></button>`).join('')}</div>
+                    ${st === 'on' ? '' : `<small class="nxc-drop-n">${esc(L('You can change this once they open it.', 'അവർ തുറന്നശേഷം മാറ്റാം.'))}</small>`}
+                    <a class="nxc-drop-go" href="family.html?issue=${encodeURIComponent(issue.id)}">⚙️ ${esc(L('Open Family Sharing', 'കുടുംബ പങ്കിടൽ തുറക്കുക'))} →</a></div>`}`;
             return `<article class="nxc-card ${kind === 'inc' ? 'req' : ''} ${st === 'on' ? 'on' : ''} ${flash === p.uid ? 'flash' : ''}" data-uid="${esc(p.uid)}" id="nxc-${esc(p.uid)}">
                 <div class="nxc-top"><span class="nxc-av" style="background:${hue(p.email || p.name)}" aria-hidden="true">${esc(initial(p.name || p.email))}</span>
                     <div><b>${esc(p.name || p.email)}</b><small>${esc(p.email || '')}</small></div><div class="nxc-acts">${acts}</div></div>
@@ -293,6 +309,13 @@
             if (j) { const c = document.getElementById('nxc-' + j.dataset.jump); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); } return; }
             const sw = e.target.closest('[data-share]');
             if (sw) { toggleShare(sw); return; }
+            const lv = e.target.closest('[data-level]');
+            if (lv && !lv.disabled) {
+                const uid = lv.closest('[data-uid]').dataset.uid;
+                try { await NxFamily.setLevel(uid, lv.dataset.level); levels[uid] = lv.dataset.level; say(lv.dataset.level === 'basic' ? L('✓ They now see only doses and alerts.', '✓ ഇനി ഡോസുകളും അലേർട്ടുകളും മാത്രം.') : L('✓ They can now see everything.', '✓ ഇനി എല്ലാം കാണാം.'), 'ok'); }
+                catch (err) { say(L('Could not change it. Try again.', 'മാറ്റാനായില്ല. വീണ്ടും ശ്രമിക്കുക.'), 'bad'); }
+                draw(); return;
+            }
             const b = e.target.closest('[data-a]'), cardEl = e.target.closest('[data-uid]');
             if (!b || !cardEl) return;
             if (b.dataset.a === 'remove' && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.classList.add('sure'); b.textContent = L('Tap again to remove', 'നീക്കാൻ വീണ്ടും തൊടുക'); return; }
@@ -345,7 +368,7 @@
         // who can see this issue right now (live)
         if (issue && window.NxFamily) {
             NxFamily.viewers(list => {
-                viewers = new Set((list || []).map(v => v.uid));
+                viewers = new Set((list || []).map(v => v.uid)); levels = {}; (list || []).forEach(v => { levels[v.uid] = v.level === 'basic' ? 'basic' : 'full'; });
                 const o = pend(); let ch = false; viewers.forEach(u => { if (o[u]) { delete o[u]; ch = true; } }); if (ch) setPend(o);
                 if (!busy) draw();
             }, () => {}).catch(() => {});
