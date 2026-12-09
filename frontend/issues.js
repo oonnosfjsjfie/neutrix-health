@@ -262,8 +262,22 @@ function personModal(p = null) {
     if (!F) { wrap.querySelector('.pm-seg').style.display = 'none'; $('.pm-code').style.display = 'none'; }
     else paintMode();
     const rm = $('#pmRemove');
+    let rmArmed = false, rmTimer = 0;
     if (rm) rm.addEventListener('click', () => {
-        if (!NxPeople.remove(p.id)) { err(L('Delete their medical issues first.', 'ആദ്യം ഇവരുടെ മെഡിക്കൽ പ്രശ്നങ്ങൾ ഇല്ലാതാക്കുക.')); return; }
+        // someone with medical issues: the first tap says what will go, the second tap removes them and their issues
+        const theirs = NxPeople.issuesOf(p.id);
+        if (theirs.length && !rmArmed) {
+            rmArmed = true;
+            rm.style.cssText = 'border-color:#ef4444;color:#ef4444';
+            rm.textContent = L(`Tap again: also deletes ${theirs.length} medical issue${theirs.length > 1 ? 's' : ''}`, `വീണ്ടും തൊടുക: ${theirs.length} പ്രശ്നങ്ങളും ഇല്ലാതാകും`);
+            err(L(`This removes ${p.name || 'them'} and everything saved for them (${theirs.map(i => i.title).join(', ')}). It can't be undone.`, `${p.name || ''}-നെയും അവർക്കായി സേവ് ചെയ്തതെല്ലാം ഇല്ലാതാക്കും. തിരികെ കിട്ടില്ല.`));
+            clearTimeout(rmTimer);
+            rmTimer = setTimeout(() => { rmArmed = false; rm.style.cssText = ''; rm.textContent = L('Remove', 'നീക്കം ചെയ്യുക'); err(''); }, 6000);
+            return;
+        }
+        clearTimeout(rmTimer);
+        theirs.forEach(i => { try { deleteIssue(i.id); } catch (e) {} });
+        if (!NxPeople.remove(p.id)) { err(L('Could not remove them. Try again.', 'നീക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.')); return; }
         if (p.link === 'receive' && p.share && F) F.leave(p.share);
         close(); applyPageTexts(); renderIssues();
     });
