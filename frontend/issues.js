@@ -275,6 +275,9 @@ function personModal(p = null) {
         if (!NxPeople.remove(p.id)) { err(L('Could not remove them. Try again.', 'നീക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.')); return; }
         // cut the link both ways: I stop seeing them, or they stop seeing me
         if (p.link === 'receive' && p.share && F) F.leave(p.share);
+        if (p.link === 'receive' && p.share) {         // came from Trusted people: forget it there too, so it doesn't come back
+            try { const m = JSON.parse(localStorage.getItem('nxTrustWatch') || '{}') || {}; Object.keys(m).forEach(k => { m[k] = (m[k] || []).filter(x => x !== p.share); if (!m[k].length) delete m[k]; }); localStorage.setItem('nxTrustWatch', JSON.stringify(m)); } catch (e) {}
+        }
         if (p.link === 'share' && p.code && F && F.revokeCode) F.revokeCode(p.code).catch(() => {});
         close(); applyPageTexts(); renderIssues();
     });

@@ -123,9 +123,40 @@ def _tokens(db, uid: str) -> list:
     return [x for x in (t or []) if isinstance(x, str) and x][:10]
 
 
+def inbox_add(db, uid: str, title: str, body: str, key: str, page: str = "") -> None:
+    """In-app notification centre (the bell): kept for the person at inbox/{uid}/items, read through /api/inbox, so it
+    shows up on every device they sign in to, even one with notifications switched off or the app closed."""
+    if not uid:
+        return
+    try:
+        db.collection("inbox").document(uid).collection("items").document(hashlib.sha1(key.encode()).hexdigest()[:24]).set(
+            {"title": title[:140], "body": body[:400], "page": page[:120], "key": key[:200], "at": int(time.time() * 1000)})
+    except Exception as e:
+        print(f"[inbox] {e}")
+
+
+def inbox_list(db, uid: str, since: int = 0) -> list:
+    """Newest first, the last 30 days (older ones are deleted as we go)."""
+    cutoff = int(time.time() * 1000) - 30 * 86400000
+    out = []
+    for d in db.collection("inbox").document(uid).collection("items").order_by("at", direction="DESCENDING").limit(60).stream():
+        x = d.to_dict() or {}
+        if x.get("at", 0) < cutoff:
+            try:
+                d.reference.delete()
+            except Exception:
+                pass
+            continue
+        if x.get("at", 0) > since:
+            out.append({"id": d.id, **{k: x.get(k) for k in ("title", "body", "page", "at")}})
+    return out
+
+
 def send(db, uid: str, title: str, body: str, key: str, page: str = "family.html", alarm: bool = False) -> int:
     """Sends to all of this person's phones; forgets tokens that no longer work. Returns how many got it."""
     from firebase_admin import messaging
+    if not alarm:          # Distress has its own in-app alarm; everything else also goes to the in-app bell
+        inbox_add(db, uid, title, body, key, page)
     tokens = _tokens(db, uid)
     if not tokens:
         return 0

@@ -193,11 +193,41 @@
         }
     }
 
-    window.NxNotify = { add: addOnce, list: load, open: () => open(true), scan };
+    window.NxNotify = { add: addOnce, list: load, open: () => open(true), scan, pull };
+    // ---------- from the server: everything Neutrix sent you (trusted requests, health shared with you, reminders,
+    // family alerts, weekly summaries). Shows on every device you're signed in on, even with phone notifications off.
+    const SK = 'neutrixInboxSince';
+    let pulling = false;
+    async function pull() {
+        if (pulling || !window.NeutrixCloud || !NeutrixCloud.configured || document.hidden) return;
+        pulling = true;
+        try {
+            const { auth } = await NeutrixCloud.init();
+            const u = auth.currentUser || (await NeutrixCloud.currentUser());
+            if (!u) return;
+            const since = +(raw.call(localStorage, SK) || 0);
+            const base = window.API_BASE || (location.protocol.startsWith('http') && !/^(localhost|127\.)/.test(location.hostname) ? '' : 'https://neutrix-health.onrender.com');
+            const r = await fetch(base + '/api/inbox?since=' + since, { headers: { Authorization: 'Bearer ' + await u.getIdToken() } });
+            const j = await r.json();
+            if (!j.ok) return;
+            let top = since;
+            (j.items || []).slice().reverse().forEach(x => {
+                top = Math.max(top, x.at || 0);
+                const page = String(x.page || '');
+                addOnce({ id: 'srv|' + x.id, icon: (String(x.title).match(/^\p{Extended_Pictographic}/u) || [''])[0] || '🔔', level: /🆘|⚠️/.test(x.title) ? 'red' : /⏰/.test(x.title) ? 'amber' : 'info',
+                    title: String(x.title || '').replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''), text: x.body || '', href: page, issue: '',
+                    silent: Date.now() - (x.at || 0) > 15 * 60000 });          // old ones go in the list quietly; new ones pop up
+            });
+            if (top > since) rawSet.call(localStorage, SK, String(top));
+        } catch (e) { /* offline: try again later */ } finally { pulling = false; }
+    }
     function boot() {
         build();
         setTimeout(scan, 1200);
         setInterval(scan, 5 * 60000);                     // doses become missed as time passes
+        setTimeout(pull, 2500);
+        setInterval(pull, 60000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 0));
     else setTimeout(boot, 0);

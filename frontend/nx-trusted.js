@@ -33,6 +33,26 @@
         const m = wmap(), ids = m[uid] || [];
         if (window.NxFamily) for (const id of ids) await NxFamily.leave(id).catch(() => {});
         delete m[uid]; setWmap(m);
+        // and their chip in "Whose health"
+        if (window.NxPeople) NxPeople.people().filter(x => x.link === 'receive' && ids.includes(x.share)).forEach(x => NxPeople.remove(x.id));
+    }
+    // Someone shared their health with me → they also appear in "Whose health" (My Issues) as a family member I receive
+    function addPerson(name, shareId) {
+        if (!window.NxPeople || !shareId) return;
+        if (NxPeople.people().some(x => x.share === shareId)) return;
+        const id = NxPeople.add({ name: String(name || 'Trusted person').slice(0, 40), relation: 'Other', icon: '🤝' });
+        NxPeople.update(id, { link: 'receive', code: '', share: shareId, trusted: 1 });
+    }
+    // for shares joined before this existed, or on another page
+    function syncPeople(list) {
+        const m = wmap(), names = {};
+        (list || cached()).forEach(p => { names[p.uid] = p.name || p.email; });
+        Object.entries(m).forEach(([uid, ids]) => (ids || []).forEach(id => addPerson(names[uid], id)));
+        // a share they stopped (I left, or they removed me) → drop the chip I made for it
+        if (window.NxPeople) {
+            const live = new Set(Object.values(m).flat());
+            NxPeople.people().filter(x => x.trusted && x.link === 'receive' && !live.has(x.share) && !NxPeople.issuesOf(x.id).length).forEach(x => NxPeople.remove(x.id));
+        }
     }
     const accepted = list => (list || []).filter(p => p.status === 'accepted' && p.email);
 
@@ -381,13 +401,14 @@
     async function takeOffers(list) {
         if (!window.NxFamily) return 0;
         let taken = 0;
-        try { list = list || await api({ action: 'list' }); } catch (e) { return 0; }
+        try { list = list || await api({ action: 'list' }); } catch (e) { try { syncPeople(cached()); } catch (x) {} return 0; }   // offline: still show who I already see
         for (const p of list || []) for (const o of p.offers || []) {
             let done = false;
-            try { const en = await NxFamily.redeem(o.code); taken++; done = true; const m = wmap(); m[p.uid] = [...new Set([...(m[p.uid] || []), en.id])]; setWmap(m); }
+            try { const en = await NxFamily.redeem(o.code); taken++; done = true; const m = wmap(); m[p.uid] = [...new Set([...(m[p.uid] || []), en.id])]; setWmap(m); addPerson(p.name || p.email, en.id); }
             catch (e) { done = ['nocode', 'used', 'expired', 'code', 'own'].includes(e && e.message); }
             if (done) await api({ action: 'took', uid: p.uid, code: o.code }).catch(() => {});
         }
+        try { syncPeople(list); } catch (e) {}
         return taken;
     }
 

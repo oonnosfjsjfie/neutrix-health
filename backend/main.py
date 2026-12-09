@@ -298,6 +298,20 @@ def trusted_people(req: TrustedRequest, authorization: str = Header("")):
         return {"ok": False, "message": "Could not save. Try again."}
 
 
+@app.get("/api/inbox")
+def inbox(since: int = 0, authorization: str = Header("")):
+    """The in-app bell: everything Neutrix sent this person (requests, shares, reminders, family alerts, weekly)."""
+    from services import trusted, push
+    try:
+        me = trusted._user(_bearer(authorization))
+        return {"ok": True, "items": push.inbox_list(push._db(), me["uid"], int(since or 0))}
+    except PermissionError as e:
+        return {"ok": False, "message": str(e)}
+    except Exception as e:
+        print(f"[inbox] {e}")
+        return {"ok": False, "message": "Could not load."}
+
+
 @app.get("/api/abdm/status")
 def abdm_status():
     """Whether the ABHA / ABDM records import is switched on (keys set after NHA approval)."""
