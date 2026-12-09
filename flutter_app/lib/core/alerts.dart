@@ -16,6 +16,7 @@ import 'reports.dart';
 import 'kv.dart';
 import 'remind.dart';
 import 'updater.dart';
+import 'trusted.dart';
 
 class Alerts {
   static Timer? _t;
@@ -26,6 +27,7 @@ class Alerts {
     Cloud.i.addListener(_family);
     Timer.periodic(const Duration(minutes: 30), (_) => check(fresh: true));   // weather and air: every 30 minutes
     Timer.periodic(const Duration(hours: 6), (_) => _update());
+    Timer.periodic(const Duration(minutes: 2), (_) => _inbox());    // the bell: requests, shares, family alerts
     Timer(const Duration(seconds: 8), () {
       check(fresh: true);   // the app was opened: fresh weather and air
       _update();
@@ -64,7 +66,30 @@ class Alerts {
       }
       await _repeatTests();
       _family();
+      await _inbox();
     } catch (_) {}
+  }
+
+  // From the server (the same bell list as the website): new ones pop up, older ones go into the list quietly
+  static bool _pulling = false;
+  static Future<void> _inbox() async {
+    if (_pulling) return;
+    _pulling = true;
+    try {
+      final since = int.tryParse('${KV.i.get('neutrixInboxSince') ?? 0}') ?? 0;
+      var top = since;
+      final items = await Trusted.inbox(since);
+      for (final x in items.reversed) {
+        final at = (x['at'] is num) ? (x['at'] as num).toInt() : 0;
+        if (at > top) top = at;
+        final page = '${x['page'] ?? ''}';
+        await Remind.now('srv|${x['id']}', '${x['title'] ?? ''}', '${x['body'] ?? ''}',
+            where: page.isEmpty ? 'care' : 'page:$page', quiet: DateTime.now().millisecondsSinceEpoch - at > 15 * 60000);
+      }
+      if (top > since) KV.i.set('neutrixInboxSince', '$top');
+    } catch (_) {} finally {
+      _pulling = false;
+    }
   }
 
   // Same test done again within 30 days (#12). With 2+ reports, the test results are read once per report

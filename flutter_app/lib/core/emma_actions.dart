@@ -95,6 +95,7 @@ class EmmaApp {
         'emergency.html': ('Emergency card', (c) => openEmergencyCard(c)),
         'family.html': ('Family Sharing', (c) => openFamily(c)),
         'caregiver.html': ('Family Sharing', (c) => openFamily(c)),
+        'trusted.html': ('Trusted people', (c) => openPage(c, 'trusted.html', 'Trusted people')),
         'ask-doctor.html': ('Ask Doctor', (c) => openAskDoctor(c)),
         'privacy.html': ('Privacy & data', (c) => openPrivacy(c)),
         'profile.html': ('My profile', (c) => openProfile(c)),
