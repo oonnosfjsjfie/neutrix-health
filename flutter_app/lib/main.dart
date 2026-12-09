@@ -113,7 +113,26 @@ class NeutrixApp extends StatelessWidget {
             // Tamil and Malayalam words are long and their letters tall: a touch smaller so buttons and tiles keep their shape
             final indic = !big && (Tr.current == 'Tamil' || Tr.current == 'Malayalam');
             final scale = indic ? TextScaler.linear(base.scale(100) / 100 * .92) : base;
-            final app = MediaQuery(data: mq.copyWith(textScaler: scale), child: Stack(fit: StackFit.expand, children: [child!, const DistressBar(), const EmmaLayer()]));
+            Widget app = MediaQuery(data: mq.copyWith(textScaler: scale), child: Stack(fit: StackFit.expand, children: [child!, const DistressBar(), const EmmaLayer()]));
+            // Elder mode: every button big, round and easy to hit; switches and checkboxes bigger too
+            if (Safety.elder) {
+              final t = Theme.of(context);
+              const big = Size(64, 56);
+              final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(18));
+              app = Theme(
+                data: t.copyWith(
+                  visualDensity: VisualDensity.comfortable,
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                  filledButtonTheme: FilledButtonThemeData(style: (t.filledButtonTheme.style ?? const ButtonStyle()).merge(FilledButton.styleFrom(minimumSize: big, shape: shape, textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)))),
+                  elevatedButtonTheme: ElevatedButtonThemeData(style: (t.elevatedButtonTheme.style ?? const ButtonStyle()).merge(ElevatedButton.styleFrom(minimumSize: big, shape: shape))),
+                  outlinedButtonTheme: OutlinedButtonThemeData(style: (t.outlinedButtonTheme.style ?? const ButtonStyle()).merge(OutlinedButton.styleFrom(minimumSize: big, shape: shape, side: const BorderSide(width: 2)))),
+                  textButtonTheme: TextButtonThemeData(style: (t.textButtonTheme.style ?? const ButtonStyle()).merge(TextButton.styleFrom(minimumSize: const Size(48, 52)))),
+                  checkboxTheme: t.checkboxTheme.copyWith(visualDensity: const VisualDensity(horizontal: 2, vertical: 2)),
+                  listTileTheme: t.listTileTheme.copyWith(minVerticalPadding: 14),
+                ),
+                child: app,
+              );
+            }
             // easy reading: wider letter and word spacing everywhere
             // (never for Hindi, Tamil or Malayalam: extra letter spacing pulls their letters apart)
             return readableMode && Tr.current == 'English' && !Data.malayalam
