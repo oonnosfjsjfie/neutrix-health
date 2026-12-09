@@ -43,16 +43,22 @@
     /* Translated text is often longer (Tamil especially): long words may break inside their box instead of spilling out,
        and boxes may shrink, so buttons, tiles and cards keep their shape in every language */
     /* only boxes holding translated words (marked data-nxtr), so numbers, icons and charts are never touched */
-    html.nx-tr [data-nxtr] { overflow-wrap: anywhere; min-width: 0; }
+    html.nx-tr [data-nxtr] { overflow-wrap: break-word; min-width: 0; }
     html.nx-tr :is(button, a, label)[data-nxtr], html.nx-tr :is(button, a, label):has(> [data-nxtr]) { white-space: normal; min-width: 0; }
     html.nx-tr :has(> [data-nxtr]) { min-width: 0; }
-    html.nx-tr :is(.nav-links a, .nav-item, [role="tab"]) { white-space: nowrap; }
-    /* the buttons in the top bar stay on one line (long names are shortened with …; the full name shows on hover) */
-    html.nx-tr .system-controls { flex-wrap: nowrap; }
-    html.nx-tr .system-controls > * { flex-shrink: 0; }
-    html.nx-tr .system-controls > :is(.ctrl-btn, .nx-sos-btn, .nx-distress-btn):not(#langToggle) { flex-shrink: 1; min-width: 44px; max-width: 170px;
-        white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; }
-    html.nx-tr .system-controls > :is(.ctrl-btn, .nx-sos-btn, .nx-distress-btn) * { white-space: nowrap !important; }
+    html.nx-tr :is(.nav-links a, .nav-item, .nx-nav-item, .nx-nav-item .nx-lbl, [role="tab"], .fx-new, [class*="badge"]) { white-space: nowrap; }
+    /* small floating labels (3D body, map pins): one tidy box, words never split letter by letter */
+    html.nx-tr :is(.nxb-label .txt, .nx-pin-lbl) { width: max-content; max-width: 170px; white-space: normal; overflow-wrap: normal; word-break: keep-all; line-height: 1.25; }
+    /* Top bar (every language): always one row. When the names don't fit, the least-used buttons show only their
+       icon (full name on hover / long-press), most-used last: Distress, Emergency card, Emma keep their names longest. */
+    .nx-fit { flex-wrap: nowrap !important; flex-shrink: 1 !important; min-width: 0; max-width: 100%; }
+    .nx-fit > :is(button, a), .nx-fit > :is(button, a) * { white-space: nowrap !important; }
+    .nx-fit > * { flex-shrink: 0; }
+    .nx-fit > .nx-ico { padding-left: 10px !important; padding-right: 10px !important; gap: 0 !important; letter-spacing: 0; min-width: 38px; justify-content: center; }
+    .nx-fit > .nx-ico :is(.nx-bl, .nx-sos-lbl, .nx-dz-lbl, .lbl, .nx-lbl) { display: none !important; }
+    .nx-fit > .nx-ico .nx-dz-dot { margin: 0 !important; }
+    /* last resort on very narrow screens: names without an icon shorten with … */
+    .nx-fit.nx-fit-tight > :not(.nx-ico):not(.nxn-bell):not(.nx-acct) { flex-shrink: 1; min-width: 44px; overflow: hidden; text-overflow: ellipsis; }
 `;
     function addCss() { if (document.getElementById('nxlCss')) return; const s = document.createElement('style'); s.id = 'nxlCss'; s.textContent = css; (document.head || document.documentElement).appendChild(s); }
     function menu(btn) {
@@ -94,10 +100,138 @@
         });
     }
 
+    // ---------- top bar fitting (all languages) ----------
+    const ORDER = ['.nx-readable-btn', '.nxf-btn', '#themeToggle', '#themeToggleBtn', 'a.nav-link', '.nav-link', '#nxReportBtn', '#langToggle', '#nxaButton', '.nx-sos-btn', '.nx-distress-btn'];
+    const rank = el => { const i = ORDER.findIndex(q => el.matches(q)); return i < 0 ? 4.5 : i; };
+    const PICT = /^[\s\p{Extended_Pictographic}\p{S}\p{P}‍️⃣]+/u;
+    function splitLabel(b) {   // puts the words of a button (not its icon) in <span class="nx-bl">, so they can be hidden
+        if (b.querySelector(':scope :is(.nx-sos-lbl, .nx-dz-lbl, .lbl, .nx-lbl)')) return;
+        [...b.childNodes].forEach(n => {
+            if (n.nodeType !== 3 || !/\p{L}/u.test(n.nodeValue)) return;
+            const v = n.nodeValue, m = v.match(PICT), cut = m ? m[0].length : 0;
+            const sp = document.createElement('span'); sp.className = 'nx-bl'; sp.textContent = v.slice(cut);
+            if (cut) { n.nodeValue = v.slice(0, cut); n.after(sp); } else n.replaceWith(sp);
+        });
+    }
+    function hasIcon(b) {
+        for (const n of b.childNodes) {
+            if (n.nodeType === 3 && n.nodeValue.trim()) return true;
+            if (n.nodeType === 1 && !n.matches('.nx-bl, .nx-sos-lbl, .nx-dz-lbl, .lbl, .nx-lbl') && (n.textContent.trim() || n.matches('svg, img, .nx-dz-dot, .ic, [class*="dot"]'))) return true;
+        }
+        return false;
+    }
+    let fitting = false;
+    function fitBar(bar) {
+        if (fitting || !bar.isConnected || !bar.offsetWidth || getComputedStyle(bar).display !== 'flex') return;
+        fitting = true;
+        try {
+            bar.classList.add('nx-fit'); bar.classList.remove('nx-fit-tight');
+            const kids = [...bar.children].filter(c => c.offsetWidth || c.getClientRects().length);
+            kids.forEach(c => { c.classList.remove('nx-ico'); if (c.matches('button, a')) splitLabel(c); });
+            const pr = () => (bar.parentElement || bar).getBoundingClientRect().right;
+            const over = () => bar.scrollWidth > bar.clientWidth + 1 || bar.getBoundingClientRect().right > Math.min(document.documentElement.clientWidth, pr()) + 1 || [...bar.children].some(c => c.getBoundingClientRect().right > document.documentElement.clientWidth + 1);
+            if (over()) {
+                const cand = kids.filter(c => c.matches('button, a') && !c.matches('.nxn-bell') && hasIcon(c) && c.querySelector('.nx-bl, .nx-sos-lbl, .nx-dz-lbl, .lbl, .nx-lbl'))
+                    .sort((a, b) => rank(a) - rank(b));
+                for (const c of cand) {
+                    if (!over()) break;
+                    const name = c.textContent.replace(/\s+/g, ' ').trim();
+                    if (name && c.title !== name) c.title = name;
+                    if (name && !c.getAttribute('aria-label')) c.setAttribute('aria-label', name);
+                    c.classList.add('nx-ico');
+                }
+                if (over()) bar.classList.add('nx-fit-tight');
+            }
+        } finally { fitting = false; }
+    }
+    const seenBars = new WeakSet();
+    function fitAll() {
+        document.querySelectorAll('.system-controls, .nav-right').forEach(bar => {
+            if (!seenBars.has(bar)) {   // refit when its buttons change (theme, language, a new button) or the space changes
+                seenBars.add(bar);
+                new MutationObserver(() => { if (!fitting) fitSoon(); }).observe(bar, { childList: true, subtree: true, characterData: true });
+                if (window.ResizeObserver) new ResizeObserver(fitSoon).observe(bar.parentElement || bar);
+            }
+            fitBar(bar);
+        });
+    }
+    let fitT = 0;
+    const fitSoon = () => { cancelAnimationFrame(fitT); fitT = requestAnimationFrame(() => requestAnimationFrame(fitAll)); };
+    function watchBars() {
+        fitSoon();
+        addEventListener('resize', fitSoon, { passive: true });
+        addEventListener('load', fitSoon);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSoon);
+        setTimeout(fitSoon, 800); setTimeout(fitSoon, 2000); setTimeout(fitSoon, 4500);
+    }
+    if (document.body) watchBars(); else document.addEventListener('DOMContentLoaded', watchBars);
+
+    // ---------- long words (Hindi / Tamil / Malayalam) ----------
+    // A word is never split letter by letter: if one word is wider than its button, tile or heading, that text is made a
+    // little smaller (down to 70%) so the word fits whole. Single-line titles shrink a little before they would be cut with …
+    const WORDY = 'h1, h2, h3, h4, h5, button, a, label, th, strong, b, small, .tile-title, [class*="title"], [class*="lbl"], [class*="label"], [class*="name"], [data-nxtr]';
+    const canvas = document.createElement('canvas').getContext('2d');
+    function availWidth(el) {
+        let e = el;
+        while (e.parentElement && getComputedStyle(e).display.startsWith('inline') && !/^inline-(block|flex|grid)$/.test(getComputedStyle(e).display)) e = e.parentElement;
+        const cs = getComputedStyle(e);
+        return e.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    }
+    function fitWords() {
+        if (current() === 'English') return;
+        const els = document.body.querySelectorAll(WORDY);
+        for (const el of els) {
+            if (el.closest('.system-controls, .nxl-menu, script, style, svg, [translate="no"]')) continue;
+            const t = el.textContent; if (!t || t.length > 260 || !/[ऀ-ൿ]/.test(t)) continue;
+            const k = t + '|' + innerWidth; if (el._nxK === k) continue;        // already checked at this width
+            if (!el.offsetWidth && !el.getClientRects().length) continue;
+            el._nxK = k;
+            const cs = getComputedStyle(el);
+            if (cs.whiteSpace === 'nowrap' || cs.whiteSpace === 'pre') {      // one-line titles: shrink a little before …
+                if (cs.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1) {
+                    const base = el._nxFs || (el._nxFs = parseFloat(cs.fontSize));
+                    const want = Math.max(base * 0.8, base * el.clientWidth / el.scrollWidth);
+                    if (Math.abs(want - parseFloat(cs.fontSize)) > 0.4) el.style.fontSize = want.toFixed(1) + 'px';
+                }
+                continue;
+            }
+            const avail = availWidth(el); if (avail < 24) continue;
+            const base = el._nxFs || parseFloat(cs.fontSize);
+            canvas.font = `${cs.fontStyle} ${cs.fontWeight} ${base}px ${cs.fontFamily}`;
+            const ls = parseFloat(cs.letterSpacing) || 0;
+            let widest = 0;
+            // only this element's own words (children are checked on their own)
+            for (const n of el.childNodes) if (n.nodeType === 3) for (const w of n.nodeValue.split(/[\s​]+/)) {
+                if (w.length < 4) continue;
+                const ww = canvas.measureText(w).width + ls * w.length; if (ww > widest) widest = ww;
+            }
+            if (!widest) continue;
+            if (widest > avail + 0.5) {
+                el._nxFs = base;
+                const want = Math.max(base * (/^H[12]$/.test(el.tagName) ? 0.6 : 0.68), base * (avail - 1) / widest);
+                if (Math.abs(want - parseFloat(cs.fontSize)) > 0.4) el.style.fontSize = want.toFixed(1) + 'px';
+            } else if (el._nxFs && parseFloat(cs.fontSize) < base - 0.4 && widest * 1.02 <= avail) {
+                el.style.fontSize = '';                                    // room again (wider window)
+            }
+        }
+    }
+    let fwT = 0;
+    const fitWordsSoon = () => { clearTimeout(fwT); fwT = setTimeout(() => { try { fitWords(); } catch (e) {} }, 250); };
+    if (current() !== 'English') {
+        const go = () => {
+            fitWordsSoon(); setTimeout(fitWordsSoon, 1500); setTimeout(fitWordsSoon, 4000);
+            addEventListener('resize', fitWordsSoon, { passive: true });
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitWordsSoon);
+            let n = 0;   // new screens (dialogs, lists) drawn later; at most a few runs a second
+            new MutationObserver(() => { if (++n < 4000) fitWordsSoon(); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+        };
+        if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+    }
+
     // ---------- translating the page (Hindi / Tamil only) ----------
     // Hindi / Tamil everywhere; Malayalam too on pages written only in English (the home page sets NX_TR_ALL)
     const LANG = ui() || (window.NX_TR_ALL && current() === 'Malayalam' ? 'Malayalam' : null);
-    const CK = 'nxTr_' + LANG;
+    const CK = 'nxTr2_' + LANG; put('nxTr_' + LANG, null);   // v2: older saved translations could be paired with the wrong text
     let dict = {};
     if (LANG) { try { dict = JSON.parse(get(CK) || '{}') || {}; } catch (e) { dict = {}; } }
     const done = new WeakMap();             // text node -> the translation we put there

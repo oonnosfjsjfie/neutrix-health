@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'core/tr.dart';
 import 'core/alerts.dart';
 import 'core/care.dart';
 import 'core/cloud.dart';
@@ -105,7 +106,10 @@ class NeutrixApp extends StatelessWidget {
           // Follow the phone's text size, but at most 15% bigger, so screens don't get cramped
           builder: (context, child) {
             final mq = MediaQuery.of(context);
-            final scale = readableMode ? mq.textScaler.clamp(minScaleFactor: 1.15, maxScaleFactor: 1.3) : mq.textScaler.clamp(minScaleFactor: .85, maxScaleFactor: 1.15);
+            final base = readableMode ? mq.textScaler.clamp(minScaleFactor: 1.15, maxScaleFactor: 1.3) : mq.textScaler.clamp(minScaleFactor: .85, maxScaleFactor: 1.15);
+            // Tamil and Malayalam words are long and their letters tall: a touch smaller so buttons and tiles keep their shape
+            final indic = !readableMode && (Tr.current == 'Tamil' || Tr.current == 'Malayalam');
+            final scale = indic ? TextScaler.linear(base.scale(100) / 100 * .92) : base;
             final app = MediaQuery(data: mq.copyWith(textScaler: scale), child: Stack(fit: StackFit.expand, children: [child!, const DistressBar(), const EmmaLayer()]));
             // easy reading: wider letter and word spacing everywhere
             return readableMode ? DefaultTextStyle.merge(style: const TextStyle(letterSpacing: .5, wordSpacing: 2, height: 1.5), child: app) : app;

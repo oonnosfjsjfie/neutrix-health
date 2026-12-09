@@ -22,7 +22,8 @@ SHORT = 160
 
 
 def _key(lang: str, text: str) -> str:
-    return hashlib.sha1(f"{lang}|{text}".encode()).hexdigest()[:32]
+    # "v2": entries saved before translations were matched by number (some were paired with the wrong text) are skipped
+    return hashlib.sha1(f"v2|{lang}|{text}".encode()).hexdigest()[:32]
 
 
 def _db():
@@ -42,10 +43,11 @@ Rules:
   and anything inside {{curly}} or <angle> brackets.
 - Keep the meaning exactly; do not add or drop information. Keep Markdown (#, **, -, |) as it is.
 - If a text is already in {lang}, or is only a name or code, return it unchanged.
-Return ONLY a JSON array of strings, the same length and order as the input.
+- Translate each numbered text on its own. Never merge, split or move text between numbers.
+Return ONLY a JSON object with the same numbers as keys and the translations as values.
 
 INPUT:
-{json.dumps(texts, ensure_ascii=False)}"""
+{json.dumps({str(i + 1): t for i, t in enumerate(texts)}, ensure_ascii=False)}"""
     raw = None
     # the quick model first (a screen is waiting for this); the main list only if it is busy
     for model in ("gemini-3.1-flash-lite", "gemini-3.1-flash-lite"):
@@ -57,11 +59,23 @@ INPUT:
             print(f"[i18n] {model}: {str(e)[:120]}")
     if raw is None:
         raw = generate(prompt, json_mode=True)
-    m = re.search(r"\[[\s\S]*\]", raw or "")
+    m = re.search(r"\{[\s\S]*\}", raw or "")
     out = json.loads(m.group(0) if m else raw)
-    if not isinstance(out, list) or len(out) != len(texts):
-        raise ValueError("translation count mismatch")
-    return [str(x) if isinstance(x, (str, int, float)) else texts[i] for i, x in enumerate(out)]
+    if not isinstance(out, dict):
+        raise ValueError("translation was not an object")
+    res = []
+    for i, src in enumerate(texts):
+        x = out.get(str(i + 1))
+        res.append(str(x) if isinstance(x, (str, int, float)) and _plausible(src, str(x)) else None)
+    return res
+
+
+def _plausible(src: str, dst: str) -> bool:
+    """A translation of a short label is never a whole paragraph (that would be another text's translation)."""
+    if not dst.strip():
+        return False
+    n, m = len(src.strip()), len(dst.strip())
+    return m <= n * 3.5 + 24 and m >= min(n, 12) * 0.25
 
 
 def translate(lang: str, texts: list) -> dict:
@@ -106,6 +120,8 @@ def translate(lang: str, texts: list) -> dict:
             continue
         new = {}
         for src, dst in zip(b, tr):
+            if dst is None:
+                continue
             result[src] = dst
             if len(src) <= SHORT:
                 new[src] = dst
