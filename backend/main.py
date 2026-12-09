@@ -309,7 +309,7 @@ def inbox(since: int = 0, authorization: str = Header("")):
         return {"ok": False, "message": str(e)}
     except Exception as e:
         print(f"[inbox] {type(e).__name__}: {e}")
-        return {"ok": False, "message": "Could not load.", "why": type(e).__name__}
+        return {"ok": False, "message": "Could not load.", "why": f"{type(e).__name__}: {str(e)[:160]}"}
 
 
 @app.get("/api/abdm/status")
