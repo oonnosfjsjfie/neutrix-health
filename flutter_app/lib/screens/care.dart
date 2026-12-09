@@ -2,6 +2,8 @@
 // Same rules and words as the website's My Care page (lib/core/care.dart, lib/core/env.dart).
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import '../core/safety.dart';
 import 'web_feature.dart';
 
 import '../core/care.dart';
@@ -513,6 +515,16 @@ class _Refills extends StatelessWidget {
                   onSubmitted: (v) => Care.setRefill(r.key, v),
                   onTapOutside: (_) => FocusScope.of(context).unfocus(),
                 ),
+                // one-tap refills (switched on in Profile): straight to the pharmacy app, or WhatsApp to your pharmacy
+                if (Safety.refillOn && (r.low || r.count == null)) ...[
+                  const SizedBox(height: 10),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(backgroundColor: const Color(0xFFF97316), foregroundColor: Colors.white, minimumSize: const Size(0, 46)),
+                    onPressed: () => Safety.order(r.name, r.strength),
+                    icon: const Text('🛒', style: TextStyle(fontSize: 18)),
+                    label: Text(Safety.refillLabel(), style: const TextStyle(fontWeight: FontWeight.w800)),
+                  ),
+                ],
               ]),
             ),
         ],

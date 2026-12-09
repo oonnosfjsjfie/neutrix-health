@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'core/tr.dart';
+import 'core/safety.dart';
 import 'core/alerts.dart';
 import 'core/care.dart';
 import 'core/cloud.dart';
@@ -73,6 +74,7 @@ Future<void> main() async {
   safe('family', () => Family.watchChanges());
   safe('widget', () => DoseWidget.start());
   safe('alerts', () => Alerts.start());
+  safe('safety', () => Safety.start());       // fall detection (when switched on in Profile)
   safe('distress', () {
     Distress.resume();
     Distress.onIncoming = showIncomingDistress;
@@ -106,13 +108,17 @@ class NeutrixApp extends StatelessWidget {
           // Follow the phone's text size, but at most 15% bigger, so screens don't get cramped
           builder: (context, child) {
             final mq = MediaQuery.of(context);
-            final base = readableMode ? mq.textScaler.clamp(minScaleFactor: 1.15, maxScaleFactor: 1.3) : mq.textScaler.clamp(minScaleFactor: .85, maxScaleFactor: 1.15);
+            final big = readableMode || Safety.elder;          // easy reading and elder mode: bigger text
+            final base = big ? mq.textScaler.clamp(minScaleFactor: 1.15, maxScaleFactor: 1.3) : mq.textScaler.clamp(minScaleFactor: .85, maxScaleFactor: 1.15);
             // Tamil and Malayalam words are long and their letters tall: a touch smaller so buttons and tiles keep their shape
-            final indic = !readableMode && (Tr.current == 'Tamil' || Tr.current == 'Malayalam');
+            final indic = !big && (Tr.current == 'Tamil' || Tr.current == 'Malayalam');
             final scale = indic ? TextScaler.linear(base.scale(100) / 100 * .92) : base;
             final app = MediaQuery(data: mq.copyWith(textScaler: scale), child: Stack(fit: StackFit.expand, children: [child!, const DistressBar(), const EmmaLayer()]));
             // easy reading: wider letter and word spacing everywhere
-            return readableMode ? DefaultTextStyle.merge(style: const TextStyle(letterSpacing: .5, wordSpacing: 2, height: 1.5), child: app) : app;
+            // (never for Hindi, Tamil or Malayalam: extra letter spacing pulls their letters apart)
+            return readableMode && Tr.current == 'English' && !Data.malayalam
+                ? DefaultTextStyle.merge(style: const TextStyle(letterSpacing: .5, wordSpacing: 2, height: 1.5), child: app)
+                : readableMode ? DefaultTextStyle.merge(style: const TextStyle(height: 1.5), child: app) : app;
           },
           home: const LockGate(child: IntroGate(child: Root())),
         );

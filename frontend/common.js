@@ -1216,11 +1216,17 @@ const NX_LAYOUT = {
     }
     function loadDistress() {
         if (window.NxDistress || document.querySelector('script[data-nx-distress]') || page === 'signin') return;
-        const s = document.createElement('script'); s.src = 'distress.js?v=20261209f'; s.dataset.nxDistress = '1'; document.head.appendChild(s);
+        const s = document.createElement('script'); s.src = 'distress.js?v=20261210a'; s.dataset.nxDistress = '1'; document.head.appendChild(s);
+    }
+    // Safety & easy mode: elder mode, fall detection, one-tap refills (nx-safety.js; switches in Profile)
+    function loadSafety() {
+        if (window.NxSafety || document.querySelector('script[data-nx-safety]') || page === 'signin') return;
+        const s = document.createElement('script'); s.src = 'nx-safety.js?v=20261210a'; s.dataset.nxSafety = '1'; document.head.appendChild(s);
     }
     function renderLayout() {
         renderSos();
         loadDistress();
+        loadSafety();
         loadPerms();
         loadWebPush();
         renderNav();

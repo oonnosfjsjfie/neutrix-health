@@ -21,12 +21,35 @@ import 'reports.dart';
 import 'shell.dart';
 import 'issues.dart';
 import 'recovery.dart';
+import 'elder.dart';
+import '../core/safety.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge([KV.i, ElderHome.showFull]),
+        builder: (context, _) {
+          if (!Safety.elder) return _full(context);
+          if (!ElderHome.showFull.value) return const ElderHome();
+          // elder mode, full home for now: a big way back to "My day"
+          return Stack(children: [
+            _full(context),
+            Positioned(
+              left: 16, bottom: 104,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0F766E), foregroundColor: Colors.white, minimumSize: const Size(0, 52)),
+                onPressed: () => ElderHome.showFull.value = false,
+                icon: const Text('👵', style: TextStyle(fontSize: 20)),
+                label: Text(tl('My day', 'എന്റെ ദിവസം'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              ),
+            ),
+          ]);
+        },
+      );
+
+  Widget _full(BuildContext context) {
     final m = MX.of(context);
     return ListenableBuilder(
       listenable: KV.i,

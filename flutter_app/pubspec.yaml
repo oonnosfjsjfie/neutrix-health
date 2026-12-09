@@ -36,6 +36,7 @@ dependencies:
   webview_flutter_android: ^4.3.0
   permission_handler: ^11.3.1
   health: ^13.1.0
+  sensors_plus: ^6.1.1
   home_widget: ^0.7.0
   local_auth: ">=2.3.0 <3.0.0"
 

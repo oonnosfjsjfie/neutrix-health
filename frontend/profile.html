@@ -62,7 +62,7 @@
     </style>
     <link rel="stylesheet" href="monsoon.css?v=20261202b">
     <script src="monsoon.js?v=20261202b"></script>
-    <script src="nx-i18n.js?v=20261209s"></script>
+    <script src="nx-i18n.js?v=20261210a"></script>
 </head>
 <body class="nx-site nx-has-hero">
     <!-- Top Navigation Bar -->
@@ -242,6 +242,7 @@
                         </div>
                         <p class="hint" data-pf="trustedHint" style="margin-top:-6px">Someone you trust to be called in an emergency. Only shown on your emergency card and QR code if you type a number.</p>
                         <a href="trusted.html" class="btn-secondary nx-trusted-link" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin:6px 0 14px;text-decoration:none;border-radius:14px">🤝 <span id="trustedLinkTxt">Trusted people: add family or friends by email</span><span id="trustedReq" style="background:#dc2626;color:#fff;border-radius:999px;padding:1px 8px;font-size:12px" hidden></span></a>
+                        <div id="nxSafetyCard"></div>
                         <script>
                             (function () {
                                 const ml = () => window.neutrixLang === 'Malayalam';
@@ -535,6 +536,7 @@
     <script src="profile.js?v=20261209c"></script>
     <script src="account-menu.js?v=20261209h"></script>
     <script src="feedback.js?v=20261030c"></script>
+    <script src="nx-safety.js?v=20261210a"></script>
     <script>
         // Website layout texts + remember theme and language (same settings as the rest of Neutrix)
         // "Take photo" for the profile picture (front camera)

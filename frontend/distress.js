@@ -716,6 +716,32 @@
         addEventListener('storage', e => { if (e.key === KEY) { const t = load(); if (!t || !t.active) untrack(); paint(); } });
     }
 
-    window.NxDistress = { open, stop: () => stop(), state: load, link, alarm };
+    // Started without a tap (fall detection): family + emergency contact + medical details, the live map, and an
+    // alarm to every trusted person. No internet: an SMS with the location instead.
+    async function auto(reason) {
+        const cur = load();
+        if (cur && cur.active) { openLive(true); return cur; }
+        try {
+            const s = await start({ contact: true, family: true, med: true });
+            openLive(true);
+            if (s && s.queued) { await smsFallback(); return s; }
+            const go = async () => {
+                let people = [];
+                try { people = NxTrusted.cached().map(p => p.email).filter(Boolean); } catch (e) {}
+                if (!people.length) { try { people = (await NxTrusted.list()).filter(p => p.status === 'accepted').map(p => p.email); } catch (e) {} }
+                if (!people.length) return;
+                const out = document.querySelector('.nx-dz .pr') || document.createElement('div');
+                sendToEmails(people.join(', '), load() || s, out);
+            };
+            if (window.NxTrusted) go(); else { const sc = document.createElement('script'); sc.src = 'nx-trusted.js?v=20261209s'; sc.onload = go; document.head.appendChild(sc); }
+            toast(reason === 'fall' ? L('🆘 A fall was detected and you didn\'t answer. Your family and trusted people have been alerted with your live location.', '🆘 വീഴ്ച കണ്ടെത്തി. കുടുംബത്തെയും വിശ്വസ്തരെയും ലൈവ് ലൊക്കേഷനോടെ അറിയിച്ചു.') : L('🆘 Distress started.', '🆘 ഡിസ്ട്രസ് തുടങ്ങി.'));
+            return s;
+        } catch (e) {
+            const r = await smsFallback().catch(() => '');
+            if (r !== 'sent' && r !== 'opened') open();          // could not do it alone: show the sheet
+            return null;
+        }
+    }
+    window.NxDistress = { open, auto, stop: () => stop(), state: load, link, alarm };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

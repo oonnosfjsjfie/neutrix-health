@@ -73,6 +73,8 @@
     /* phone app bar: a long page name may use two lines instead of being cut */
     html.nx-indic .nx-ab-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 17px; line-height: 1.18; overflow-wrap: break-word; }
     html.nx-indic .nx-ab-sub { font-size: 11.5px; }
+    /* Easy reading's extra letter spacing breaks Hindi, Tamil and Malayalam letters apart: none for them */
+    html.nx-indic.nx-readable body, html.nx-indic.nx-readable body * { letter-spacing: 0 !important; word-spacing: normal !important; }
     /* phone bottom tabs: a long name uses two short lines instead of "…" (icon a touch smaller to make room) */
     html.nx-indic .nx-tab { gap: 2px; padding: 0 2px; }
     html.nx-indic .nx-tab svg { width: 20px; height: 20px; }

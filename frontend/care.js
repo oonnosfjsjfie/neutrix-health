@@ -86,7 +86,8 @@
             <div class="nxc-refills">${list.map(r => `<div class="nxc-refill${r.low ? ' low' : ''}">
                 <div><b>${esc(r.name)}</b> <span class="nxh-muted">${esc(r.strength)} · ${esc(L(`${r.perDay} a day`, `ദിവസം ${r.perDay}`))}</span>
                 <div class="nxc-refill-st">${r.count == null ? esc(L('Not counted yet', 'ഇതുവരെ എണ്ണിയിട്ടില്ല'))
-                    : esc(L(`About ${r.left} left · lasts ${r.daysLeft} day${r.daysLeft === 1 ? '' : 's'} (until ${day(r.runsOut)})`, `ഏകദേശം ${r.left} ബാക്കി · ${r.daysLeft} ദിവസം (${day(r.runsOut)} വരെ)`)) + (r.low ? ' ⚠️ ' + esc(L('Get more soon', 'ഉടൻ വാങ്ങുക')) : '')}</div></div>
+                    : esc(L(`About ${r.left} left · lasts ${r.daysLeft} day${r.daysLeft === 1 ? '' : 's'} (until ${day(r.runsOut)})`, `ഏകദേശം ${r.left} ബാക്കി · ${r.daysLeft} ദിവസം (${day(r.runsOut)} വരെ)`)) + (r.low ? ' ⚠️ ' + esc(L('Get more soon', 'ഉടൻ വാങ്ങുക')) : '')}</div>
+                ${window.NxSafety && NxSafety.refill.on() && (r.low || r.count == null) ? NxSafety.refill.button(r.name, r.strength) : ''}</div>
                 <label class="nxc-refill-in"><span>${esc(L('Tablets I have now', 'ഇപ്പോൾ കൈയിലുള്ളത്'))}</span><input type="number" min="0" step="1" inputmode="numeric" data-key="${esc(r.key)}" value="${r.count == null ? '' : esc(r.left)}"></label>
             </div>`).join('')}</div>`;
         box.querySelectorAll('input[data-key]').forEach(inp => inp.addEventListener('change', () => { C.setRefill(inp.dataset.key, inp.value); renderRefill(); }));
@@ -115,6 +116,7 @@
     }
     render();
     document.addEventListener('neutrix:langchange', render);
+    document.addEventListener('neutrix:safety', () => { if (record) renderRefill(); });   // one-tap refills switched on/off or loaded
     // Medicines not saved yet: make the schedule in the background (once), then show the checks
     if (record && window.NxHist) NxHist.syncSchedule(record, { create: true }).then(s => { if (s) { renderSafety(); renderWeek(); renderRefill(); renderWarn(); } }).catch(() => {});
 })();
