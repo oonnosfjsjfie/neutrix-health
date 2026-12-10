@@ -12,9 +12,24 @@
 // =====================================================
 (function () {
     // inside the Flutter app the library is bundled (works offline)
-    const THREE_URL = window.NX_LOCAL ? new URL('vendor/three/three.module.js', location.href).href : 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+    // Our own copy first (same site: fast, works offline, never blocked); the CDN only as a backup
+    const THREE_URLS = [new URL('vendor/three/three.module.js?v=0160', location.href).href, 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'];
     let THREE = null;
-    const loadThree = async () => (THREE = THREE || await import(THREE_URL));
+    let threeJob = null;
+    const loadThree = () => {
+        if (THREE) return Promise.resolve(THREE);
+        if (!threeJob) threeJob = (async () => {
+            let err;
+            for (let round = 0; round < 2; round++) {
+                for (const u of THREE_URLS) {
+                    try { THREE = await import(round ? u + (u.includes('?') ? '&' : '?') + 'r=' + Date.now() : u); return THREE; } catch (e) { err = e; }
+                }
+                await new Promise(r => setTimeout(r, 800));
+            }
+            throw err;
+        })().catch(e => { threeJob = null; throw e; });
+        return threeJob;
+    };
     const lang = () => (window.neutrixLang === 'Malayalam' ? 'Malayalam' : 'English');
     const ml = () => lang() === 'Malayalam';
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -8,7 +8,7 @@
 //   when the internet comes back.
 // - Never cached: the AI (/api/...), sign-in and the database (Firebase) — they need the internet.
 // =====================================================
-const VERSION = 'neutrix-v64h';
+const VERSION = 'neutrix-v64i';
 const CACHE = VERSION;
 
 // Saved on the first visit, so every page works offline even if it was never opened before
@@ -21,7 +21,7 @@ const FILES = [
     'common.js', 'issue-scope.js', 'neutrix-cloud.js', 'firebase-config.js', 'account-menu.js', 'monsoon.js', 'monsoon.css', 'demo-mode.js', 'feedback.js', 'chat.js',
     'nx-charts.js', 'visuals.js', 'camera-capture.js', 'calendar-reminders.js', 'checkup-calendar.js', 'ai-sections.js', 'history.js',
     'summary.js', 'report.js', 'schedule.js', 'checkups.js', 'improvements.js', 'exercise.js', 'exercise-pose.js',
-    'issues.js', 'profile.js', 'signin.js', 'home.js', 'tracker&briefing.js', 'pwa.js', 'native-app.js', 'app-shell.js', 'assistant.js', 'nx-care.js', 'care.js', 'doctor-card.js', 'emergency-card.js', 'nx-env.js', 'teachback.js', 'nx-notify.js', 'family.js', 'family-page.js', 'caregiver.js', 'distress.js', 'nx-perms.js', 'nx-webpush.js', 'nx-i18n.js', 'nx-tasks.js', 'nx-trusted.js', 'nx-safety.js', 'nx-demotour.js', 'elder.css', 'nx-settings.js', 'settings.html', 'trusted.html', 'assets/distress.wav', 'privacy.js', 'symptoms.js', 'pill-photo.js', 'vendor/qrcode.js', 'body3d.js', 'body3d.css', 'assets/body/body.bin', 'careflow.js', 'person-scope.js', 'nx-extras.js', 'food-engine.js', 'foodcheck.js', 'foodcheck.css', 'assets/food/foods.json',
+    'issues.js', 'profile.js', 'signin.js', 'home.js', 'tracker&briefing.js', 'pwa.js', 'native-app.js', 'app-shell.js', 'assistant.js', 'nx-care.js', 'care.js', 'doctor-card.js', 'emergency-card.js', 'nx-env.js', 'teachback.js', 'nx-notify.js', 'family.js', 'family-page.js', 'caregiver.js', 'distress.js', 'nx-perms.js', 'nx-webpush.js', 'nx-i18n.js', 'nx-tasks.js', 'nx-trusted.js', 'nx-safety.js', 'nx-demotour.js', 'vendor/three/three.module.js?v=0160', 'elder.css', 'nx-settings.js', 'settings.html', 'trusted.html', 'assets/distress.wav', 'privacy.js', 'symptoms.js', 'pill-photo.js', 'vendor/qrcode.js', 'body3d.js', 'body3d.css', 'assets/body/body.bin', 'careflow.js', 'person-scope.js', 'nx-extras.js', 'food-engine.js', 'foodcheck.js', 'foodcheck.css', 'assets/food/foods.json',
     'style.css', 'skin.css', 'pages.css', 'theme.css', 'home.css', 'bobby-pages.css', 'tracker&briefing.css',
     'manifest.webmanifest', 'assets/favicon.png', 'assets/neutrix-icon.png', 'assets/neutrix-logo.png',
     'assets/app/icon-192.png', 'assets/app/icon-512.png'
@@ -31,7 +31,6 @@ const LIBS = [
     'https://cdn.jsdelivr.net/npm/marked/marked.min.js',
     'https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js',
     'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js',
-    'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
     'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
     'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js',
     'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js'
@@ -42,7 +41,8 @@ const isLib = url => LIB_HOSTS.includes(url.hostname) || (url.hostname === 'www.
 async function saveAll() {
     const cache = await caches.open(CACHE);
     await Promise.all([...PAGES, ...FILES].map(p => cache.add(new Request(p, { cache: 'reload' })).catch(() => {})));
-    await Promise.all(LIBS.map(u => fetch(u, { mode: 'no-cors' }).then(r => cache.put(u, r)).catch(() => {})));
+    await Promise.all(LIBS.map(u => fetch(u, { mode: 'cors' }).then(r => { if (!r.ok) throw 0; return cache.put(u, r); })
+        .catch(() => fetch(u, { mode: 'no-cors' }).then(r => cache.put(u, r)).catch(() => {}))));
 }
 
 self.addEventListener('install', e => {
@@ -83,7 +83,9 @@ async function networkFirst(request, isPage) {
 // Libraries rarely change: use the saved copy at once, refresh it in the background
 async function savedFirst(request) {
     const cache = await caches.open(CACHE);
-    const saved = await cache.match(request);
+    let saved = await cache.match(request);
+    // A locked (opaque) copy can't be used by modules or CORS requests: fetch a real one instead
+    if (saved && saved.type === 'opaque' && request.mode !== 'no-cors') saved = null;
     const fresh = fetch(request).then(r => { if (r && (r.ok || r.type === 'opaque')) cache.put(request, r.clone()).catch(() => {}); return r; }).catch(() => null);
     return saved || (await fresh) || Response.error();
 }
