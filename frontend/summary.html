@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <script src="demo-mode.js?v=20261202a"></script>
+    <script src="demo-mode.js?v=20261210a"></script>
     <link rel="icon" type="image/png" href="assets/favicon.png">
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#000000">
@@ -209,7 +209,7 @@
 
     </main>
 
-    <script src="common.js?v=20261210f"></script>
+    <script src="common.js?v=20261210g"></script>
     <script src="account-menu.js?v=20261210c"></script>
     <script src="feedback.js?v=20261030c"></script>
     <script src="camera-capture.js?v=20261030c"></script>
@@ -411,6 +411,7 @@
 
             async function addFiles(fileList) {
                 let rejected = false;
+                const picked = [];
                 for (let file of Array.from(fileList)) {
                     const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
                     if (!isPdf && !isImage(file)) {
@@ -418,6 +419,11 @@
                         continue;
                     }
                     if (isImage(file) && window.NxCamera) file = await NxCamera.shrink(file);   // photos: smaller, faster upload
+                    picked.push(file);
+                }
+                // Same report as one already saved (or already chosen)? Ask before adding it again.
+                const keep = window.neutrixDupCheck ? await window.neutrixDupCheck(picked, prefix) : picked;
+                for (const file of keep) {
                     const duplicate = files.some(f => f.name === file.name && f.size === file.size);
                     if (!duplicate) {
                         files.push(file);
@@ -472,7 +478,7 @@
         setupUploader('morebill');
     </script>
     <script src="visuals.js?v=20261128a"></script>
-    <script src="summary.js?v=20261125a"></script>
+    <script src="summary.js?v=20261210a"></script>
     <script src="nx-charts.js?v=20261201b"></script>
     <script src="chat.js?v=20261030c"></script>
     <script src="nx-notify.js?v=20261209r"></script>

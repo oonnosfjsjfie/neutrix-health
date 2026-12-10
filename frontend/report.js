@@ -15,7 +15,7 @@ function loadingLine(text) {
 let selectedVersion = null;   // null = the current summary
 
 function versionLabel(kind) {
-    return kind === 'first' ? t('verFirst') : kind === 'update' ? t('verUpdate') : t('verRefresh');
+    return kind === 'first' ? t('verFirst') : kind === 'update' ? t('verUpdate') : kind === 'removed' ? t('verRemoved') : t('verRefresh');
 }
 
 function formatWhen(iso) {
@@ -43,7 +43,7 @@ function renderHistory() {
 
         const icon = document.createElement('div');
         icon.className = 'hist-icon';
-        icon.textContent = entry.kind === 'first' ? '📄' : entry.kind === 'update' ? '➕' : '🔄';
+        icon.textContent = entry.kind === 'first' ? '📄' : entry.kind === 'update' ? '➕' : entry.kind === 'removed' ? '🗑️' : '🔄';
 
         const body = document.createElement('div');
         body.className = 'hist-body';

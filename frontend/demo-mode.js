@@ -33,6 +33,9 @@
         return rawFetch(input, init);
     };
 
+    // 3b. The guided tour (small pop-ups pointing at what to try, page by page)
+    try { const t = document.createElement('script'); t.src = 'nx-demotour.js?v=20261210a'; t.defer = true; (document.head || document.documentElement).appendChild(t); } catch (e) {}
+
     // 4. Banner with "Exit demo"
     const ml = () => { try { return sessionStorage.getItem('neutrixLang') === 'Malayalam'; } catch (e) { return false; } };
     function banner() {
