@@ -23,7 +23,7 @@ SHORT = 160
 
 def _key(lang: str, text: str) -> str:
     # "v2": entries saved before translations were matched by number (some were paired with the wrong text) are skipped
-    return hashlib.sha1(f"v2|{lang}|{text}".encode()).hexdigest()[:32]
+    return hashlib.sha1(f"v3|{lang}|{text}".encode()).hexdigest()[:32]
 
 
 def _db():
@@ -75,6 +75,9 @@ def _plausible(src: str, dst: str) -> bool:
     if not dst.strip():
         return False
     n, m = len(src.strip()), len(dst.strip())
+    # one word (a name, a label) never turns into a whole phrase: that is another text's translation
+    if len(src.split()) == 1 and len(dst.split()) >= 3:
+        return False
     return m <= n * 3.5 + 24 and m >= min(n, 12) * 0.25
 
 

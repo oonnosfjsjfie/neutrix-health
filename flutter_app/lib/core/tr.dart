@@ -40,7 +40,7 @@ class Tr {
   static Map<String, String> _d(String lang) {
     if (_loadedFor != lang) {
       _loadedFor = lang;
-      final raw = KV.i.json('nxTr2_$lang');
+      final raw = KV.i.json('nxTr3_$lang');
       _dict = raw is Map ? raw.map((k, v) => MapEntry('$k', '$v')) : {};
       _queue.clear();
       _sent.clear();
@@ -87,7 +87,7 @@ class Tr {
         });
         // not saved online (device-only); the screen rebuilds when this changes
         if (d.length > 6000) d.clear();
-        KV.i.setJson('nxTr2_$lang', d);
+        KV.i.setJson('nxTr3_$lang', d);
       }
       // not translated this time: try again a little later
       for (final k in batch) {

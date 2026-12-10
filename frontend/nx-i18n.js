@@ -307,7 +307,7 @@
     // ---------- translating the page (Hindi / Tamil only) ----------
     // Hindi / Tamil everywhere; Malayalam too on pages written only in English (the home page sets NX_TR_ALL)
     const LANG = ui() || (window.NX_TR_ALL && current() === 'Malayalam' ? 'Malayalam' : null);
-    const CK = 'nxTr2_' + LANG; put('nxTr_' + LANG, null);   // v2: older saved translations could be paired with the wrong text
+    const CK = 'nxTr3_' + LANG; put('nxTr_' + LANG, null); put('nxTr2_' + LANG, null);   // v2: older saved translations could be paired with the wrong text
     let dict = {};
     if (LANG) { try { dict = JSON.parse(get(CK) || '{}') || {}; } catch (e) { dict = {}; } }
     const done = new WeakMap();             // text node -> the translation we put there
