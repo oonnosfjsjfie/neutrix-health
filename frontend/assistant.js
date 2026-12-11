@@ -211,6 +211,55 @@
     @keyframes nxaRip { to { transform: scale(3.4); opacity: 0; } }
     .nxa-target { outline: 3px solid #6366f1 !important; outline-offset: 3px !important; border-radius: 6px; transition: outline-color .2s; }
     @media (prefers-reduced-motion: reduce) { #nxa-cursor { transition-duration: .01s; } .nxa-orb, .nxa-mic.live { animation: none !important; } }
+    /* ===== Emma, the richer look (layout and behaviour unchanged) ===== */
+    #nxa-dock { border: 0; border-radius: 22px; isolation: isolate;
+        background: linear-gradient(180deg, rgba(255,255,255,.96), rgba(255,255,255,.92)) padding-box,
+                    linear-gradient(135deg, #8b5cf6, #3b82f6 45%, #06b6d4) border-box;
+        border: 1.5px solid transparent; backdrop-filter: blur(14px) saturate(1.4);
+        box-shadow: 0 24px 60px rgba(76, 29, 149, .22), 0 6px 18px rgba(15, 23, 42, .12); }
+    [data-theme="dark"] #nxa-dock { background: linear-gradient(180deg, rgba(17,19,28,.97), rgba(12,14,20,.95)) padding-box,
+                    linear-gradient(135deg, #8b5cf6, #3b82f6 45%, #06b6d4) border-box; border: 1.5px solid transparent; }
+    #nxa-dock::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 90px; z-index: -1; pointer-events: none; border-radius: 22px 22px 0 0;
+        background: radial-gradient(60% 120% at 15% 0%, rgba(139, 92, 246, .18), transparent 70%), radial-gradient(50% 120% at 90% 0%, rgba(6, 182, 212, .16), transparent 70%); }
+    .nxa-head { padding: 10px 10px 9px 14px; border-bottom: 1px solid rgba(139, 92, 246, .14); }
+    .nxa-orb { width: 34px; height: 34px; box-shadow: 0 0 0 4px rgba(56, 189, 248, .14), 0 6px 16px rgba(14, 116, 144, .35); }
+    .nxa-orb::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid transparent;
+        border-top-color: rgba(139, 92, 246, .7); border-right-color: rgba(6, 182, 212, .5); animation: nxaSpin 3.2s linear infinite; }
+    .nxa-orb::after { inset: 10px; }
+    .nxa-title { font-size: 15.5px; letter-spacing: -.01em; background: linear-gradient(90deg, #7c3aed, #2563eb 55%, #0891b2); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    [data-theme="dark"] .nxa-title { background-image: linear-gradient(90deg, #c4b5fd, #93c5fd 55%, #67e8f9); }
+    .nxa-status { display: flex; align-items: center; gap: 5px; }
+    .nxa-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, .18); flex: none; }
+    #nxa-dock[data-mode="listening"] .nxa-status::before { background: #ef4444; box-shadow: 0 0 0 3px rgba(239, 68, 68, .2); }
+    #nxa-dock[data-mode="thinking"] .nxa-status::before, #nxa-dock[data-mode="working"] .nxa-status::before { background: #f59e0b; animation: nxaBlink 1s infinite; }
+    .nxa-log { padding: 12px 12px 8px; gap: 9px;
+        background-image: radial-gradient(rgba(139, 92, 246, .07) 1px, transparent 1px); background-size: 18px 18px; }
+    .nxa-msg { padding: 9px 13px; border-radius: 18px; animation: nxaIn .28s cubic-bezier(.2, .9, .3, 1.15) both; box-shadow: 0 2px 8px rgba(15, 23, 42, .05); }
+    @keyframes nxaIn { from { opacity: 0; transform: translateY(6px) scale(.98); } }
+    .nxa-msg.ai { position: relative; margin-left: 26px; background: linear-gradient(135deg, rgba(139, 92, 246, .10), rgba(6, 182, 212, .08)); border: 1px solid rgba(139, 92, 246, .16); border-bottom-left-radius: 6px; }
+    .nxa-msg.ai::before { content: '✦'; position: absolute; left: -27px; bottom: 0; width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center;
+        font-size: 11px; color: #fff; background: radial-gradient(circle at 35% 30%, #a5b4fc, #6d28d9 55%, #0e7490); box-shadow: 0 3px 8px rgba(109, 40, 217, .35); }
+    [data-theme="dark"] .nxa-msg.ai { background: linear-gradient(135deg, rgba(139, 92, 246, .18), rgba(6, 182, 212, .12)); border-color: rgba(167, 139, 250, .22); }
+    .nxa-msg.me { background: linear-gradient(135deg, #6d28d9, #2563eb); color: #fff; border-bottom-right-radius: 6px; box-shadow: 0 6px 16px rgba(79, 70, 229, .3); }
+    [data-theme="dark"] .nxa-msg.me { background: linear-gradient(135deg, #7c3aed, #2563eb); color: #fff; }
+    .nxa-msg.note { animation: none; box-shadow: none; }
+    .nxa-chips { gap: 6px; padding: 2px 12px 8px; }
+    .nxa-chip { border: 1px solid rgba(139, 92, 246, .28); background: rgba(139, 92, 246, .06); border-radius: 99px; padding: 6px 12px; font-weight: 700; transition: transform .15s, background .15s, box-shadow .15s; }
+    .nxa-chip:hover { background: rgba(139, 92, 246, .14); transform: translateY(-1px); box-shadow: 0 4px 10px rgba(139, 92, 246, .18); }
+    .nxa-bar { gap: 8px; padding: 9px 10px 10px; border-top: 1px solid rgba(139, 92, 246, .14); }
+    .nxa-input { border-radius: 99px; padding: 10px 16px; border: 1.5px solid rgba(139, 92, 246, .25); background: rgba(127, 127, 127, .05); }
+    .nxa-input:focus { border-color: #8b5cf6; box-shadow: 0 0 0 4px rgba(139, 92, 246, .18); background: transparent; }
+    .nxa-mic { width: 44px; height: 44px; background: conic-gradient(from 210deg, #7c3aed, #2563eb, #06b6d4, #7c3aed); box-shadow: 0 6px 16px rgba(79, 70, 229, .4); transition: transform .15s; }
+    .nxa-mic:hover { transform: scale(1.06); }
+    .nxa-mic.live { background: radial-gradient(circle, #f87171, #dc2626); }
+    .nxa-opts { gap: 6px; padding: 0 10px 8px; }
+    .nxa-tog { border-radius: 99px; padding: 5px 10px; }
+    .nxa-tog[aria-pressed="true"] { background: linear-gradient(135deg, #7c3aed, #2563eb); border-color: transparent; }
+    .nxa-handle { border: 1.5px solid rgba(139, 92, 246, .35); color: #6d28d9; box-shadow: 0 -4px 14px rgba(109, 40, 217, .18); }
+    [data-theme="dark"] .nxa-handle { color: #c4b5fd; }
+    .nxa-go { border-radius: 99px; background: linear-gradient(135deg, #16a34a, #0d9488); box-shadow: 0 6px 14px rgba(22, 163, 74, .28); }
+    html.nx-monsoon #nxa-dock { background: var(--card-bg, #fff); border: 1.5px solid var(--border-color); }
+    @media (prefers-reduced-motion: reduce) { .nxa-orb::before, .nxa-msg { animation: none !important; } }
     `;
 
     const ICON = {
