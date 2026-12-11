@@ -4,11 +4,12 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'cloud.dart';
+import 'kids.dart';
 
 class Api {
   static Future<Map<String, dynamic>> post(String path, Map<String, dynamic> body, {Duration timeout = const Duration(seconds: 90)}) async {
     final r = await http
-        .post(Uri.parse('$kServer$path'), headers: {'Content-Type': 'application/json'}, body: jsonEncode(body))
+        .post(Uri.parse('$kServer$path'), headers: {'Content-Type': 'application/json', ...await Kids.authHeader()}, body: jsonEncode(body))
         .timeout(timeout);
     if (r.statusCode >= 400) throw Exception('Server error ${r.statusCode}');
     final j = jsonDecode(utf8.decode(r.bodyBytes));

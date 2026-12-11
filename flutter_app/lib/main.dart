@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'core/tr.dart';
 import 'core/safety.dart';
+import 'core/kids.dart';
 import 'core/alerts.dart';
 import 'core/care.dart';
 import 'core/cloud.dart';
@@ -74,7 +75,8 @@ Future<void> main() async {
   safe('family', () => Family.watchChanges());
   safe('widget', () => DoseWidget.start());
   safe('alerts', () => Alerts.start());
-  safe('safety', () => Safety.start());       // fall detection (when switched on in Profile)
+  safe('safety', () => Safety.start());
+  safe('kids', () => Kids.refresh(force: true));   // parental controls for under-18 accounts       // fall detection (when switched on in Profile)
   safe('distress', () {
     Distress.resume();
     Distress.onIncoming = showIncomingDistress;

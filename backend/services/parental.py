@@ -33,6 +33,37 @@ def _controls(c: dict) -> dict:
     return {"full": bool(c.get("full", DEFAULT["full"])), "monitor": bool(c.get("monitor", DEFAULT["monitor"])), "features": f}
 
 
+_tok = {}      # token → (uid, time): checking a sign-in costs a call, so remember it for 10 minutes
+_ctl = {}      # uid → (parental doc, time): the parent's choices, refreshed every 60 seconds
+
+
+def blocked(id_token: str, feature: str):
+    """The parent's name when this signed-in child may not use `feature` (else None)."""
+    import hashlib
+    now = time.time()
+    k = hashlib.sha1(id_token.encode()).hexdigest()
+    hit = _tok.get(k)
+    if hit and now - hit[1] < 600:
+        uid = hit[0]
+    else:
+        uid = _user(id_token)["uid"]
+        _tok[k] = (uid, now)
+        if len(_tok) > 5000:
+            _tok.clear()
+    c = _ctl.get(uid)
+    if not c or now - c[1] > 60:
+        d = _db().collection("parental").document(uid).get()
+        c = ((d.to_dict() if d.exists else {}) or {}, now)
+        _ctl[uid] = c
+    p = c[0]
+    if not p.get("parent"):
+        return None
+    ctl = _controls(p.get("controls"))
+    if ctl["full"] or ctl["features"].get(feature):
+        return None
+    return p.get("parentName") or "Your parent"
+
+
 def act(id_token: str, body: dict) -> dict:
     me = _user(id_token)
     db = _db()
@@ -61,9 +92,22 @@ def act(id_token: str, body: dict) -> dict:
     if action == "ping":       # the child's app reports what the parent may see (only when monitoring is on)
         d = mine.get()
         d = (d.to_dict() if d.exists else {}) or {}
-        if not d.get("parent") or not _controls(d.get("controls"))["monitor"]:
+        if not d.get("parent"):
             return {"saved": False}
         a = body.get("activity") or {}
+        if a.get("tried"):     # tried to open something switched off (or removed the lock): the parent always sees this
+            tries = ([{"what": str(a.get("tried"))[:60], "at": _now()}] + list(d.get("attempts") or []))[:8]
+            mine.set({"attempts": tries}, merge=True)
+            if "lock removed" in str(a.get("tried")):
+                try:
+                    send(db, d["parent"], f"⚠️ {d.get('childName') or 'Your child'} tried to get around parental controls",
+                         f"They tried to open {str(a.get('tried'))[:40]}. It stayed locked.", f"tamper|{uid}|{_now() // 600000}", "parent.html")
+                except Exception as e:
+                    print(f"[parental] notify: {e}")
+            if not a.get("page") or len(a) <= 2:
+                return {"saved": True}
+        if not _controls(d.get("controls"))["monitor"]:
+            return {"saved": False}
         clean = {"at": _now(), "page": str(a.get("page") or "")[:40],
                  "doses": {k: int(a.get("doses", {}).get(k) or 0) for k in ("taken", "due")} if isinstance(a.get("doses"), dict) else {},
                  "reading": {k: str(v)[:20] for k, v in (a.get("reading") or {}).items() if k in ("bp", "sugar", "pulse", "spo2", "temp", "weight", "at")},
@@ -111,7 +155,8 @@ def act(id_token: str, body: dict) -> dict:
                 continue
             ctl = _controls(p.get("controls"))
             out.append({"uid": cid, "name": p.get("childName") or k.get("name") or "", "controls": ctl,
-                        "activity": (p.get("activity") or None) if ctl["monitor"] else None, "since": p.get("at")})
+                        "activity": (p.get("activity") or None) if ctl["monitor"] else None, "since": p.get("at"),
+                        "attempts": p.get("attempts") or []})
         return {"kids": out}
 
     child = str(body.get("child") or "")
@@ -126,6 +171,7 @@ def act(id_token: str, body: dict) -> dict:
         ctl = _controls({**_controls(p.get("controls")), **(body.get("controls") or {}),
                          "features": {**_controls(p.get("controls"))["features"], **((body.get("controls") or {}).get("features") or {})}})
         ref.set({"controls": ctl, **({} if ctl["monitor"] else {"activity": None})}, merge=True)
+        _ctl.pop(child, None)
         try:
             send(db, child, "👨‍👩‍👧 Your parent changed your Neutrix settings", "Open Neutrix to see what changed.", f"parentset|{_now() // 60000}", "parent.html")
         except Exception as e:

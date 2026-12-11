@@ -145,6 +145,10 @@ class _EmmaWebState extends State<EmmaWeb> {
       for (final k in KV.i.keys) {
         if (k.toLowerCase().startsWith('neutrix')) data[k] = KV.i.get(k)!;
       }
+      for (final k in ['neutrixKidStatus', 'neutrixKidStatusAt']) {
+        final v = KV.i.get(k);
+        if (v != null) data[k] = v;
+      }
       data['neutrix_authenticated'] = 'true';
       if (Cloud.i.user?.email != null) data['neutrix_user_email'] = Cloud.i.user!.email!;
       await _js('try{const d=${jsonEncode(data)};for(const k in d)localStorage.setItem(k,d[k]);'

@@ -90,6 +90,7 @@
                 <div><b>${esc(ago(a.at))}</b><span>🕒 ${esc(L('last seen', 'അവസാനം കണ്ടത്'))}${a.page ? ' · ' + esc(a.page) : ''}</span></div></div>
                 ${a.symptoms && a.symptoms.length ? `<p style="margin:10px 0 0">🤒 ${esc(L('Symptoms in the last 2 days', 'കഴിഞ്ഞ 2 ദിവസത്തെ ലക്ഷണങ്ങൾ'))}: <b>${esc(a.symptoms.join(', '))}</b></p>` : ''}`
                 : `<p style="margin:6px 0 0;font-size:13.5px;color:var(--text-secondary)">${esc(L('Nothing yet. It appears when they open Neutrix.', 'ഇതുവരെ ഇല്ല. അവർ ന്യൂട്രിക്സ് തുറക്കുമ്പോൾ കാണാം.'))}</p>`}` : ''}
+            ${(k.attempts || []).length ? `<div class="pc-h4">🔒 ${esc(L('Tried to open (switched off)', 'ഓഫാക്കിയവ തുറക്കാൻ ശ്രമിച്ചു'))}</div><div class="pc-list">${k.attempts.slice(0, 5).map(t => `<div>${/lock removed/.test(t.what) ? '⚠️' : '•'} <b>${esc(t.what)}</b> · ${esc(ago(t.at))}</div>`).join('')}</div>` : ''}
             <div class="pc-h4">⚙️ ${esc(L('Controls', 'നിയന്ത്രണങ്ങൾ'))}</div>
             ${sw(c.monitor, L('Monitoring', 'നിരീക്ഷണം'), L('See their medicines taken, readings, symptoms and when they last used Neutrix.', 'മരുന്നുകൾ, റീഡിംഗുകൾ, ലക്ഷണങ്ങൾ കാണാം.'), 'data-set="monitor"')}
             ${sw(c.full, L('Whole Neutrix', 'മുഴുവൻ ന്യൂട്രിക്സ്'), c.full ? L('They can use everything.', 'എല്ലാം ഉപയോഗിക്കാം.') : L('Off: only kids\' pages (medicines, Medicine Quest, tracker, check-ups, emergency card, injury check) plus what you allow below.', 'ഓഫ്: കുട്ടികളുടെ പേജുകൾ മാത്രം, കൂടാതെ താഴെ അനുവദിക്കുന്നവ.'), 'data-set="full"')}

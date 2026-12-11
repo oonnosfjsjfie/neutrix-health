@@ -12,6 +12,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../core/cloud.dart';
+import '../core/kids.dart';
 import '../core/kv.dart';
 import '../core/local_web.dart';
 import '../core/voice.dart';
@@ -23,13 +24,21 @@ import 'issues.dart';
 import 'shell.dart';
 
 // Food Checker: the website's page (works offline from the bundled copy), checked against this person's reports.
-void openFoodCheck(BuildContext context) => Navigator.push(context, MaterialPageRoute(builder: (_) => WebFeature(title: T('Food Checker'), page: 'foodcheck.html')));
+void openFoodCheck(BuildContext context) {
+  if (!Kids.guard(context, page: 'foodcheck.html')) return;
+  Navigator.push(context, MaterialPageRoute(builder: (_) => WebFeature(title: T('Food Checker'), page: 'foodcheck.html')));
+}
 
 /// One of the main app's pages, inside the app (same design and functions as the main app).
-void openPage(BuildContext context, String page, String title) =>
-    Navigator.push(context, MaterialPageRoute(builder: (_) => WebFeature(title: title, page: page)));
+void openPage(BuildContext context, String page, String title) {
+  if (!Kids.guard(context, page: page)) return;
+  Navigator.push(context, MaterialPageRoute(builder: (_) => WebFeature(title: title, page: page)));
+}
 
-void openBody3d(BuildContext context) => Navigator.push(context, MaterialPageRoute(builder: (_) => const WebFeature(title: '3D View', page: 'body3d.html')));
+void openBody3d(BuildContext context) {
+  if (!Kids.guard(context, page: 'body3d.html')) return;
+  Navigator.push(context, MaterialPageRoute(builder: (_) => const WebFeature(title: '3D View', page: 'body3d.html')));
+}
 
 Future<void> openCoach(BuildContext context) async {
   await [Permission.camera].request();
@@ -223,6 +232,11 @@ class _WebFeatureState extends State<WebFeature> {
     // Firebase web settings for pages that read the database themselves (the Distress live map)
     final fb = KV.i.get('nxFbConfig');
     if (fb != null && !fb.contains('PASTE')) data['nxFbConfig'] = fb;
+    // the parent's choices for an under-18 account (the page shows the same locks)
+    for (final k in ['neutrixKidStatus', 'neutrixKidStatusAt']) {
+      final v = KV.i.get(k);
+      if (v != null) data[k] = v;
+    }
     data['neutrix_authenticated'] = 'true';
     if (Cloud.i.user?.email != null) data['neutrix_user_email'] = Cloud.i.user!.email!;
     // the person's data (the app's copy); the pages' own device settings stay

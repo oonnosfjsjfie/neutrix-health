@@ -17,6 +17,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
+import '../core/kids.dart';
 import '../core/cloud.dart';
 import '../core/kv.dart';
 import '../core/local_web.dart';
@@ -104,6 +105,7 @@ class _WebShellState extends State<WebShell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState s) {
     if (s == AppLifecycleState.resumed) {
       WebPages.check();
+      Kids.refresh();
       c.runJavaScript("dispatchEvent(new Event('focus'))").catchError((_) {});
     }
   }

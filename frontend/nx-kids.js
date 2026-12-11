@@ -6,7 +6,7 @@
 //    this off". Each feature switch (Emma, Ask Doctor, uploads, food checker, refills, sharing, 3D) is respected.
 //  • With "Monitoring" on, the app tells the parent (through the server) today's doses, latest reading, symptoms
 //    and the page in use, at most every 10 minutes.
-// Saved: neutrixAgeGroup 'kid' | 'adult' (synced), nxKidStatus (this device: the parent's choices, refreshed often).
+// Saved: neutrixAgeGroup 'kid' | 'adult' (synced), neutrixKidStatus (this device: the parent's choices, refreshed often).
 // =====================================================
 (function () {
     if (window.NxKids) return;
@@ -41,7 +41,7 @@
         if (get('neutrixAgeGroup') !== g) set('neutrixAgeGroup', g);
     }
     refreshAge();
-    const status = () => { try { return JSON.parse(get('nxKidStatus') || 'null'); } catch (e) { return null; } };
+    const status = () => { try { return JSON.parse(get('neutrixKidStatus') || 'null'); } catch (e) { return null; } };
     // a linked child stays a child until the parent removes the link (changing the birth date doesn't escape it)
     const isKid = () => get('neutrixAgeGroup') === 'kid' || !!(status() && status().linked);
 
@@ -61,12 +61,12 @@
     }
     async function pull(force) {
         if (!isKid()) return status();
-        const last = +(get('nxKidStatusAt') || 0);
-        if (!force && Date.now() - last < 5 * 60000) return status();
+        const last = +(get('neutrixKidStatusAt') || 0);
+        if (!force && Date.now() - last < 60000) return status();
         try {
             const s = await api({ action: 'status' });
-            set('nxKidStatus', JSON.stringify({ linked: s.linked, parentName: s.parentName || '', controls: s.controls || null }));
-            set('nxKidStatusAt', String(Date.now()));
+            set('neutrixKidStatus', JSON.stringify({ linked: s.linked, parentName: s.parentName || '', controls: s.controls || null }));
+            set('neutrixKidStatusAt', String(Date.now()));
             apply();
         } catch (e) {}
         return status();
@@ -102,6 +102,9 @@
         });
         // this page
         if (!allowed(page)) {
+            h.classList.add('nxk-locked');
+            if (!document.getElementById('nxkLockCss')) { const st = document.createElement('style'); st.id = 'nxkLockCss'; st.textContent = 'html.nxk-locked body > *:not(.nxk-block){display:none!important}html.nxk-locked body{overflow:hidden!important}'; document.head.appendChild(st); }
+            tried(page.replace('.html', ''));
             if (!document.querySelector('.nxk-block')) {
                 const b = document.createElement('div');
                 b.className = 'nxk-block';
@@ -110,7 +113,8 @@
                     <a href="index.html">🏠 ${esc(L('Back to my home', 'ഹോമിലേക്ക്'))}</a></div>`;
                 document.body.appendChild(b);
             }
-        } else document.querySelectorAll('.nxk-block').forEach(e => e.remove());
+            setTimeout(guardLock, 0);
+        } else { h.classList.remove('nxk-locked'); document.querySelectorAll('.nxk-block').forEach(e => e.remove()); }
         // the ribbon (dashboard and the parent page don't need the "link" nudge twice)
         const hero = document.querySelector('.nx-hero');
         if (hero && !document.querySelector('.nxk-ribbon') && page !== 'parent.html') {
@@ -121,6 +125,49 @@
                 : `<span class="m">🦊</span><span class="sp">${esc(L('Hi! You\'re under 18, so a parent should link to your account to keep you safe.', 'ഹായ്! 18 വയസ്സിൽ താഴെയായതിനാൽ ഒരു രക്ഷിതാവിനെ ബന്ധിപ്പിക്കുക.'))}</span><a href="parent.html">👨‍👩‍👧 ${esc(L('Link a parent', 'രക്ഷിതാവിനെ ബന്ധിപ്പിക്കുക'))}</a>`;
             hero.insertAdjacentElement('afterend', r);
         }
+    }
+
+    // ---------- if someone removes the lock (browser tools), put it back and tell the parent ----------
+    let watching = false;
+    function guardLock() {
+        if (watching) return;
+        watching = true;
+        const check = () => {
+            if (allowed(page)) return;
+            const h = document.documentElement;
+            const gone = !document.querySelector('.nxk-block') || !h.classList.contains('nxk-locked') || !document.getElementById('nxkLockCss');
+            if (gone) { tried(page.replace('.html', '') + ' (lock removed)', true); document.querySelectorAll('.nxk-block').forEach(e => e.remove()); apply(); }
+        };
+        new MutationObserver(check).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+        setInterval(check, 1500);
+    }
+    async function tried(what, force) {
+        const last = +(get('nxKidTriedAt') || 0);
+        if (!force && Date.now() - last < 60000) return;
+        set('nxKidTriedAt', String(Date.now()));
+        try { await api({ action: 'ping', activity: { page: page.replace('.html', ''), tried: what } }); } catch (e) {}
+    }
+    // every request to the Neutrix server carries the child's sign-in, so the server applies the parent's choices too
+    if (window.fetch && !window.fetch.__nxKid) {
+        const orig = window.fetch.bind(window);
+        const wrapped = async function (input, init) {
+            try {
+                const url = typeof input === 'string' ? input : (input && input.url) || '';
+                if (isKid() && /\/api\//.test(url) && !/\/api\/(parental|i18n|trusted)\b/.test(url) && window.NeutrixCloud) {
+                    const h = new Headers((init && init.headers) || (typeof input !== 'string' && input.headers) || {});
+                    if (!h.has('Authorization')) {
+                        const { auth } = await NeutrixCloud.init();
+                        const u = auth.currentUser;
+                        if (u) { h.set('Authorization', 'Bearer ' + await u.getIdToken()); init = { ...(init || {}), headers: h }; }
+                    }
+                }
+            } catch (e) {}
+            const r = await orig(input, init);
+            if (r.status === 403) r.clone().json().then(j => { if (j && j.blocked && window.NxDialog) NxDialog.alert({ icon: '🔒', title: L('Your parent turned this off', 'ഇത് നിങ്ങളുടെ രക്ഷിതാവ് ഓഫാക്കി'), text: L('Ask them if you need it.', 'ആവശ്യമെങ്കിൽ അവരോട് ചോദിക്കുക.') }); }).catch(() => {});
+            return r;
+        };
+        wrapped.__nxKid = true;
+        window.fetch = wrapped;
     }
 
     // ---------- monitoring ----------
@@ -155,6 +202,7 @@
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     document.addEventListener('neutrix:langchange', () => { document.querySelectorAll('.nxk-ribbon').forEach(e => e.remove()); apply(); });
-    addEventListener('storage', e => { if (e.key === 'neutrixAgeGroup') apply(); });
+    addEventListener('storage', e => { if (e.key === 'neutrixAgeGroup' || e.key === 'neutrixKidStatus') apply(); });
+    addEventListener('focus', () => pull(false).then(apply));
     window.NxKids = { isKid, status, pull, api, apply, allowed, refreshAge, ownerAge };
 })();

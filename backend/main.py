@@ -62,6 +62,33 @@ async def no_stale_pages(request, call_next):
     return response
 
 
+# Parental controls on the server too: a request from a linked under-18 account (it carries their sign-in) to a
+# feature their parent switched off is refused, whatever the page does. (services/parental.py)
+_PARENT_FEATURE = {
+    "/api/assistant": "emma", "/api/assistant/voice": "emma", "/api/assistant/live": "emma", "/api/assistant/voice/stream": "emma", "/api/ask": "emma",
+    "/api/food-estimate": "food", "/api/summarize": "upload", "/api/visuals": "upload", "/api/check-photo": "upload", "/api/compare": "upload",
+    "/api/body-map": "body3d", "/api/refill-quote": "refills", "/api/send-email": "doctor", "/api/progress-report": "doctor",
+}
+
+
+@app.middleware("http")
+async def parental_guard(request, call_next):
+    feature = _PARENT_FEATURE.get(request.url.path) if request.method == "POST" else None
+    auth = request.headers.get("authorization", "")
+    if feature and auth.lower().startswith("bearer "):
+        try:
+            from services import parental
+            import asyncio
+            blocked = await asyncio.to_thread(parental.blocked, auth[7:].strip(), feature)
+        except Exception as e:
+            print(f"[parental] guard: {e}")
+            blocked = None
+        if blocked:
+            return JSONResponse({"ok": False, "blocked": True, "message": f"{blocked or 'Your parent'} turned this off for your account.",
+                                 "error": "Your parent turned this off for your account."}, status_code=403)
+    return await call_next(request)
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],

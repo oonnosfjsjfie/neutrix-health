@@ -2,6 +2,8 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+
+import '../core/kids.dart';
 import 'package:flutter/services.dart';
 
 import '../core/api.dart';
@@ -32,7 +34,10 @@ class Shell extends StatefulWidget {
   /// The app frame's context (to open screens from Emma).
   static BuildContext? get host => _ShellState.current?.mounted == true ? _ShellState.current!.context : null;
   /// Opens Emma (full screen), from anywhere.
-  static void emma(BuildContext context) => EmmaWeb.openFull();
+  static void emma(BuildContext context) {
+    if (!Kids.guard(context, feature: 'emma')) return;
+    EmmaWeb.openFull();
+  }
   /// The screen on show, as the main app's page name (for Emma).
   static String screenName() {
     final t = _ShellState.current?.tab ?? 0;
