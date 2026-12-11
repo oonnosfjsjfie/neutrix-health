@@ -44,10 +44,16 @@ html.nx-elder :is(.nxdl-ai, .tile-num, .tile-owner, .nxdl-search, .nxdl-pin, .nx
 html.nx-elder .dash-tile.ai .tile-num::after { content: none !important; }
 
 /* ---------- side menu: short, big, easy to hit ---------- */
-html.nx-elder .nx-side-item { min-height: 54px; padding: 12px 14px !important; border-radius: 14px; gap: 14px; }
+html.nx-elder body:not(.nx-side-mini) .nx-side-item { min-height: 54px; padding: 12px 14px !important; border-radius: 14px; gap: 14px; }
+/* collapsed menu: big icons only, thin dividers instead of group names */
+html.nx-elder body.nx-side-mini { --side-w: 84px; }
+html.nx-elder body.nx-side-mini .nx-side-item { min-height: 56px; border-radius: 16px; justify-content: center; padding: 8px 0 !important; }
+html.nx-elder body.nx-side-mini .nx-side-item .nx-side-ic, html.nx-elder body.nx-side-mini .nx-side-item > span:first-child { font-size: 24px; }
+html.nx-elder body.nx-side-mini .nx-side-lbl { display: none !important; }
+html.nx-elder body.nx-side-mini .nx-side-grp { font-size: 0 !important; height: 1px; overflow: hidden; margin: 10px 10px !important; padding: 0 !important; background: var(--border-color); }
 html.nx-elder body.nx-has-side:not(.nx-side-mini) { --side-w: 284px; }
 html.nx-elder .nx-side-item .nx-side-lbl { font-size: 17px; font-weight: 700; color: var(--text-primary); white-space: normal; line-height: 1.25; }
-html.nx-elder .nx-side-grp { font-size: 12.5px !important; color: var(--text-secondary); margin: 18px 12px 6px !important; }
+html.nx-elder body:not(.nx-side-mini) .nx-side-grp { font-size: 12.5px !important; color: var(--text-secondary); margin: 18px 12px 6px !important; }
 html.nx-elder .nx-side-item.active, html.nx-elder .nx-side-item[aria-current="page"] { background: var(--elder-accent) !important; box-shadow: none !important; }
 html.nx-elder .nx-side-item.active .nx-side-lbl, html.nx-elder .nx-side-item[aria-current="page"] .nx-side-lbl { color: #fff !important; }
 /* only what matters day to day (everything else is still there with "Show the full dashboard" / Elder mode off) */
@@ -97,7 +103,7 @@ html.nx-elder .nx-tabbar .nx-tab span, html.nx-elder .nx-tab span { font-size: 1
 html.nx-elder .nx-appbar .nx-ab-title { font-size: 21px; }
 html.nx-elder.nx-indic .nx-tab span { font-size: 11.5px; }
 html.nx-elder.nx-indic .nx-appbar .nx-ab-title { font-size: 18px; }
-html.nx-elder.nx-indic .nx-side-item .nx-side-lbl { font-size: 15.5px; }
+html.nx-elder.nx-indic body:not(.nx-side-mini) .nx-side-item .nx-side-lbl { font-size: 15.5px; }
 
 /* the read-aloud button sits just right of the side menu on computers */
 @media (min-width: 900px) { html.nx-elder body.nx-has-side #nxsRead { left: calc(var(--side-w, 240px) + 18px); } }

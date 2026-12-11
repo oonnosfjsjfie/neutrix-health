@@ -374,7 +374,7 @@
     document.addEventListener('neutrix:personchange', () => setTimeout(mountIssues, 50));
     function elderSheet() {             // elder.css: Elder mode's own design, only loaded while it's on
         let l = document.getElementById('nxElderCss');
-        if (elderOn() && !l) { l = document.createElement('link'); l.id = 'nxElderCss'; l.rel = 'stylesheet'; l.href = 'elder.css?v=20261210f'; document.head.appendChild(l); }
+        if (elderOn() && !l) { l = document.createElement('link'); l.id = 'nxElderCss'; l.rel = 'stylesheet'; l.href = 'elder.css?v=20261211b'; document.head.appendChild(l); }
     }
     // plain words: "AI Discharge Summary" → "Discharge Summary" (the original comes back when Elder mode is off)
     function plainTitles() {
@@ -487,9 +487,9 @@
                 ${row('elder', elderOn(), '👵', L('Elder mode', 'മുതിർന്നവർക്കുള്ള മോഡ്'), L('A big, simple "My day" screen: today\'s medicines with one big "I took it" button, I need help, call family, talk to Emma, and everything read aloud in your language.', 'വലിയ ലളിതമായ "എന്റെ ദിവസം" സ്ക്രീൻ: ഇന്നത്തെ മരുന്നുകൾ, സഹായം, കുടുംബത്തെ വിളിക്കുക, എമ്മ, ഉറക്കെ വായിക്കൽ.'))}
                 ${row('fall', fallOn(), '🤸', L('Fall detection', 'വീഴ്ച കണ്ടെത്തൽ'), L('If your phone feels a fall and you don\'t answer in 30 seconds, Distress starts by itself and alerts your trusted people and family. Works while Neutrix is open.', 'ഫോൺ ഒരു വീഴ്ച അറിഞ്ഞാൽ 30 സെക്കൻഡിൽ മറുപടി ഇല്ലെങ്കിൽ ഡിസ്ട്രസ് തനിയെ തുടങ്ങും.'))}
                 ${fallOn() ? `<div class="nxs-sub"><button type="button" class="nxs-test" data-nxs-test>🧪 ${esc(L('Try it (nothing is sent)', 'പരീക്ഷിക്കുക (ഒന്നും അയയ്ക്കില്ല)'))}</button>${'DeviceMotionEvent' in window ? '' : `<span class="nxs-note">${esc(L('This device has no motion sensor: use it on your phone.', 'ഈ ഉപകരണത്തിൽ സെൻസർ ഇല്ല: ഫോണിൽ ഉപയോഗിക്കുക.'))}</span>`}</div>` : ''}
-                ${row('refill', !!STORES[s], '🛒', L('One-tap refills', 'ഒറ്റ ടാപ്പ് റീഫിൽ'), L('When a medicine is running low, an "Order" button opens it in your pharmacy app, or messages your own pharmacy on WhatsApp.', 'മരുന്ന് തീരാറാകുമ്പോൾ "ഓർഡർ" ബട്ടൺ ഫാർമസി ആപ്പ് തുറക്കും, അല്ലെങ്കിൽ നിങ്ങളുടെ ഫാർമസിക്ക് വാട്സ്ആപ്പ് അയയ്ക്കും.'))}
+                ${row('refill', !!STORES[s], '🛒', L('One-tap refills', 'ഒറ്റ ടാപ്പ് റീഫിൽ'), L('The Refills page: see when each medicine runs out, pick what to re-order and send the order to your pharmacy (delivery or pick-up).', 'റീഫിൽ പേജ്: ഓരോ മരുന്നും എപ്പോൾ തീരും, എന്ത് ഓർഡർ ചെയ്യണം, ഫാർമസിക്ക് അയയ്ക്കുക.'))}
                 ${STORES[s] ? `<div class="nxs-sub">${Object.keys(STORES).map(k => `<button type="button" class="nxs-chip${s === k ? ' on' : ''}" data-nxs-store="${k}" aria-pressed="${s === k}">${esc(k === 'local' ? L('🏪 My pharmacy', '🏪 എന്റെ ഫാർമസി') : STORES[k][0])}</button>`).join('')}
-                    ${s === 'local' ? `<input type="tel" inputmode="tel" data-nxs-phone placeholder="${esc(L('Pharmacy WhatsApp number', 'ഫാർമസി വാട്സ്ആപ്പ് നമ്പർ'))}" value="${esc(get('neutrixRefillPhone') || '')}">` : ''}</div>` : ''}
+                    ${s === 'local' ? `<input type="tel" inputmode="tel" data-nxs-phone placeholder="${esc(L('Pharmacy WhatsApp number', 'ഫാർമസി വാട്സ്ആപ്പ് നമ്പർ'))}" value="${esc(get('neutrixRefillPhone') || '')}">` : ''}<a class="nxs-chip" href="refills.html" style="text-decoration:none">🛒 ${esc(L('Open Refills →', 'റീഫിൽ തുറക്കുക →'))}</a></div>` : ''}
             </div>`;
         };
         draw();

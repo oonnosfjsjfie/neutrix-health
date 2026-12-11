@@ -226,7 +226,7 @@
         if (nb) nb.addEventListener('click', async () => { try { await Notification.requestPermission(); } catch (e) {} unlockSound(); render(); });
         $('cgView').querySelectorAll('.fam-rm').forEach(b => b.addEventListener('click', async () => {
             const c = b.dataset.code, en = entryOf(c);
-            if (!en.legacy && !confirm(L(`Stop looking after ${en.name || 'them'}? You will need a new code from them to see again.`, 'നോക്കുന്നത് നിർത്തണോ?'))) return;
+            if (!en.legacy && !await (window.NxDialog ? NxDialog.confirm({ danger: true, icon: '👋', title: L(`Stop looking after ${en.name || 'them'}?`, 'നോക്കുന്നത് നിർത്തണോ?'), text: L('You will need a new code from them to see again.', 'വീണ്ടും കാണാൻ അവരിൽ നിന്ന് പുതിയ കോഡ് വേണം.'), ok: L('Stop', 'നിർത്തുക') }) : confirm(L(`Stop looking after ${en.name || 'them'}?`, 'നോക്കുന്നത് നിർത്തണോ?')))) return;
             if (subs[c]) { subs[c](); delete subs[c]; }
             delete data[c];
             if (en.legacy) F.setWatching(F.watching().filter(x => x.id !== c)); else await F.leave(c);

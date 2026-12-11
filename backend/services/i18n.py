@@ -23,7 +23,7 @@ SHORT = 160
 
 def _key(lang: str, text: str) -> str:
     # "v2": entries saved before translations were matched by number (some were paired with the wrong text) are skipped
-    return hashlib.sha1(f"v3|{lang}|{text}".encode()).hexdigest()[:32]
+    return hashlib.sha1(f"v4|{lang}|{text}".encode()).hexdigest()[:32]
 
 
 def _db():
@@ -38,8 +38,12 @@ def _translate_batch(lang: str, texts: list) -> list:
     prompt = f"""You translate the screen text of "Neutrix Health", a recovery app for patients in India, into {LANGS[lang]}.
 Rules:
 - Simple, warm, everyday words that an elderly patient understands. Not formal or Sanskritised words.
+- SHORT: use the fewest words that keep the meaning; aim for about the same length as the English. Buttons, menu items,
+  tabs and titles (1-4 words) stay 1-4 words: pick the single common word people actually use ("Settings", "Tracker",
+  "Refills" → one word). Where speakers normally just say the English word (BP, sugar, app, PDF, dashboard, scan,
+  OK, online, WhatsApp, QR code, X-ray, ECG), keep it in English or write it in the script, whichever is more common.
 - Keep exactly as they are: numbers, dates, times, units (mg, mmHg, mg/dL, °F, %), medicine names and strengths,
-  phone numbers, web addresses, emojis, the names "Neutrix", "Emma", "Healing Score", "Health Connect", "ABHA",
+  phone numbers, web addresses, emojis, the names "Neutrix", "Neutrix Health", "Emma", "Healing Score", "Health Connect", "ABHA", "Medicine Quest",
   and anything inside {{curly}} or <angle> brackets.
 - Keep the meaning exactly; do not add or drop information. Keep Markdown (#, **, -, |) as it is.
 - If a text is already in {lang}, or is only a name or code, return it unchanged.
@@ -77,6 +81,9 @@ def _plausible(src: str, dst: str) -> bool:
     n, m = len(src.strip()), len(dst.strip())
     # one word (a name, a label) never turns into a whole phrase: that is another text's translation
     if len(src.split()) == 1 and len(dst.split()) >= 3:
+        return False
+    # a short label (2-4 words) never becomes a long sentence
+    if 2 <= len(src.split()) <= 4 and len(dst.split()) > len(src.split()) * 2 + 2:
         return False
     return m <= n * 3.5 + 24 and m >= min(n, 12) * 0.25
 

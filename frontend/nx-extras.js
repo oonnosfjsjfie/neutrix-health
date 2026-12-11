@@ -200,7 +200,7 @@
         if (btn) { btn.disabled = true; btn.textContent = L('Making the card…', 'കാർഡ് ഉണ്ടാക്കുന്നു…'); }
         try {
             const blob = await makeCard();
-            if (!blob) { alert(L('Upload your report first.', 'ആദ്യം റിപ്പോർട്ട് അപ്‌ലോഡ് ചെയ്യുക.')); return; }
+            if (!blob) { const m = L('Upload your report first.', 'ആദ്യം റിപ്പോർട്ട് അപ്‌ലോഡ് ചെയ്യുക.'); window.NxDialog ? NxDialog.alert({ icon: '📄', text: m }) : alert(m); return; }
             const name = 'Neutrix-summary.png';
             const text = L('My report, explained simply by Neutrix.', 'എന്റെ റിപ്പോർട്ട്, Neutrix ലളിതമായി വിശദീകരിച്ചത്.');
             if (window.NxNative && NxNative.shareFile) { await NxNative.shareFile(blob, name, text); return; }

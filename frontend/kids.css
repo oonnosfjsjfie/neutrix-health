@@ -1,0 +1,68 @@
+/* =====================================================
+   kids.css: Neutrix for under-18s (html.nx-kid). Bright, rounded, friendly, big touch targets, emoji-led.
+   Same pages and text (so every language still works); only the look changes. Never changes letter spacing.
+   ===================================================== */
+html.nx-kid:not(.nx-monsoon) {
+    --kid-a: #7c3aed; --kid-b: #06b6d4; --kid-c: #f59e0b; --kid-d: #ec4899;
+}
+html.nx-kid:not(.nx-monsoon) body {
+    background:
+        radial-gradient(900px 500px at 0% 0%, rgba(124, 58, 237, .10), transparent 60%),
+        radial-gradient(800px 500px at 100% 0%, rgba(6, 182, 212, .12), transparent 60%),
+        radial-gradient(700px 500px at 50% 100%, rgba(245, 158, 11, .10), transparent 60%),
+        var(--bg-primary, #fbfaf7) !important;
+}
+html.nx-kid body, html.nx-kid button, html.nx-kid input, html.nx-kid textarea, html.nx-kid select {
+    font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", Inter, system-ui, sans-serif;
+}
+/* cards: bubbly */
+html.nx-kid .ehr-card, html.nx-kid .patient-card, html.nx-kid .dash-tile, html.nx-kid .nxc-section, html.nx-kid .rf-med, html.nx-kid .tp-tile, html.nx-kid .ex-card {
+    border-radius: 26px !important;
+}
+html.nx-kid:not(.nx-monsoon) .ehr-card { border: 2px solid rgba(124, 58, 237, .14) !important; box-shadow: 0 14px 34px rgba(124, 58, 237, .08) !important; }
+/* headings: a little colour */
+html.nx-kid:not(.nx-monsoon) :is(.nx-hero-title, .nx-hero .dash-title) {
+    background: linear-gradient(90deg, var(--kid-a), var(--kid-b) 55%, var(--kid-c)); -webkit-background-clip: text; background-clip: text; color: transparent !important;
+}
+html.nx-kid .nx-eyebrow::before { content: '🌈 '; }
+/* buttons: big, round, bouncy */
+html.nx-kid :is(.btn-primary, a.btn-primary, button[type="submit"], .rf-go, .nxs-order) {
+    border-radius: 18px !important; min-height: 48px;
+    background: linear-gradient(135deg, var(--kid-a, #7c3aed), var(--kid-b, #06b6d4)) !important; color: #fff !important; border: 0 !important;
+    box-shadow: 0 8px 0 rgba(76, 29, 149, .25), 0 12px 24px rgba(124, 58, 237, .22) !important; transition: transform .12s ease, box-shadow .12s ease !important;
+}
+html.nx-kid :is(.btn-primary, a.btn-primary, button[type="submit"], .rf-go):active { transform: translateY(4px); box-shadow: 0 3px 0 rgba(76, 29, 149, .25) !important; }
+html.nx-kid :is(.btn-secondary, a.btn-secondary) { border-radius: 18px !important; min-height: 46px; border-width: 2px !important; }
+html.nx-kid input, html.nx-kid textarea, html.nx-kid select { border-radius: 16px !important; }
+/* side menu: colourful pills */
+html.nx-kid:not(.nx-monsoon) .nx-side-item { border-radius: 16px; }
+html.nx-kid:not(.nx-monsoon) .nx-side-item.active, html.nx-kid:not(.nx-monsoon) .nx-side-item[aria-current="page"] {
+    background: linear-gradient(135deg, var(--kid-a), var(--kid-b)) !important; box-shadow: 0 8px 20px rgba(124, 58, 237, .3) !important;
+}
+html.nx-kid:not(.nx-monsoon) .nx-side-item.active .nx-side-lbl { color: #fff !important; }
+html.nx-kid .nx-side-ic { font-size: 1.2em; }
+/* phone tabs */
+html.nx-kid:not(.nx-monsoon) .nx-tab.active, html.nx-kid:not(.nx-monsoon) .nx-tab[aria-current="page"] { color: var(--kid-a) !important; }
+/* ticks: a pop when a dose is taken */
+html.nx-kid .dose-row input[type="checkbox"]:checked { transform: scale(1.15); transition: transform .2s cubic-bezier(.2, .9, .3, 1.6); }
+/* hide grown-up extras */
+html.nx-kid .nx-kid-hide { display: none !important; }
+/* the kids' ribbon at the top of each page */
+.nxk-ribbon { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 auto 14px; max-width: 1100px; padding: 10px 16px; border-radius: 20px;
+    background: linear-gradient(135deg, rgba(124, 58, 237, .12), rgba(6, 182, 212, .12)); border: 2px dashed rgba(124, 58, 237, .3); font: 700 14px ui-rounded, Inter, system-ui, sans-serif; color: var(--text-primary); }
+.nxk-ribbon .m { font-size: 28px; animation: nxkWave 2.4s ease-in-out infinite; transform-origin: 70% 70%; }
+@keyframes nxkWave { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(14deg); } 20%, 40% { transform: rotate(-8deg); } }
+.nxk-ribbon .sp { flex: 1; min-width: 120px; }
+.nxk-ribbon a { padding: 8px 14px; border-radius: 14px; background: #7c3aed; color: #fff !important; text-decoration: none; font-weight: 800; }
+/* "your parent turned this off" */
+.nxk-block { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; padding: 20px; background: var(--bg-primary, #fbfaf7); }
+[data-theme="dark"] .nxk-block { background: #0b0f17; }
+.nxk-block .box { max-width: 420px; text-align: center; font-family: ui-rounded, Inter, system-ui, sans-serif; color: var(--text-primary); }
+.nxk-block .big { font-size: 74px; animation: nxkWave 2.4s ease-in-out infinite; }
+.nxk-block h2 { margin: 10px 0 6px; font: 800 24px ui-rounded, Inter, sans-serif; }
+.nxk-block p { margin: 0 0 18px; opacity: .8; line-height: 1.5; }
+.nxk-block a { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 22px; border-radius: 18px; color: #fff; text-decoration: none; font-weight: 800;
+    background: linear-gradient(135deg, #7c3aed, #06b6d4); box-shadow: 0 8px 0 rgba(76, 29, 149, .25); }
+/* features the parent turned off disappear from menus */
+html.nx-kid.nxk-no-emma :is(.nxa-btn, .nx-tab-emma, .nx-tab[data-tab="emma"], #nxsEmma) { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .nxk-ribbon .m, .nxk-block .big { animation: none; } }

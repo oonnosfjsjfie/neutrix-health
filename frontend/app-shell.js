@@ -47,7 +47,7 @@
             tools: 'Recovery tools', account: 'Account & settings',
             upload: 'AI Summary', report: 'Reports', medplan: 'Medicine plan', schedule: 'Daily medicines', checkups: 'Check-ups',
             improvements: 'Improvements', exercise: 'Exercise coach', tracking: 'Recovery tracker', briefing: 'Ask Doctor',
-            progress: 'Progress report', body3d: '3D View', care: 'My Care', careflow: 'My Recovery Path', foodcheck: 'Food Checker', doctorcard: 'Doctor card', emergencycard: 'Emergency card', family: 'Family sharing', privacy: 'Privacy & data', issues: 'My issues', profile: 'My profile', settings: 'Settings', trusted: 'Trusted people', caregiver: 'Looking after', admin: 'Admin',
+            progress: 'Progress report', body3d: '3D View', care: 'My Care', careflow: 'My Recovery Path', foodcheck: 'Food Checker', doctorcard: 'Doctor card', emergencycard: 'Emergency card', family: 'Family sharing', privacy: 'Privacy & data', issues: 'My issues', profile: 'My profile', settings: 'Settings', trusted: 'Trusted people', caregiver: 'Looking after', admin: 'Admin', refills: 'Refills', injury: 'Injury check', quest: 'Medicine Quest', parent: 'Parental controls', hospitals: 'Hospitals near me',
             dashboard: 'Home', language: 'മലയാളം', dark: 'Dark mode', light: 'Light mode', problem: 'Report a problem',
             signout: 'Sign out', signingOut: 'Signing out…', back: 'Back', close: 'Close', pickIssue: 'Pick a medical issue first.',
             reminders: 'Medicine reminders', speak: 'Speak reminders aloud', lock: 'Fingerprint lock', on: 'On', off: 'Off', policy: 'Privacy policy', perms: 'App permissions', familyHub: 'Family hub: whose health', readable: 'Easy reading', upd: 'Check for updates', updChecking: 'Checking…', updNone: 'You have the latest version ✓', updReady: 'Update ready, tap Update now at the top', updApk: 'New app version found', updOff: 'No internet. Try again later', updErr: 'Could not check. Try again'
@@ -57,7 +57,7 @@
             tools: 'റിക്കവറി ടൂളുകൾ', account: 'അക്കൗണ്ട് & ക്രമീകരണങ്ങൾ',
             upload: 'AI സംഗ്രഹം', report: 'റിപ്പോർട്ടുകൾ', medplan: 'മരുന്ന് പ്ലാൻ', schedule: 'ദിവസേനയുള്ള മരുന്നുകൾ', checkups: 'പരിശോധനകൾ',
             improvements: 'പുരോഗതി', exercise: 'വ്യായാമ സഹായി', tracking: 'റിക്കവറി ട്രാക്കർ', briefing: 'ഡോക്ടറോട് ചോദിക്കുക',
-            progress: 'പുരോഗതി റിപ്പോർട്ട്', body3d: '3D വ്യൂ', care: 'എന്റെ പരിചരണം', careflow: 'രോഗമുക്തി വഴി', foodcheck: 'ഭക്ഷണ പരിശോധന', doctorcard: 'ഡോക്ടർ കാർഡ്', emergencycard: 'എമർജൻസി കാർഡ്', family: 'കുടുംബം', privacy: 'സ്വകാര്യത', issues: 'എന്റെ പ്രശ്നങ്ങൾ', profile: 'എന്റെ പ്രൊഫൈൽ', settings: 'ക്രമീകരണങ്ങൾ', trusted: 'വിശ്വസ്തർ', caregiver: 'ശ്രദ്ധിക്കുന്നവർ', admin: 'അഡ്മിൻ',
+            progress: 'പുരോഗതി റിപ്പോർട്ട്', body3d: '3D വ്യൂ', care: 'എന്റെ പരിചരണം', careflow: 'രോഗമുക്തി വഴി', foodcheck: 'ഭക്ഷണ പരിശോധന', doctorcard: 'ഡോക്ടർ കാർഡ്', emergencycard: 'എമർജൻസി കാർഡ്', family: 'കുടുംബം', privacy: 'സ്വകാര്യത', issues: 'എന്റെ പ്രശ്നങ്ങൾ', profile: 'എന്റെ പ്രൊഫൈൽ', settings: 'ക്രമീകരണങ്ങൾ', trusted: 'വിശ്വസ്തർ', caregiver: 'ശ്രദ്ധിക്കുന്നവർ', admin: 'അഡ്മിൻ', refills: 'റീഫിൽ', injury: 'പരിക്ക് പരിശോധന', quest: 'മരുന്ന് ക്വസ്റ്റ്', parent: 'രക്ഷാകർതൃ നിയന്ത്രണം', hospitals: 'അടുത്തുള്ള ആശുപത്രി',
             dashboard: 'ഹോം', language: 'English', dark: 'ഡാർക്ക് മോഡ്', light: 'ലൈറ്റ് മോഡ്', problem: 'പ്രശ്നം റിപ്പോർട്ട് ചെയ്യുക',
             signout: 'സൈൻ ഔട്ട്', signingOut: 'സൈൻ ഔട്ട് ചെയ്യുന്നു…', back: 'പിന്നോട്ട്', close: 'അടയ്ക്കുക', pickIssue: 'ആദ്യം ഒരു പ്രശ്നം തിരഞ്ഞെടുക്കുക.',
             reminders: 'മരുന്ന് ഓർമ്മപ്പെടുത്തൽ', speak: 'ഓർമ്മപ്പെടുത്തൽ ഉറക്കെ പറയുക', lock: 'ഫിംഗർപ്രിന്റ് ലോക്ക്', on: 'ഓൺ', off: 'ഓഫ്', policy: 'സ്വകാര്യതാ നയം', perms: 'ആപ്പ് അനുമതികൾ', familyHub: 'കുടുംബം: ആരുടെ ആരോഗ്യം', readable: 'എളുപ്പത്തിൽ വായിക്കാൻ', upd: 'അപ്ഡേറ്റ് പരിശോധിക്കുക', updChecking: 'പരിശോധിക്കുന്നു…', updNone: 'ഏറ്റവും പുതിയ പതിപ്പാണ് ✓', updReady: 'അപ്ഡേറ്റ് തയ്യാർ, മുകളിൽ Update now അമർത്തുക', updApk: 'പുതിയ ആപ്പ് പതിപ്പ് ലഭ്യമാണ്', updOff: 'ഇന്റർനെറ്റ് ഇല്ല', updErr: 'പരിശോധിക്കാനായില്ല, വീണ്ടും ശ്രമിക്കുക'
@@ -72,7 +72,7 @@
         'index.html': 'dashboard', 'summary.html': 'upload', 'report.html': 'report', 'medplan.html': 'medplan',
         'schedule.html': 'schedule', 'checkups.html': 'checkups', 'improvements.html': 'improvements', 'exercise.html': 'exercise',
         'tracking.html': 'tracking', 'briefing.html': 'briefing', 'progress.html': 'progress', 'issues.html': 'issues', 'body3d.html': 'body3d', 'care.html': 'care', 'doctor-card.html': 'doctorcard', 'emergency-card.html': 'emergencycard', 'family.html': 'family', 'privacy.html': 'privacy', 'careflow.html': 'careflow', 'foodcheck.html': 'foodcheck',
-        'profile.html': 'profile', 'admin.html': 'admin', 'signin.html': 'signin', 'settings.html': 'settings', 'trusted.html': 'trusted', 'caregiver.html': 'caregiver'
+        'profile.html': 'profile', 'admin.html': 'admin', 'signin.html': 'signin', 'settings.html': 'settings', 'trusted.html': 'trusted', 'caregiver.html': 'caregiver', 'refills.html': 'refills', 'injury.html': 'injury', 'quest.html': 'quest', 'parent.html': 'parent'
     };
     const page = PAGE_BY_FILE[page0] || 'other';
     const ROOTS = ['dashboard', 'issues', 'signin'];
@@ -415,7 +415,7 @@
         card.querySelector('.mx-sos-card-n').textContent = [prof.patientName || firstName() || 'Neutrix', prof.age, prof.bloodGroup].filter(Boolean).join(' · ');
         try {
             await loadOnce('history.js?v=20261126a', () => window.NxHist);
-            await loadOnce('nx-care.js?v=20261127c', () => window.NxCare);
+            await loadOnce('nx-care.js?v=20261211b', () => window.NxCare);
             await loadOnce('doctor-card.js?v=20261128s', () => window.NxEmergency);
             const d = (await NxEmergency.build()).data || {};
             const W = { bleed: M ? 'രക്തം നേർപ്പിക്കുന്ന മരുന്ന്' : 'On blood thinners', sugar: M ? 'ഷുഗർ കുറയാം' : 'Low sugar risk', device: '' };
@@ -475,6 +475,10 @@
             ['🩺', 'tracking', 'tracking.html'],
             ['✉️', 'briefing', 'briefing.html'],            ['📊', 'progress', 'progress.html'],
             hasReport() && ['🛡️', 'care', 'care.html'],
+            hasReport() && ['🛒', 'refills', 'refills.html'],
+            hasReport() && ['🎮', 'quest', 'quest.html'],
+            ['🩹', 'injury', 'injury.html'],
+            ['🏥', 'hospitals', 'https://www.google.com/maps/search/hospitals+near+me'],
             hasReport() && ['🧭', 'careflow', 'careflow.html'],
             ['🍽️', 'foodcheck', 'foodcheck.html'],
             ['🆘', 'emergencycard', 'emergency-card.html'],
@@ -507,7 +511,7 @@
             <div class="nx-sheet" role="dialog" aria-modal="true">
                 <div class="nx-sheet-grip"></div>
                 ${tools.length ? `<div class="nx-sheet-title">${esc(t('tools'))}</div>
-                <div class="nx-sheet-grid">${tools.map(([ic, k, href]) => `<a class="nx-tool${PAGE_BY_FILE[href] === page ? ' here' : ''}" href="${href}"><span class="nx-tool-ic">${ic}</span><span>${esc(t(k))}</span></a>`).join('')}</div>` : ''}
+                <div class="nx-sheet-grid">${tools.map(([ic, k, href]) => `<a class="nx-tool${PAGE_BY_FILE[href] === page ? ' here' : ''}" href="${href}"${/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : ''}><span class="nx-tool-ic">${ic}</span><span>${esc(t(k))}</span></a>`).join('')}</div>` : ''}
                 <div class="nx-sheet-title">${esc(t('account'))}</div>
                 <div class="nx-sheet-list">${rows.map(([ic, label, href]) => `<a class="nx-row" href="${href}"><span class="nx-row-ic">${ic}</span><span>${esc(label)}</span><span class="nx-row-go">›</span></a>`).join('')}</div>
             </div>`;

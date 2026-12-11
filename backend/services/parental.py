@@ -1,0 +1,143 @@
+"""
+Parental controls for under-18 accounts.
+A child (their own patient profile says they are under 18) makes a 6-digit link code; a parent types it in Parental
+controls and becomes that child's parent in Neutrix. Both become each other's trusted people (so the parent gets the
+child's Distress alerts). The parent then decides:
+  full      – the child can use the whole of Neutrix (True) or only the kids' set of pages (False)
+  monitor   – the parent sees the child's activity: medicines taken today, latest readings, symptoms, last seen
+  features  – switches for Emma (AI chat), Ask Doctor messages, uploading reports, food checker, refills/ordering,
+              sharing & trusted people, 3D body
+Only the server reads and writes (checked with the person's sign-in).
+  parental/{childUid}: { parent, parentName, parentEmail, childName, controls, activity, at }
+  parentalCodes/{code}: { child, name, exp }
+  parentalKids/{parentUid}: { kids: { childUid: { name, at } } }
+"""
+import random
+import time
+
+from services.push import _db, send
+from services.trusted import _user, _clean_name
+
+DEFAULT = {"full": False, "monitor": True,
+           "features": {"emma": True, "doctor": True, "upload": False, "food": True, "refills": False, "sharing": False, "body3d": True}}
+FEATURES = set(DEFAULT["features"].keys())
+
+
+def _now():
+    return int(time.time() * 1000)
+
+
+def _controls(c: dict) -> dict:
+    c = c or {}
+    f = {k: bool((c.get("features") or {}).get(k, DEFAULT["features"][k])) for k in FEATURES}
+    return {"full": bool(c.get("full", DEFAULT["full"])), "monitor": bool(c.get("monitor", DEFAULT["monitor"])), "features": f}
+
+
+def act(id_token: str, body: dict) -> dict:
+    me = _user(id_token)
+    db = _db()
+    uid = me["uid"]
+    name = _clean_name(body.get("name"), me["email"])
+    action = str(body.get("action") or "status")
+    mine = db.collection("parental").document(uid)
+
+    # ---------- child side ----------
+    if action == "status":
+        d = mine.get()
+        d = (d.to_dict() if d.exists else {}) or {}
+        if not d.get("parent"):
+            return {"linked": False}
+        return {"linked": True, "parentName": d.get("parentName") or "", "controls": _controls(d.get("controls"))}
+
+    if action == "code":
+        if mine.get().to_dict() and (mine.get().to_dict() or {}).get("parent"):
+            raise ValueError("You are already linked to a parent.")
+        for old in db.collection("parentalCodes").where("child", "==", uid).stream():
+            old.reference.delete()
+        code = f"{random.randint(0, 999999):06d}"
+        db.collection("parentalCodes").document(code).set({"child": uid, "name": name, "email": me["email"], "exp": _now() + 24 * 3600 * 1000})
+        return {"code": code, "exp": _now() + 24 * 3600 * 1000}
+
+    if action == "ping":       # the child's app reports what the parent may see (only when monitoring is on)
+        d = mine.get()
+        d = (d.to_dict() if d.exists else {}) or {}
+        if not d.get("parent") or not _controls(d.get("controls"))["monitor"]:
+            return {"saved": False}
+        a = body.get("activity") or {}
+        clean = {"at": _now(), "page": str(a.get("page") or "")[:40],
+                 "doses": {k: int(a.get("doses", {}).get(k) or 0) for k in ("taken", "due")} if isinstance(a.get("doses"), dict) else {},
+                 "reading": {k: str(v)[:20] for k, v in (a.get("reading") or {}).items() if k in ("bp", "sugar", "pulse", "spo2", "temp", "weight", "at")},
+                 "symptoms": [str(s)[:60] for s in (a.get("symptoms") or [])][:6],
+                 "issue": str(a.get("issue") or "")[:80], "streak": int(a.get("streak") or 0)}
+        mine.set({"activity": clean, "childName": name}, merge=True)
+        return {"saved": True}
+
+    # ---------- parent side ----------
+    if action == "link":
+        code = "".join(ch for ch in str(body.get("code") or "") if ch.isdigit())[:6]
+        ref = db.collection("parentalCodes").document(code)
+        c = ref.get()
+        c = (c.to_dict() if c.exists else None)
+        if not c or c.get("exp", 0) < _now():
+            raise ValueError("That code is wrong or has expired. Ask your child to make a new one.")
+        child = c["child"]
+        if child == uid:
+            raise ValueError("That's your own code.")
+        child_name = _clean_name(c.get("name"), c.get("email") or "")
+        now = _now()
+        batch = db.batch()
+        batch.set(db.collection("parental").document(child), {"parent": uid, "parentName": name, "parentEmail": me["email"], "childName": child_name,
+                                                             "controls": DEFAULT, "at": now}, merge=True)
+        batch.set(db.collection("parentalKids").document(uid), {"kids": {child: {"name": child_name, "at": now}}}, merge=True)
+        # trusted both ways, so Distress reaches the parent
+        batch.set(db.collection("trusted").document(uid), {"name": name, "email": me["email"], "people": {child: {"name": child_name, "email": c.get("email") or "", "status": "accepted", "at": now}}}, merge=True)
+        batch.set(db.collection("trusted").document(child), {"people": {uid: {"name": name, "email": me["email"], "status": "accepted", "at": now}}}, merge=True)
+        batch.delete(ref)
+        batch.commit()
+        try:
+            send(db, child, f"👨‍👩‍👧 {name} is now your parent in Neutrix", "They can help keep your health safe. Your Distress alerts reach them too.", f"parent|{uid}", "parent.html")
+        except Exception as e:
+            print(f"[parental] notify: {e}")
+        return {"ok": True, "child": child, "childName": child_name}
+
+    if action == "kids":
+        d = db.collection("parentalKids").document(uid).get()
+        kids = ((d.to_dict() if d.exists else {}) or {}).get("kids") or {}
+        out = []
+        for cid, k in kids.items():
+            p = db.collection("parental").document(cid).get()
+            p = (p.to_dict() if p.exists else {}) or {}
+            if p.get("parent") != uid:
+                continue
+            ctl = _controls(p.get("controls"))
+            out.append({"uid": cid, "name": p.get("childName") or k.get("name") or "", "controls": ctl,
+                        "activity": (p.get("activity") or None) if ctl["monitor"] else None, "since": p.get("at")})
+        return {"kids": out}
+
+    child = str(body.get("child") or "")
+    ref = db.collection("parental").document(child or "-")
+    p = ref.get()
+    p = (p.to_dict() if p.exists else {}) or {}
+    if action == "unlink" and child == "" and p == {}:
+        raise ValueError("Who?")
+    if p.get("parent") != uid:
+        raise PermissionError("Only the parent can change this.")
+    if action == "set":
+        ctl = _controls({**_controls(p.get("controls")), **(body.get("controls") or {}),
+                         "features": {**_controls(p.get("controls"))["features"], **((body.get("controls") or {}).get("features") or {})}})
+        ref.set({"controls": ctl, **({} if ctl["monitor"] else {"activity": None})}, merge=True)
+        try:
+            send(db, child, "👨‍👩‍👧 Your parent changed your Neutrix settings", "Open Neutrix to see what changed.", f"parentset|{_now() // 60000}", "parent.html")
+        except Exception as e:
+            print(f"[parental] notify: {e}")
+        return {"controls": ctl}
+    if action == "unlink":
+        from google.cloud.firestore_v1 import DELETE_FIELD
+        ref.delete()
+        db.collection("parentalKids").document(uid).set({"kids": {child: DELETE_FIELD}}, merge=True)
+        try:
+            send(db, child, "👨‍👩‍👧 Parental controls were turned off", "You can use Neutrix fully now.", f"parentoff|{_now()}", "index.html")
+        except Exception as e:
+            print(f"[parental] notify: {e}")
+        return {"ok": True}
+    raise ValueError("Unknown action.")

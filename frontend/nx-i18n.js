@@ -7,8 +7,10 @@
 // The 🌐 language button on every page opens a menu with all four languages.
 // =====================================================
 // Elder mode's design, before the page draws (no flash of the normal design). The rest is in nx-safety.js.
+(function () { try { let k = localStorage.getItem('neutrixAgeGroup') === 'kid'; try { k = k || !!(JSON.parse(localStorage.getItem('nxKidStatus') || 'null') || {}).linked; } catch (e) {} if (k) { document.documentElement.classList.add('nx-kid'); if (!document.getElementById('nxKidsCss')) { const l = document.createElement('link'); l.id = 'nxKidsCss'; l.rel = 'stylesheet'; l.href = 'kids.css?v=20261211b'; document.head.appendChild(l); } } } catch (e) {} })();
 (function () { try { if (localStorage.getItem('neutrixElder') === '1') { document.documentElement.classList.add('nx-elder');
-    if (!document.getElementById('nxElderCss')) { const l = document.createElement('link'); l.id = 'nxElderCss'; l.rel = 'stylesheet'; l.href = 'elder.css?v=20261210f'; document.head.appendChild(l); } } } catch (e) {} })();
+    if (!document.getElementById('nxElderCss')) { const l = document.createElement('link'); l.id = 'nxElderCss'; l.rel = 'stylesheet'; l.href = 'elder.css?v=20261211b'; document.head.appendChild(l); } } } catch (e) {} })();
+(function () { try { if (!window.NxDialog && !document.getElementById('nxDialogJs')) { const s = document.createElement('script'); s.id = 'nxDialogJs'; s.src = 'nx-dialog.js?v=20261211a'; (document.head || document.documentElement).appendChild(s); } } catch (e) {} })();
 (function () {
     if (window.NxLang) return;
     const LANGS = [
@@ -76,6 +78,12 @@
     /* phone app bar: a long page name may use two lines instead of being cut */
     html.nx-indic .nx-ab-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 17px; line-height: 1.18; overflow-wrap: break-word; }
     html.nx-indic .nx-ab-sub { font-size: 11.5px; }
+    /* Indic scripts are taller and wider: big display text steps down so a heading stays a heading, not a wall */
+    html.nx-indic .hero-title { font-size: clamp(32px, 4.6vw, 52px) !important; line-height: 1.25 !important; letter-spacing: 0 !important; }
+    html.nx-indic .serif-heading { font-size: clamp(24px, 2.8vw, 32px) !important; line-height: 1.3 !important; letter-spacing: 0 !important; }
+    html.nx-indic .nx-hero-title { font-size: clamp(24px, 3.2vw, 36px) !important; line-height: 1.25 !important; letter-spacing: 0 !important; }
+    html.nx-indic .metric-number, html.nx-indic .qs-hero h2, html.nx-indic .rf-hero h1 { letter-spacing: 0 !important; }
+    html.nx-indic .footer-watermark { display: none; }
     /* Easy reading's extra letter spacing breaks Hindi, Tamil and Malayalam letters apart: none for them */
     html.nx-indic.nx-readable body, html.nx-indic.nx-readable body * { letter-spacing: 0 !important; word-spacing: normal !important; }
     /* phone bottom tabs: a long name uses two short lines instead of "…" (icon a touch smaller to make room) */
@@ -307,7 +315,7 @@
     // ---------- translating the page (Hindi / Tamil only) ----------
     // Hindi / Tamil everywhere; Malayalam too on pages written only in English (the home page sets NX_TR_ALL)
     const LANG = ui() || (window.NX_TR_ALL && current() === 'Malayalam' ? 'Malayalam' : null);
-    const CK = 'nxTr3_' + LANG; put('nxTr_' + LANG, null); put('nxTr2_' + LANG, null);   // v2: older saved translations could be paired with the wrong text
+    const CK = 'nxTr4_' + LANG; put('nxTr_' + LANG, null); put('nxTr2_' + LANG, null); put('nxTr3_' + LANG, null);   // v2: older saved translations could be paired with the wrong text
     let dict = {};
     if (LANG) { try { dict = JSON.parse(get(CK) || '{}') || {}; } catch (e) { dict = {}; } }
     const done = new WeakMap();             // text node -> the translation we put there

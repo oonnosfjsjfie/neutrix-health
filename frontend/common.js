@@ -866,8 +866,12 @@ langBtn.addEventListener('click', () => {
 const NX_LAYOUT = {
     English: {
         nav: { dashboard: 'Dashboard', upload: 'AI Summary', report: 'Reports', medplan: 'Medicines', schedule: 'Schedule',
-               checkups: 'Check-ups', improvements: 'Improvements', tracking: 'Tracker', briefing: 'Ask Doctor', exercise: 'Exercise', progress: 'Progress Report', issues: 'My Issues', website: 'Website', body3d: '3D View', care: 'My Care', careflow: 'Recovery Path', foodcheck: 'Food Checker', doctorcard: 'Doctor Card', emergencycard: 'Emergency Card', family: 'Family Sharing', privacy: 'Privacy', progress: 'Progress Report' },
+               checkups: 'Check-ups', improvements: 'Improvements', tracking: 'Tracker', briefing: 'Ask Doctor', exercise: 'Exercise', progress: 'Progress Report', issues: 'My Issues', website: 'Website', body3d: '3D View', care: 'My Care', careflow: 'Recovery Path', foodcheck: 'Food Checker', doctorcard: 'Doctor Card', emergencycard: 'Emergency Card', family: 'Family Sharing', privacy: 'Privacy', progress: 'Progress Report', refills: 'Refills', injury: 'Injury Check', quest: 'Medicine Quest', hospitals: 'Nearby Hospitals' },
         hero: {
+            refills:      ['REFILLS', 'Never run out of medicine.', 'See how long each medicine lasts, and re-order in a minute.'],
+            injury:       ['INJURY CHECK', 'A photo, a calm next step.', 'Take a photo of a cut, burn, bruise or swelling. Neutrix says how serious it looks and what to do.'],
+            quest:        ['MEDICINE QUEST', 'Every dose is a win.', 'Take your medicines on time to grow your streak, earn badges and level up.'],
+            parent:       ['PARENTAL CONTROLS', 'Safe health help for children.', 'Choose what a child can use, and see how they are doing.'],
             issues:       ['MY MEDICAL ISSUES', 'Your recovery, one issue at a time.', 'Pick an issue to continue, or add a new one. Each issue keeps its own reports, plans and history.'],
             upload:       ['AI DISCHARGE SUMMARY', 'Upload. Understand. Recover.', 'Add your discharge summary, lab reports and pharmacy bills. Neutrix turns them into a simple summary.'],
             report:       ['AI PATIENT REPORTS PORTAL', 'Your summary, made simple.', 'Read what your reports say in plain words, and look back at every earlier version.'],
@@ -892,8 +896,12 @@ const NX_LAYOUT = {
     },
     Malayalam: {
         nav: { dashboard: 'ഡാഷ്ബോർഡ്', upload: 'AI സംഗ്രഹം', report: 'റിപ്പോർട്ടുകൾ', medplan: 'മരുന്നുകൾ', schedule: 'ഷെഡ്യൂൾ',
-               careflow: 'രോഗമുക്തി വഴി', foodcheck: 'ഭക്ഷണ പരിശോധന', checkups: 'പരിശോധനകൾ', improvements: 'പുരോഗതി', tracking: 'ട്രാക്കർ', briefing: 'ഡോക്ടറോട് ചോദിക്കുക', exercise: 'വ്യായാമം', progress: 'പുരോഗതി റിപ്പോർട്ട്', issues: 'എന്റെ പ്രശ്നങ്ങൾ', website: 'വെബ്സൈറ്റ്', body3d: '3D വ്യൂ', care: 'എന്റെ പരിചരണം', doctorcard: 'ഡോക്ടർ കാർഡ്', emergencycard: 'എമർജൻസി കാർഡ്', family: 'കുടുംബ പങ്കിടൽ', privacy: 'സ്വകാര്യത', progress: 'പുരോഗതി റിപ്പോർട്ട്' },
+               careflow: 'രോഗമുക്തി വഴി', foodcheck: 'ഭക്ഷണ പരിശോധന', checkups: 'പരിശോധനകൾ', improvements: 'പുരോഗതി', tracking: 'ട്രാക്കർ', briefing: 'ഡോക്ടറോട് ചോദിക്കുക', exercise: 'വ്യായാമം', progress: 'പുരോഗതി റിപ്പോർട്ട്', issues: 'എന്റെ പ്രശ്നങ്ങൾ', website: 'വെബ്സൈറ്റ്', body3d: '3D വ്യൂ', care: 'എന്റെ പരിചരണം', doctorcard: 'ഡോക്ടർ കാർഡ്', emergencycard: 'എമർജൻസി കാർഡ്', family: 'കുടുംബ പങ്കിടൽ', privacy: 'സ്വകാര്യത', progress: 'പുരോഗതി റിപ്പോർട്ട്', refills: 'റീഫിൽ', injury: 'പരിക്ക് പരിശോധന', quest: 'മരുന്ന് ക്വസ്റ്റ്', hospitals: 'അടുത്തുള്ള ആശുപത്രികൾ' },
         hero: {
+            refills:      ['റീഫിൽ', 'മരുന്ന് ഒരിക്കലും തീരാതെ.', 'ഓരോ മരുന്നും എത്ര ദിവസം, ഒരു മിനിറ്റിൽ വീണ്ടും ഓർഡർ.'],
+            injury:       ['പരിക്ക് പരിശോധന', 'ഒരു ഫോട്ടോ, ശാന്തമായ അടുത്ത ചുവട്.', 'മുറിവ്, പൊള്ളൽ, ചതവ്, നീര് എന്നിവയുടെ ഫോട്ടോ എടുക്കുക.'],
+            quest:        ['മരുന്ന് ക്വസ്റ്റ്', 'ഓരോ ഡോസും ഒരു വിജയം.', 'സമയത്ത് മരുന്ന് കഴിച്ച് സ്ട്രീക്ക് വളർത്തൂ, ബാഡ്ജുകൾ നേടൂ.'],
+            parent:       ['രക്ഷാകർതൃ നിയന്ത്രണം', 'കുട്ടികൾക്ക് സുരക്ഷിതമായ സഹായം.', 'കുട്ടിക്ക് എന്തൊക്കെ ഉപയോഗിക്കാം എന്ന് തീരുമാനിക്കുക.'],
             issues:       ['എന്റെ ആരോഗ്യ പ്രശ്നങ്ങൾ', 'ഓരോ പ്രശ്നവും, ഓരോ ചുവടും.', 'തുടരാൻ ഒരു പ്രശ്നം തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ പുതിയത് ചേർക്കുക.'],
             upload:       ['AI ഡിസ്ചാർജ് സംഗ്രഹം', 'അപ്‌ലോഡ് ചെയ്യൂ. മനസ്സിലാക്കൂ.', 'ഡിസ്ചാർജ് സമ്മറി, ലാബ് റിപ്പോർട്ടുകൾ, ഫാർമസി ബില്ലുകൾ എന്നിവ ചേർക്കുക.'],
             report:       ['AI രോഗി റിപ്പോർട്ട് പോർട്ടൽ', 'നിങ്ങളുടെ സംഗ്രഹം, ലളിതമായി.', 'റിപ്പോർട്ടുകളിൽ എന്താണ് പറയുന്നതെന്ന് ലളിതമായി വായിക്കുക.'],
@@ -950,7 +958,7 @@ const NX_LAYOUT = {
     navbar.querySelector('.hospital-brand').insertAdjacentElement('afterend', pills);
 
     const ICON = { dashboard: '🏠', upload: '✨', report: '📄', body3d: '🫀', medplan: '💊', schedule: '⏰', checkups: '📅', care: '🛡️', improvements: '📈',
-        exercise: '🏃', tracking: '🩺', briefing: '💬', doctorcard: '🪪', emergencycard: '🆘', family: '👨‍👩‍👧', progress: '📊', careflow: '🧭', foodcheck: '🍽️', privacy: '🔒', issues: '📁', website: '🌐' };
+        exercise: '🏃', tracking: '🩺', briefing: '💬', doctorcard: '🪪', emergencycard: '🆘', family: '👨‍👩‍👧', progress: '📊', careflow: '🧭', foodcheck: '🍽️', privacy: '🔒', issues: '📁', website: '🌐', refills: '🛒', injury: '🩹', quest: '🎮', hospitals: '🏥' };
     const MORE_SUB = {
         English: { upload: 'Upload reports, get the summary', body3d: 'Your body in 3D', improvements: 'Old vs new reports, test trends', exercise: 'Safe exercises with a coach',
             doctorcard: 'One page for any doctor, PDF', careflow: 'Your doctor’s advice as steps', foodcheck: 'Can I eat this?', emergencycard: 'QR for lock screen and wallet', family: 'Share with family, or look after someone', progress: 'One report for your doctor', privacy: 'Your data and consent', more: 'More' },
@@ -964,7 +972,7 @@ const NX_LAYOUT = {
         const ex = window.exerciseInfo && exerciseInfo();
         const main = [['dashboard', 'index.html']];
         const extra = hasReport ? [['schedule', 'schedule.html']] : [];
-        if (hasReport) main.push(['report', 'report.html'], ['medplan', 'medplan.html'], ['checkups', 'checkups.html'], ['care', 'care.html']);
+        if (hasReport) main.push(['report', 'report.html'], ['medplan', 'medplan.html'], ['checkups', 'checkups.html'], ['care', 'care.html'], ['refills', 'refills.html'], ['quest', 'quest.html']);
         else main.push(['upload', 'summary.html']);
         main.push(['tracking', 'tracking.html'], ['briefing', 'briefing.html']);
         const more = [];
@@ -972,10 +980,10 @@ const NX_LAYOUT = {
         if (hasProgress) more.push(['improvements', 'improvements.html']);
         if (ex && ex.exercises.length) more.push(['exercise', 'exercise.html']);
         if (hasReport) more.push(['careflow', 'careflow.html']);
-        more.push(['foodcheck', 'foodcheck.html']);
+        more.push(['foodcheck', 'foodcheck.html'], ['injury', 'injury.html']);
         more.push(['emergencycard', 'emergency-card.html']);
         if (hasReport) more.push(['doctorcard', 'doctor-card.html']);
-        more.push(['family', 'family.html']);
+        more.push(['family', 'family.html'], ['hospitals', 'https://www.google.com/maps/search/hospitals+near+me']);
         if (hasReport) more.push(['progress', 'progress.html']);
         more.push(['privacy', 'privacy.html']);
         return { main, more, extra };
@@ -1009,9 +1017,9 @@ const NX_LAYOUT = {
     side.addEventListener('scroll', () => tip.classList.remove('on'), true);
     const SIDE_GROUPS = [
         ['health', ['dashboard', 'report', 'upload', 'body3d', 'improvements', 'progress']],
-        ['meds', ['medplan', 'schedule', 'checkups', 'care', 'careflow']],
-        ['daily', ['tracking', 'foodcheck', 'exercise']],
-        ['people', ['emergencycard', 'briefing', 'doctorcard', 'family']],
+        ['meds', ['medplan', 'schedule', 'checkups', 'care', 'refills', 'careflow']],
+        ['daily', ['tracking', 'quest', 'foodcheck', 'exercise', 'injury']],
+        ['people', ['emergencycard', 'hospitals', 'briefing', 'doctorcard', 'family']],
         ['app', ['issues', 'website']]
     ];
     const GROUP_NAME = {
@@ -1035,6 +1043,7 @@ const NX_LAYOUT = {
         const link = (key, href) => {
             const a = document.createElement('a');
             a.href = href;
+            if (/^https?:/.test(href)) { a.target = '_blank'; a.rel = 'noopener'; }
             a.className = 'nx-side-item' + (cur(key) ? ' active' : '');
             if (cur(key)) a.setAttribute('aria-current', 'page');
             const name = g[key] || labels[key];
@@ -1223,11 +1232,16 @@ const NX_LAYOUT = {
         const s = document.createElement('script'); s.src = 'distress.js?v=20261210a'; s.dataset.nxDistress = '1'; document.head.appendChild(s);
     }
     // Safety & easy mode: elder mode, fall detection, one-tap refills (nx-safety.js; switches in Profile)
+    function loadKids() {
+        if (window.NxKids || document.querySelector('script[data-nx-kids]')) return;
+        const s = document.createElement('script'); s.src = 'nx-kids.js?v=20261211a'; s.dataset.nxKids = '1'; document.head.appendChild(s);
+    }
     function loadSafety() {
         if (window.NxSafety || document.querySelector('script[data-nx-safety]') || page === 'signin') return;
-        const s = document.createElement('script'); s.src = 'nx-safety.js?v=20261210f'; s.dataset.nxSafety = '1'; document.head.appendChild(s);
+        const s = document.createElement('script'); s.src = 'nx-safety.js?v=20261211b'; s.dataset.nxSafety = '1'; document.head.appendChild(s);
     }
     function renderLayout() {
+        loadKids();
         renderSos();
         loadDistress();
         loadSafety();

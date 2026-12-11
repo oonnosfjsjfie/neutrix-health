@@ -8,8 +8,8 @@
     <meta name="theme-color" content="#000000">
     <script src="pwa.js?v=20261128s" defer></script>
     <script src="native-app.js?v=20261209a"></script>
-    <script src="app-shell.js?v=20261210c"></script>
-    <script src="assistant.js?v=20261209a" defer></script>
+    <script src="app-shell.js?v=20261211b"></script>
+    <script src="assistant.js?v=20261211b" defer></script>
     <link rel="apple-touch-icon" href="assets/neutrix-icon.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Neutrix Health | Getting Started & Product Hub</title>
@@ -18,11 +18,11 @@
     <script src="firebase-config.js?v=20261202a"></script>
     <script src="neutrix-cloud.js?v=20261209a"></script>
     <script src="person-scope.js?v=20261201c"></script>
-    <script src="nx-extras.js?v=20261201d"></script>
+    <script src="nx-extras.js?v=20261211b"></script>
     <link rel="stylesheet" href="monsoon.css?v=20261202b">
     <script src="monsoon.js?v=20261202b"></script>
     <script>window.NX_TR_ALL = true;</script>
-    <script src="nx-i18n.js?v=20261210g"></script>
+    <script src="nx-i18n.js?v=20261211b"></script>
 </head>
 <body>
 
@@ -260,13 +260,13 @@
                     </div>
 
                     <div class="metric-card scroll-reveal">
-                        <div class="metric-number"><span class="counter" data-target="2">0</span></div>
+                        <div class="metric-number"><span class="counter" data-target="4">0</span></div>
                         <h4>Languages Supported</h4>
-                        <p>Summaries, medicine plans, check-ups and live exercise tips in plain English and Malayalam (മലയാളം). The doctor report stays in English.</p>
+                        <p>The whole app in English, Malayalam (മലയാളം), Hindi (हिन्दी) and Tamil (தமிழ்). The doctor report stays in English.</p>
                     </div>
 
                     <div class="metric-card scroll-reveal">
-                        <div class="metric-number"><span class="counter" data-target="33">0</span></div>
+                        <div class="metric-number"><span class="counter" data-target="44">0</span></div>
                         <h4>Recovery Tools</h4>
                         <p>One upload powers your summary, medicine schedule, check-ups, 3D View, Food Checker, exercise coach, tracker and doctor reports, plus daily helpers like the Healing Score, Focus mode and the Distress button.</p>
                     </div>
@@ -321,11 +321,11 @@
                         <button type="button" class="fx-all" id="fxExpand" aria-pressed="false">Open all</button>
                     </div>
                     <div class="fx-tabs" role="tablist" aria-label="Feature groups">
-                        <button type="button" role="tab" class="fx-tab active" data-cat="all" aria-selected="true">All <span class="fx-n">30</span></button>
+                        <button type="button" role="tab" class="fx-tab active" data-cat="all" aria-selected="true">All <span class="fx-n">39</span></button>
                         <button type="button" role="tab" class="fx-tab" data-cat="understand" aria-selected="false">Understand <span class="fx-n">6</span></button>
-                        <button type="button" role="tab" class="fx-tab" data-cat="meds" aria-selected="false">Medicines & safety <span class="fx-n">7</span></button>
-                        <button type="button" role="tab" class="fx-tab" data-cat="daily" aria-selected="false">Every day <span class="fx-n">5</span></button>
-                        <button type="button" role="tab" class="fx-tab" data-cat="people" aria-selected="false">Doctor & family <span class="fx-n">4</span></button>
+                        <button type="button" role="tab" class="fx-tab" data-cat="meds" aria-selected="false">Medicines & safety <span class="fx-n">11</span></button>
+                        <button type="button" role="tab" class="fx-tab" data-cat="daily" aria-selected="false">Every day <span class="fx-n">8</span></button>
+                        <button type="button" role="tab" class="fx-tab" data-cat="people" aria-selected="false">Doctor & family <span class="fx-n">6</span></button>
                         <button type="button" role="tab" class="fx-tab" data-cat="app" aria-selected="false">Emma & app <span class="fx-n">8</span></button>
                     </div>
                     <div class="fx-grid" id="fxGrid" aria-live="polite">
@@ -342,23 +342,33 @@
                         <details class="fx-card" data-cat="meds"><summary><span class="fx-ic" aria-hidden="true">🍽️</span><span class="fx-txt"><b>Food Checker <i class="fx-new">New</i></b><small>“Can I eat this?” for your condition</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Type any food, from puttu to Thai green curry: about 700 foods are built in and anything else gets an AI estimate. Each one is Good, Fine, Small amount or Best avoided for <em>you</em>, from your diet orders, lab values and medicines. Add foods to Today’s plate to see salt, sugar, potassium and fluid against your limits. Extras: a Drinks today gauge against your fluid limit, a shopping list family can see, and “Make it safe for me”, which tells the cook how to change a family dish so you can eat it too.</p></details>
                         <details class="fx-card" data-cat="meds"><summary><span class="fx-ic" aria-hidden="true">🆘</span><span class="fx-txt"><b>Distress button <i class="fx-new">New</i></b><small>Live location on our own map, with a siren</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Sends your live location to your trusted person and family on Neutrix’s own live map, no other map app needed. Share it on WhatsApp, Gmail or as a link anyone can open, or send it to Neutrix users, whose phones play a loud distress siren. People coming to help can share their location back, so everyone sees them on the map. A red bar shows on every page while it is on, and you can stop any time.</p></details>
                         <details class="fx-card" data-cat="meds"><summary><span class="fx-ic" aria-hidden="true">🚑</span><span class="fx-txt"><b>Emergency Card <i class="fx-new">New</i></b><small>A QR code for your lock screen and wallet</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Anyone who scans it sees your blood group, allergies, blood-thinner or implant alerts, medicines and who to call. Save it as a lock-screen picture, print a wallet card or share the link.</p></details>
+                        <details class="fx-card" data-cat="meds"><summary><span class="fx-ic" aria-hidden="true">🛒</span><span class="fx-txt"><b>Refills <i class="fx-new">New</i></b><small>Never run out of medicine</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>See how many days each medicine lasts and when it runs out. Tick what to re-order, choose 15 to 90 days, see the price from your own pharmacy bill (and the cheaper generic), then check out in Neutrix: home delivery or pick-up, sent to your own pharmacy on WhatsApp or opened on 1mg, PharmEasy, Netmeds or Apollo. Track the order and “I got it” adds the tablets to your count. Optional: turn it on or off any time.</p></details>
+                        <details class="fx-card" data-cat="meds"><summary><span class="fx-ic" aria-hidden="true">🩹</span><span class="fx-txt"><b>Injury Check <i class="fx-new">New</i></b><small>A photo of a cut, burn or bruise</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Optional. Take a photo of a cut, burn, bruise, swelling, rash, bite or your surgery wound. Neutrix says how serious it looks (home care, see a doctor, today, or emergency), gives first-aid steps you can tick, and what to watch for. It is more careful if you take blood thinners, have diabetes or just had surgery. Save it to your injury log and later check if it is healing.</p></details>
+                        <details class="fx-card" data-cat="meds"><summary><span class="fx-ic" aria-hidden="true">🤸</span><span class="fx-txt"><b>Fall detection <i class="fx-new">New</i></b><small>Help comes even if you can’t reach the phone</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>If the phone feels a fall and nobody taps “I’m OK” within 30 seconds, Distress starts by itself and your trusted people get your live location.</p></details>
+                        <details class="fx-card" data-cat="meds"><summary><span class="fx-ic" aria-hidden="true">🏥</span><span class="fx-txt"><b>Hospitals near me <i class="fx-new">New</i></b><small>Nearby help in one tap</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>The Distress page shows hospitals, clinics, pharmacies and ambulances near you with call and directions buttons, and every menu has a one-tap Google Maps search for hospitals near you.</p></details>
                         <details class="fx-card" data-cat="daily"><summary><span class="fx-ic" aria-hidden="true">💚</span><span class="fx-txt"><b>Healing Score <i class="fx-new">New</i></b><small>A 1-minute “How are you today?”</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Three sliders a day: pain, energy and appetite. They become a score out of 100 with the last 7 days as bars. High pain shows “call your doctor” with call buttons, and family see the score on their card.</p></details>
                         <details class="fx-card" data-cat="daily"><summary><span class="fx-ic" aria-hidden="true">🎯</span><span class="fx-txt"><b>Focus mode <i class="fx-new">New</i></b><small>One thing to do now, everything else blurred</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>For tired or foggy days after surgery: everything blurs and only one thing to do now stays clear: the next dose, else today’s check-in, else rest. “Show everything” turns it off.</p></details>
                         <details class="fx-card" data-cat="daily"><summary><span class="fx-ic" aria-hidden="true">🎨</span><span class="fx-txt"><b>Dashboard designs <i class="fx-new">New</i></b><small>Pick how your dashboard looks</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Standard, Today first, Today + tools, or Grouped. Every design lets you tick the next dose with Undo, check in, search tools and pin favourites. Works in light and dark mode, English and Malayalam.</p></details>
-                        <details class="fx-card" data-cat="daily"><summary><span class="fx-ic" aria-hidden="true">🏃</span><span class="fx-txt"><b>AI Exercise Coach</b><small>Camera-checked moves, video stays on device</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Shows only when your reports advise exercises. Your camera tracks your joints, counts reps and corrects your form. The video never leaves your device.</p></details>
+                        <details class="fx-card" data-cat="daily"><summary><span class="fx-ic" aria-hidden="true">🏃</span><span class="fx-txt"><b>AI Exercise Coach</b><small>Camera-checked moves, video stays on device</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Every exercise has a moving picture showing the movement and a “Play along” mode that lights up each step. Shows only when your reports advise exercises. Your camera tracks your joints, counts reps and corrects your form. The video never leaves your device.</p></details>
                         <details class="fx-card" data-cat="daily"><summary><span class="fx-ic" aria-hidden="true">📈</span><span class="fx-txt"><b>Recovery history</b><small>Every reading and symptom, day by day</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Every reading and symptom from the Recovery Tracker, day by day, with a Recovery Report PDF for the doctor.</p></details>
+                        <details class="fx-card" data-cat="daily"><summary><span class="fx-ic" aria-hidden="true">🎮</span><span class="fx-txt"><b>Medicine Quest <i class="fx-new">New</i></b><small>A game for taking medicines on time</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Every dose earns XP, every perfect day grows your streak, and badges unlock as you go. Your buddy grows with you and is made for your age: children raise a pet, teens fly through space, adults grow a garden, and Elder mode keeps it calm with stars.</p></details>
+                        <details class="fx-card" data-cat="daily"><summary><span class="fx-ic" aria-hidden="true">📊</span><span class="fx-txt"><b>Smarter Recovery Tracker <i class="fx-new">New</i></b><small>BP, sugar, pulse, oxygen, temperature, weight</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Big, simple boxes with − and + buttons, a “today at a glance” tile for each reading with its trend and a mini chart, and a clear check after you save: what each number means and what to do. It warns about sudden weight gain (2 kg in 3 days) and dangerous readings with 108 call buttons.</p></details>
+                        <details class="fx-card" data-cat="daily"><summary><span class="fx-ic" aria-hidden="true">👵</span><span class="fx-txt"><b>Elder mode <i class="fx-new">New</i></b><small>Big, calm and simple</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>One switch makes everything bigger and simpler: today’s medicines with one big “I took it” button, a big help button, and Neutrix reads everything aloud. Works in every language.</p></details>
                         <details class="fx-card" data-cat="people"><summary><span class="fx-ic" aria-hidden="true">🪪</span><span class="fx-txt"><b>Doctor Card</b><small>One page for any doctor, PDF or QR</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Your medicines, recent changes, test results, readings, symptoms and missed doses on one page. Print it, save it as a PDF or show the QR code.</p></details>
                         <details class="fx-card" data-cat="people"><summary><span class="fx-ic" aria-hidden="true">👨‍👩‍👧</span><span class="fx-txt"><b>Family sharing & caregivers <i class="fx-new">New</i></b><small>Family help, with a spoken daily briefing</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Share how the medicines are going with family using a private code, and see readings and test results as charts. One login can look after several family members. A caregiver can play today’s 30-second briefing out loud (doses, next medicine, Healing Score, warnings, refills) and share it as text.</p></details>
                         <details class="fx-card" data-cat="people"><summary><span class="fx-ic" aria-hidden="true">🧑‍⚕️</span><span class="fx-txt"><b>Ask Doctor</b><small>A clear update, emailed to your doctor</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Write a clear update about symptoms and readings and email it straight to your doctor. Every message you send is kept.</p></details>
                         <details class="fx-card" data-cat="people"><summary><span class="fx-ic" aria-hidden="true">📊</span><span class="fx-txt"><b>Overall Progress Report</b><small>One AI report from everything you logged</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>One AI report for the doctor from everything you recorded: adherence, readings, symptoms, exercise and changes, as a PDF.</p></details>
+                        <details class="fx-card" data-cat="people"><summary><span class="fx-ic" aria-hidden="true">🤝</span><span class="fx-txt"><b>Trusted people <i class="fx-new">New</i></b><small>Your circle for emergencies</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Add the people who have your back. They get your Distress alerts, and you choose per person whether they can also see your health (everything, or just doses and alerts).</p></details>
+                        <details class="fx-card" data-cat="people"><summary><span class="fx-ic" aria-hidden="true">👨‍👩‍👧</span><span class="fx-txt"><b>Parental controls <i class="fx-new">New</i></b><small>Safe health help for under-18s</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Accounts under 18 get a bright kids’ design. A parent links with a 6-digit code, then chooses whether the child can use the whole of Neutrix or only the kids’ pages, switches features on or off, and can see medicines taken, readings and symptoms. The child’s Distress alerts always reach the parent.</p></details>
                         <details class="fx-card" data-cat="app"><summary><span class="fx-ic" aria-hidden="true">✨</span><span class="fx-txt"><b>Emma, your AI assistant</b><small>Say “Hey Emma” on any page</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Press Emma at the top of any page, or say “Hey Emma”. Talk or type, and she answers out loud in a natural British voice. She can use the website for you: open pages, read your screen, scroll, fill in forms and send a report. She asks before doing anything that can’t be undone.</p></details>
                         <details class="fx-card" data-cat="app"><summary><span class="fx-ic" aria-hidden="true">💬</span><span class="fx-txt"><b>Ask Neutrix</b><small>A chat that knows your reports</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>A chat that knows your reports, medicines and readings and how to use every page. It draws charts of your readings and shows the pictures from your reports.</p></details>
                         <details class="fx-card" data-cat="app"><summary><span class="fx-ic" aria-hidden="true">🌧️</span><span class="fx-txt"><b>Monsoon mode <i class="fx-new">New</i></b><small>A whole new look for the site, one tap</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Turn on Monsoon mode from your account menu for a rain-washed design in deep greens and misty skies, in light and dark. Switch back to Standard any time.</p></details>
-                        <details class="fx-card" data-cat="app"><summary><span class="fx-ic" aria-hidden="true">🔤</span><span class="fx-txt"><b>Easy reading & Malayalam</b><small>Bigger, clearer text, in two languages</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Easy reading switches to a dyslexia-friendly font with wider spacing. Every page works in English and Malayalam.</p></details>
+                        <details class="fx-card" data-cat="app"><summary><span class="fx-ic" aria-hidden="true">🔤</span><span class="fx-txt"><b>Four languages & easy reading</b><small>Bigger, clearer text, in two languages</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Easy reading switches to a dyslexia-friendly font with wider spacing. Every page works in English and Malayalam.</p></details>
                         <details class="fx-card" data-cat="app"><summary><span class="fx-ic" aria-hidden="true">👤</span><span class="fx-txt"><b>Patient Profile</b><small>Your details, baseline and trusted person</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Name, date of birth (your age updates by itself every birthday), contact details, medical baseline, an optional caregiver and a trusted person for emergencies.</p></details>
                         <details class="fx-card" data-cat="app"><summary><span class="fx-ic" aria-hidden="true">🔐</span><span class="fx-txt"><b>Your account, any device</b><small>Google or email sign-in, synced</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Sign in with Google or email. Each medical issue keeps its own reports and plans, synced to your phone and computer.</p></details>
                         <details class="fx-card nx-get-app" data-cat="app"><summary><span class="fx-ic" aria-hidden="true">📱</span><span class="fx-txt"><b>Android app</b><small>Install Neutrix on your phone</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Install Neutrix on your Android phone: <a href="get-app.html">download the app</a>, open it and allow “Install unknown apps” if asked. It always shows the latest version of the website.</p></details>
                         <details class="fx-card" data-cat="app"><summary><span class="fx-ic" aria-hidden="true">🚩</span><span class="fx-txt"><b>Tell us what’s wrong</b><small>A Report button on every page</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>A Report button on every page and a quick, skippable rating. The team reads every message and can reply by email.</p></details>
+                        <details class="fx-card" data-cat="app"><summary><span class="fx-ic" aria-hidden="true">⚙️</span><span class="fx-txt"><b>Settings <i class="fx-new">New</i></b><small>Everything in one place</small></span><span class="fx-chev" aria-hidden="true"></span></summary><p>Language, light or dark, Monsoon mode, easy reading, Elder mode, fall detection, refills, reminders, sharing and privacy, all on one page under your picture.</p></details>
                     </div>
                 </div>
 
@@ -627,7 +637,7 @@
                 </div>
             </div>
 
-            <div class="footer-watermark">NEUTRIX HEALTH</div>
+            <div class="footer-watermark" translate="no" aria-hidden="true">NEUTRIX HEALTH</div>
         </div>
     </footer>
 
@@ -635,8 +645,8 @@
     <!-- Signed in: a family member's Distress still sounds the alarm here -->
     <script>window.NX_DZ_WATCH_ONLY = true;</script>
     <script src="distress.js?v=20261210a" defer></script>
-    <script src="account-menu.js?v=20261210c"></script>
-    <script src="feedback.js?v=20261030c"></script>
+    <script src="account-menu.js?v=20261211b"></script>
+    <script src="feedback.js?v=20261211b"></script>
     <script>
         // Inside the installed app, don't offer to download the app
         (function () {

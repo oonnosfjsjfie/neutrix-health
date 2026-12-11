@@ -2,6 +2,19 @@
 // stop for one person or for everyone, and reminders family sent.
 (function () {
     const F = window.NxFamily, C = window.NxCare, esc = C.esc, L = C.L;
+    const ask = o => (window.NxDialog ? NxDialog.confirm(o) : Promise.resolve(confirm(o.title + '\n' + (o.text || ''))));
+    // A viewer's real name: what they saved, else the name on their Trusted-people card, else their email
+    const TRUST_CACHE = 'nxTrustedCache';
+    const generic = n => !n || /^(family member|കുടുംബാംഗം)$/i.test(String(n).trim());
+    function nameOf(v) {
+        if (!generic(v.name)) return v.name;
+        try {
+            const ppl = window.NxTrusted && NxTrusted.cached ? NxTrusted.cached() : JSON.parse(localStorage.getItem(TRUST_CACHE) || '[]');
+            const hit = ppl && (Array.isArray(ppl) ? ppl.find(p => p.uid === v.uid) : ppl[v.uid]);
+            if (hit && (hit.name || hit.email)) return hit.name || hit.email;
+        } catch (e) {}
+        return v.email ? v.email.split('@')[0] : L('Family member', 'കുടുംബാംഗം');
+    }
     const $ = id => document.getElementById(id);
     let busy = '', error = '', note = '', list = null, unsub = null, fresh = null, statuses = {};
     let label = '', level = 'full';
@@ -128,7 +141,7 @@
             const people = list === null ? `<p class="loading-line">${esc(L('Loading…', 'ലോഡ് ചെയ്യുന്നു…'))}</p>`
                 : !list.length ? `<p class="hint">${esc(L('Nobody can see yet. Make a code below and send it to them.', 'ഇതുവരെ ആരും കാണുന്നില്ല. താഴെ കോഡ് ഉണ്ടാക്കി അയയ്ക്കുക.'))}</p>`
                 : list.map(v => {
-                    const nm = v.name || v.email || L('Family member', 'കുടുംബാംഗം');
+                    const nm = nameOf(v);
                     const nudgeAt = when(v.nudge && v.nudge.at);
                     return `<div class="fs-person"><div class="fs-av">${esc(nm.trim().charAt(0).toUpperCase() || '?')}</div>
                         <div class="fs-info"><b>${esc(nm)}</b>${v.email && v.email !== nm ? `<p>${esc(v.email)}</p>` : ''}
@@ -150,7 +163,7 @@
             $('famOwner').innerHTML = `<div class="card-header"><div><h2>👨‍👩‍👧 ${esc(L('Family Sharing', 'കുടുംബ പങ്കിടൽ'))}</h2>
                 <p class="subtitle">${esc(L(`For “${issue}”, since ${new Date(sh.since).toLocaleDateString(localeFor(), { day: 'numeric', month: 'short', year: 'numeric' })}.`, `“${issue}”, ${new Date(sh.since).toLocaleDateString(localeFor())} മുതൽ.`))}</p></div></div>
                 ${upgradeBox}
-                <div class="fs-on"><span class="fs-dot"></span><b>${esc(list && list.length ? L(`${list.length} ${list.length === 1 ? 'person can' : 'people can'} see`, `${list.length} പേർക്ക് കാണാം`) : L('Sharing is on', 'പങ്കിടൽ ഓണാണ്'))}</b><span class="nxh-muted">${esc(L('· updates live as you tick doses', '· ഡോസ് ടിക്ക് ചെയ്യുമ്പോൾ പുതുക്കും'))}</span></div>
+                <div class="fs-on"><span class="fs-dot"></span><b>${esc(list && list.length ? L(`Sharing with ${list.map(nameOf).join(', ')}`, `${list.map(nameOf).join(', ')} എന്നിവരുമായി പങ്കിടുന്നു`) : L('Sharing is on', 'പങ്കിടൽ ഓണാണ്'))}</b><span class="nxh-muted">${esc(L('· updates live as you tick doses', '· ഡോസ് ടിക്ക് ചെയ്യുമ്പോൾ പുതുക്കും'))}</span></div>
                 ${errorBox}
                 <div class="fs-sec"><h3>👀 ${esc(L('Who can see', 'ആർക്കൊക്കെ കാണാം'))}${list && list.length ? `<small>${list.length}</small>` : ''}</h3>${people}</div>
                 ${invForm}${pending}
@@ -170,16 +183,18 @@
             listen();
         }));
         const cp = o.querySelector('#fsCopy');
-        if (cp) cp.addEventListener('click', async () => { try { await navigator.clipboard.writeText(cp.dataset.msg); cp.textContent = '✅ ' + L('Copied', 'പകർത്തി'); } catch (e) { prompt('', cp.dataset.msg); } });
+        if (cp) cp.addEventListener('click', async () => { try { await navigator.clipboard.writeText(cp.dataset.msg); cp.textContent = '✅ ' + L('Copied', 'പകർത്തി'); } catch (e) { cp.textContent = cp.dataset.msg; } });
         o.querySelectorAll('[data-setlvl]').forEach(b => b.addEventListener('click', () => act('level', () => F.setLevel(b.dataset.uid, b.dataset.setlvl))));
-        o.querySelectorAll('[data-stop]').forEach(b => b.addEventListener('click', () => {
-            if (!confirm(L(`Stop sharing with ${b.dataset.name}? They lose access straight away. To share with them again, make a new code.`, `${b.dataset.name}-മായി പങ്കിടൽ നിർത്തണോ?`))) return;
+        o.querySelectorAll('[data-stop]').forEach(b => b.addEventListener('click', async () => {
+            if (!await ask({ danger: true, icon: '⛔', title: L(`Stop sharing with ${b.dataset.name}?`, `${b.dataset.name}-മായി പങ്കിടൽ നിർത്തണോ?`), text: L('They lose access straight away. To share with them again, make a new code.', 'അവർക്ക് ഉടൻ കാണാൻ കഴിയില്ല. വീണ്ടും പങ്കിടാൻ പുതിയ കോഡ് ഉണ്ടാക്കുക.'), ok: L('Stop sharing', 'നിർത്തുക') })) return;
             act('stop1', () => F.removeViewer(b.dataset.uid));
         }));
         o.querySelectorAll('[data-cancel]').forEach(b => b.addEventListener('click', () => act('cancel', async () => { await F.cancelInvite(b.dataset.cancel); if (fresh && fresh.code === b.dataset.cancel) fresh = null; })));
         const sa = o.querySelector('#fsStopAll');
-        if (sa) sa.addEventListener('click', () => {
-            if (!confirm(L('Stop sharing with everyone? Everything shared is deleted and every code stops working.', 'എല്ലാവരുമായും പങ്കിടൽ നിർത്തണോ?'))) return;
+        if (sa) sa.addEventListener('click', async () => {
+            const who = (list || []).map(v => nameOf(v)).filter(Boolean);
+            if (!await ask({ danger: true, icon: '⛔', title: L('Stop sharing with everyone?', 'എല്ലാവരുമായും പങ്കിടൽ നിർത്തണോ?'),
+                text: (who.length ? L(`${who.join(', ')} will lose access straight away. `, `${who.join(', ')} എന്നിവർക്ക് ഇനി കാണാനാകില്ല. `) : '') + L('Everything shared is deleted and every code stops working.', 'പങ്കിട്ടതെല്ലാം ഇല്ലാതാക്കും, എല്ലാ കോഡുകളും പ്രവർത്തിക്കില്ല.'), ok: L('Stop sharing', 'നിർത്തുക') })) return;
             act('stopall', async () => { if (unsub) { unsub(); unsub = null; } listening = false; await F.stop(); list = null; fresh = null; });
         });
         const up = o.querySelector('#fsUpOk'); if (up) up.addEventListener('click', () => { try { localStorage.removeItem('nxShareUpgraded'); } catch (e) {} render(); });

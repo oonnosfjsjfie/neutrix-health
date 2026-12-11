@@ -82,7 +82,8 @@
         const box = $('careRefill');
         if (!list.length) { box.innerHTML = ''; return; }
         box.innerHTML = `<div class="card-header"><div><h2>🔁 ${esc(L('Refills', 'മരുന്ന് തീരുന്നത്'))}</h2>
-            <p class="subtitle">${esc(L('Count the tablets you have and type the number. We will warn you 5 days before they run out.', 'കൈയിലുള്ള ഗുളികകൾ എണ്ണി എഴുതുക. തീരുന്നതിന് 5 ദിവസം മുമ്പ് ഓർമ്മിപ്പിക്കാം.'))}</p></div></div>
+            <p class="subtitle">${esc(L('Count the tablets you have and type the number. We will warn you 5 days before they run out.', 'കൈയിലുള്ള ഗുളികകൾ എണ്ണി എഴുതുക. തീരുന്നതിന് 5 ദിവസം മുമ്പ് ഓർമ്മിപ്പിക്കാം.'))}</p></div>
+            <a class="btn-primary" href="refills.html" style="white-space:nowrap">🛒 ${esc(L('Open Refills', 'റീഫിൽ തുറക്കുക'))}</a></div>
             <div class="nxc-refills">${list.map(r => `<div class="nxc-refill${r.low ? ' low' : ''}">
                 <div><b>${esc(r.name)}</b> <span class="nxh-muted">${esc(r.strength)} · ${esc(L(`${r.perDay} a day`, `ദിവസം ${r.perDay}`))}</span>
                 <div class="nxc-refill-st">${r.count == null ? esc(L('Not counted yet', 'ഇതുവരെ എണ്ണിയിട്ടില്ല'))

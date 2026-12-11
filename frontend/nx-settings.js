@@ -88,6 +88,8 @@
             <section class="nxst-sec" id="stPeople"><h2><span class="ic" aria-hidden="true">🤝</span>${esc(L('People & sharing', 'ആളുകളും പങ്കിടലും'))}</h2>
                 <div class="nxst-links">
                     ${link('trusted.html', '🤝', L('Trusted people', 'വിശ്വസ്തർ'), L('Your circle, Distress alerts, share your health', 'നിങ്ങളുടെ വലയം'))}
+                    ${link('parent.html', '👨‍👩‍👧', L('Parental controls', 'രക്ഷാകർതൃ നിയന്ത്രണം'), L('For children under 18: what they can use, and how they are doing', '18 വയസ്സിൽ താഴെയുള്ള കുട്ടികൾക്ക്'))}
+                    ${link('refills.html', '🛒', L('Refills', 'റീഫിൽ'), L('Re-order medicines before they run out', 'മരുന്ന് തീരുന്നതിന് മുമ്പ് ഓർഡർ'))}
                     ${link('family.html', '👨‍👩‍👧', L('Family Sharing', 'കുടുംബ പങ്കിടൽ'), L('Who can see what, codes, stop sharing', 'ആര് എന്ത് കാണുന്നു'))}
                     ${link('issues.html', '👵', L('Family members', 'കുടുംബാംഗങ്ങൾ'), L('Whose health you look after', 'ആരുടെ ആരോഗ്യം'))}
                     ${link('caregiver.html', '👀', L('Looking after', 'ശ്രദ്ധിക്കുന്നവർ'), L('Health others share with you', 'മറ്റുള്ളവർ പങ്കിട്ടത്'))}

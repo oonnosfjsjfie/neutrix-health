@@ -122,6 +122,28 @@ def check_report_photo(file: UploadFile = File(...)):
         return {"status": "error", "message": friendly_error(e), "ok": False}
 
 
+# ---------- Injury check from a photo (optional) ----------
+@app.post("/api/injury-check")
+def injury_check_route(file: UploadFile = File(...), where: str = Form(""), what: str = Form(""), context: str = Form("{}"),
+                       language: str = Form("English"), previous: Optional[UploadFile] = File(None)):
+    from services.injury import check_injury
+    import json as _json
+    data = file.file.read()
+    if len(data) > 12 * 1024 * 1024:
+        return {"ok": False, "message": "That photo is too big."}
+    prev = previous.file.read() if previous is not None else None
+    try:
+        ctx = _json.loads(context or "{}")
+    except Exception:
+        ctx = {}
+    try:
+        return check_injury(data, file.filename or "photo.jpg", where[:60], what[:200], ctx if isinstance(ctx, dict) else {}, language,
+                            prev if prev and len(prev) < 6 * 1024 * 1024 else None, previous.filename if previous is not None else "")
+    except Exception as e:
+        print(f"[injury] error: {e}")
+        return {"ok": False, "message": friendly_error(e)}
+
+
 # ---------- Phone push notifications for family sharing (work even when the app is closed) ----------
 class PushRequest(BaseModel):
     share: str
@@ -295,6 +317,28 @@ def trusted_people(req: TrustedRequest, authorization: str = Header("")):
         return {"ok": False, "message": str(e)}
     except Exception as e:
         print(f"[trusted] {e}")
+        return {"ok": False, "message": "Could not save. Try again."}
+
+
+class ParentalRequest(BaseModel):
+    action: str = "status"
+    name: Optional[str] = None
+    code: Optional[str] = None
+    child: Optional[str] = None
+    controls: Optional[dict] = None
+    activity: Optional[dict] = None
+
+
+@app.post("/api/parental")
+def parental_route(req: ParentalRequest, authorization: str = Header("")):
+    """Parental controls for under-18 accounts: link a parent, what the child can use, what the parent can see."""
+    from services import parental
+    try:
+        return {"ok": True, **parental.act(_bearer(authorization), req.dict())}
+    except (PermissionError, ValueError) as e:
+        return {"ok": False, "message": str(e)}
+    except Exception as e:
+        print(f"[parental] {e}")
         return {"ok": False, "message": "Could not save. Try again."}
 
 
@@ -507,6 +551,21 @@ def lab_trends_route(req: LabTrendsRequest):
     from services.lab_trends import lab_trends
     try:
         return lab_trends(req.report)
+    except Exception as e:
+        return JSONResponse({"error": str(e)[:300]}, status_code=503)
+
+
+class RefillQuoteRequest(BaseModel):
+    medicines: list = []
+    bill_text: str = ""
+
+
+@app.post("/api/refill-quote")
+def refill_quote_route(req: RefillQuoteRequest):
+    # Refills: price per tablet (from their own bill, else a typical MRP) for the in-app order
+    from services.refill_quote import refill_quote
+    try:
+        return refill_quote(req.medicines, req.bill_text)
     except Exception as e:
         return JSONResponse({"error": str(e)[:300]}, status_code=503)
 

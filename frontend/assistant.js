@@ -27,7 +27,7 @@
     const navBack = () => { if (NH) NH.go('__back'); else history.back(); };
     const PAGES = ['issues.html', 'index.html', 'summary.html', 'report.html', 'medplan.html', 'schedule.html', 'checkups.html',
         'improvements.html', 'exercise.html', 'tracking.html', 'briefing.html', 'progress.html', 'profile.html', 'home.html', 'body3d.html',
-        'signin.html', 'get-app.html', 'care.html', 'careflow.html', 'foodcheck.html', 'doctor-card.html', 'emergency-card.html', 'family.html', 'caregiver.html', 'privacy.html'];
+        'signin.html', 'get-app.html', 'care.html', 'careflow.html', 'foodcheck.html', 'doctor-card.html', 'emergency-card.html', 'family.html', 'caregiver.html', 'privacy.html', 'refills.html', 'quest.html', 'injury.html', 'parent.html', 'settings.html', 'trusted.html'];
     const RISKY = /\b(delete|remove|erase|sign ?out|log ?out|send|submit|reset|clear all|deactivate|ഇല്ലാതാക്കുക|അയയ്ക്കുക)\b/i;
 
     // ---------- words on screen ----------
@@ -1247,6 +1247,10 @@
         ['briefing.html', /\b(ask (the )?doctor|doctor questions|questions for (the |my )?doctor|briefing)\b/],
         ['body3d.html', /\b(3 ?d( view| body| model)?|three ?d|body (view|map|scan|model)|human body|my body)\b/],
         ['progress.html', /\b(progress( report)?|overall progress)\b/],
+        ['refills.html', /\b(refills?|re-?order|order (my )?medicines?|running (out|low)|buy medicines?|pharmacy order)\b/],
+        ['quest.html', /\b(medicine quest|quest|game|streak|badges?|xp|level up)\b/],
+        ['injury.html', /\b(injury|wound check|cut|burn|bruise|swelling|bite|photo of (my )?(wound|injury))\b/],
+        ['parent.html', /\b(parental controls?|parent controls?|link (a )?parent|my child'?s? account|kids? mode)\b/],
         ['foodcheck.html', /\b(food check(er)?|can i eat|is (it|this) (ok|okay|safe|good) to eat|check (a |this |my )?food|food list|foods?|diet check|what foods?)\b/],
         ['careflow.html', /\b(recovery path|care ?flow|care plan|recovery plan|recovery steps|my path)\b/],
         ['profile.html', /\b(profile|patient profile|my details|my info(rmation)?|trusted (person|contact|number)|emergency contact)\b/],
@@ -1259,7 +1263,7 @@
         'checkups.html': 'your check-ups', 'tracking.html': 'the recovery tracker', 'improvements.html': 'your improvements', 'exercise.html': 'exercises',
         'briefing.html': 'Ask Doctor', 'progress.html': 'your progress report', 'body3d.html': 'the 3D body view', 'profile.html': 'your profile', 'issues.html': 'your medical issues',
         'index.html': 'the dashboard', 'home.html': 'the Neutrix home page', 'get-app.html': 'the app download page',
-        'care.html': 'My Care', 'foodcheck.html': 'the Food Checker', 'careflow.html': 'My Recovery Path', 'doctor-card.html': 'your Doctor Card', 'emergency-card.html': 'your Emergency Card', 'family.html': 'Family Sharing', 'caregiver.html': 'the people you look after', 'privacy.html': 'Privacy and consent' };
+        'care.html': 'My Care', 'foodcheck.html': 'the Food Checker', 'careflow.html': 'My Recovery Path', 'doctor-card.html': 'your Doctor Card', 'emergency-card.html': 'your Emergency Card', 'family.html': 'Family Sharing', 'caregiver.html': 'the people you look after', 'privacy.html': 'Privacy and consent', 'refills.html': 'Refills', 'quest.html': 'Medicine Quest', 'injury.html': 'the Injury check', 'parent.html': 'Parental controls' };
     const GO_WORDS = /^(open|go( to)?|take me( to)?|show( me)?|bring up|pull up|launch|start|navigate( to)?|switch to|jump to|let'?s go( to)?|i (want|need|wanna|would like)( to)?( go to| see| open| check| look at| use)?|can (you|u) (open|show)( me)?|where('?s| is)|check)\b/;
     const here = () => NH ? ((NH.page() || {}).url || 'app') : (location.pathname.split('/').pop() || 'home.html');
 

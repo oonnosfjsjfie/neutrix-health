@@ -366,7 +366,7 @@
             const dose = doseText(ex);
             card.innerHTML = `
                 <div class="ex-card-top">
-                    <span class="ex-icon">${MOVE_ICON[ex.move] || '🏃'}</span>
+                    ${window.NxExAnim ? NxExAnim.figure(ex, { size: 'small' }) : `<span class="ex-icon">${MOVE_ICON[ex.move] || '🏃'}</span>`}
                     <span class="ex-tag ${camera ? 'cam' : 'guide'}">${esc(x(camera ? 'camTag' : 'guideTag'))}</span>
                 </div>
                 <div class="ex-name">${esc(pick(ex, 'name'))}</div>
@@ -647,6 +647,7 @@
         $('coachTarget').textContent = target.join(' · ');
         const steps = ml() && ex.steps_ml && ex.steps_ml.length ? ex.steps_ml : ex.steps_en || [];
         $('coachSteps').innerHTML = steps.map(s => `<li>${esc(s)}</li>`).join('');
+        if (window.NxExAnim) $('coachVis').innerHTML = NxExAnim.figure(ex);
         $('coachCaution').textContent = pick(ex, 'caution') ? '⚠️ ' + pick(ex, 'caution') : '';
         $('pauseBtn').textContent = paused ? x('resume') : x('pause');
     }
@@ -970,10 +971,28 @@
         $('guidedTarget').textContent = [doseText(ex), pick(ex, 'frequency')].filter(Boolean).join(' · ');
         const steps = ml() && ex.steps_ml && ex.steps_ml.length ? ex.steps_ml : ex.steps_en || [];
         $('guidedSteps').innerHTML = steps.map(s => `<li>${esc(s)}</li>`).join('');
+        if (window.NxExAnim) $('guidedVis').innerHTML = NxExAnim.figure(ex);
+        if (playing) { playing.stop(); playing = null; }
+        paintPlay();
         $('guidedCaution').textContent = pick(ex, 'caution') ? '⚠️ ' + pick(ex, 'caution') : '';
         $('guidedGoal').textContent = ex.minutes ? x('minutes', { m: ex.minutes }) : '';
         $('timerBtn').textContent = timerHandle ? x('timerPause') : x('timerStart');
     }
+    // Play along: the steps light up one by one (and are read aloud when voice is on), and the timer starts
+    let playing = null;
+    function paintPlay() {
+        const b = $('guidedPlay'); if (!b) return;
+        b.classList.toggle('on', !!playing);
+        b.textContent = playing ? (ml() ? '⏹ നിർത്തുക' : '⏹ Stop') : (ml() ? '▶ എനിക്കൊപ്പം ചെയ്യൂ' : '▶ Play along with me');
+    }
+    if ($('guidedPlay')) $('guidedPlay').addEventListener('click', () => {
+        if (playing) { playing.stop(); playing = null; paintPlay(); return; }
+        if (!current || !window.NxExAnim) return;
+        const steps = ml() && current.steps_ml && current.steps_ml.length ? current.steps_ml : current.steps_en || [];
+        if (!timerHandle) $('timerBtn').click();
+        playing = NxExAnim.playAlong($('guidedSteps'), steps, { say: voiceOn ? (t => say(t, true)) : null, onEnd: () => { playing = null; paintPlay(); } });
+        paintPlay();
+    });
     function elapsed() { return timerUsed + (timerHandle ? Date.now() - timerStart : 0); }
     function paintTimer() {
         const s = Math.floor(elapsed() / 1000);

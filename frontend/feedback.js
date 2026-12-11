@@ -169,29 +169,16 @@
         paint();
         btn.addEventListener('click', openReport);
         document.addEventListener('neutrix:langchange', paint);
-        const slot = document.getElementById('accountSlot');
-        const controls = document.querySelector('.ehr-navbar .system-controls') || document.querySelector('.px-nav .nav-right');
-        if (slot && slot.parentNode) slot.parentNode.insertBefore(btn, slot);
-        else if (controls) controls.appendChild(btn);
-        else { btn.classList.add('floating'); document.body.appendChild(btn); }   // pages without a top bar
-
-        // If the top bar has no room (small screens), keep the button on screen at the bottom left
-        const home = btn.parentNode;          // where it sits in the top bar
-        const anchor = btn.nextSibling;
-        const fit = () => {
-            if (!(slot || controls)) return;
-            // put it back in the top bar and measure
-            btn.classList.remove('floating');
-            if (btn.parentNode !== home) home.insertBefore(btn, anchor && anchor.parentNode === home ? anchor : null);
-            const r = btn.getBoundingClientRect();
-            if (r.width === 0 || r.right > innerWidth + 1 || r.left < 0) {
-                btn.classList.add('floating');
-                document.body.appendChild(btn);   // out of the top bar, so it really sits at the screen corner
-            }
-        };
+        // App pages: "Report a problem" lives in the account (picture) menu and Settings, not in the top bar
+        if (document.getElementById('accountSlot') || document.querySelector('.ehr-navbar')) return;
+        const controls = document.querySelector('.px-nav .nav-right');
+        if (!controls) return;              // no top bar: nothing floating over the page
+        controls.appendChild(btn);
+        // No room in the top bar (small screens)? Hide it rather than cover the page.
+        const fit = () => { btn.hidden = false; const r = btn.getBoundingClientRect(); if (r.right > innerWidth + 1 || r.left < 0) btn.hidden = true; };
         fit();
         window.addEventListener('resize', fit);
-        setTimeout(fit, 1500);   // after the account button has loaded
+        setTimeout(fit, 1500);
     }
 
     // ---------- Rating pop-up (website only, skippable; comes back every 8 days) ----------

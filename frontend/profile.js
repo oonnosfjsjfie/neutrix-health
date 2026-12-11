@@ -536,7 +536,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (file && window.NxCamera) file = await NxCamera.shrink(file, 600);
         if (file) {
             if (file.size > 2 * 1024 * 1024) {
-                alert('Image size exceeds 2MB limit.');
+                window.NxDialog ? NxDialog.alert({ icon: '🖼️', title: 'Photo too big', text: 'Please pick a photo under 2 MB.' }) : alert('Image size exceeds 2MB limit.');
                 return;
             }
             const reader = new FileReader();
@@ -710,8 +710,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
 
-    function handleReset() {
-        if (confirm('Are you sure you want to reset this record? All unsubmitted entries will be lost.')) {
+    async function handleReset() {
+        if (await (window.NxDialog ? NxDialog.confirm({ danger: true, title: 'Reset this record?', text: 'All entries that are not saved will be lost.', ok: 'Reset' }) : Promise.resolve(confirm('Reset this record?')))) {
             profileForm.reset();
             removeProfilePhoto();
             localStorage.removeItem('neutrix_hospital_profile');

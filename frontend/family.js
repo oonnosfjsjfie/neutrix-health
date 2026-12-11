@@ -245,9 +245,10 @@
     };
     const setWatching = list => { try { localStorage.setItem('neutrixWatching', JSON.stringify(list.slice(0, 10))); } catch (e) {} };
     function myName(user) {
-        let n = '';
-        try { n = (JSON.parse(localStorage.getItem('neutrix_hospital_profile') || '{}').patientName || '').trim(); } catch (e) {}
-        return (n || (user && user.displayName) || (user && user.email ? user.email.split('@')[0] : '') || 'Family member').slice(0, 60);
+        // the account holder's own name (not whichever patient profile happens to be open)
+        let n = (user && user.displayName) || '';
+        if (!n) try { n = (JSON.parse(localStorage.getItem('neutrix_hospital_profile') || '{}').patientName || '').trim(); } catch (e) {}
+        return (n || (user && user.email ? user.email.split('@')[0] : '') || 'Family member').slice(0, 60);
     }
     // Type a code: checks it, adds me to their list of viewers (the code is then used up)
     async function redeem(rawCode) {

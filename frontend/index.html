@@ -8,14 +8,14 @@
     <meta name="theme-color" content="#000000">
     <script src="pwa.js?v=20261128s" defer></script>
     <script src="native-app.js?v=20261209a"></script>
-    <script src="app-shell.js?v=20261210c"></script>
-    <script src="assistant.js?v=20261209a" defer></script>
+    <script src="app-shell.js?v=20261211b"></script>
+    <script src="assistant.js?v=20261211b" defer></script>
     <link rel="apple-touch-icon" href="assets/neutrix-icon.png">
     <!-- Accounts + online saving (must load before issue-scope.js) -->
     <script src="firebase-config.js?v=20261202a"></script>
     <script src="neutrix-cloud.js?v=20261209a"></script>
     <script src="person-scope.js?v=20261201c"></script>
-    <script src="nx-extras.js?v=20261201d"></script>
+    <script src="nx-extras.js?v=20261211b"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Neutrix | Dashboard</title>
     <!-- Login check, per-issue data and the issue bar -->
@@ -109,7 +109,7 @@
     </style>
     <link rel="stylesheet" href="monsoon.css?v=20261202b">
     <script src="monsoon.js?v=20261202b"></script>
-    <script src="nx-i18n.js?v=20261210g"></script>
+    <script src="nx-i18n.js?v=20261211b"></script>
 </head>
 <body data-page="dashboard" data-title-key="pageTitle">
 
@@ -185,11 +185,11 @@
 
     </main>
 
-    <script src="common.js?v=20261210g"></script>
-    <script src="account-menu.js?v=20261210c"></script>    <script src="feedback.js?v=20261030c"></script>
-    <script src="nx-care.js?v=20261127c"></script>
+    <script src="common.js?v=20261211b"></script>
+    <script src="account-menu.js?v=20261211b"></script>    <script src="feedback.js?v=20261211b"></script>
+    <script src="nx-care.js?v=20261211b"></script>
     <script src="nx-env.js?v=20261208c"></script>
-    <script src="family.js?v=20261209n"></script>
+    <script src="family.js?v=20261211b"></script>
     <script src="nx-recovery.js?v=20261202a"></script>
     <script src="dash-layouts.js?v=20261210b"></script>
     <script>
@@ -291,6 +291,15 @@
               ml: ['ഡോക്ടറോട് ചോദിക്കുക', 'വ്യക്തമായ ഒരു സന്ദേശം തയ്യാറാക്കി ഡോക്ടർക്ക് ഇമെയിൽ ചെയ്യുക'] },            { href: 'care.html', icon: '🛡️', who: 'Ajay', needs: 'report',
               en: ['My Care', 'When to get help now, a medicine safety check, your week, refills and food tips'],
               ml: ['എന്റെ പരിചരണം', 'എപ്പോൾ സഹായം തേടണം, മരുന്ന് സുരക്ഷ, ഈ ആഴ്ച, മരുന്ന് തീരുന്നത്, ഭക്ഷണം'] },
+            { href: 'refills.html', icon: '🛒', who: 'Ajay', needs: 'report',
+              en: ['Refills', 'See when each medicine runs out and re-order from your pharmacy'],
+              ml: ['റീഫിൽ', 'ഓരോ മരുന്നും എപ്പോൾ തീരും, ഫാർമസിയിൽ നിന്ന് വീണ്ടും ഓർഡർ ചെയ്യുക'] },
+            { href: 'quest.html', icon: '🎮', who: 'Ajay', needs: 'report',
+              en: ['Medicine Quest', 'Take medicines on time to grow your streak, earn badges and level up'],
+              ml: ['മരുന്ന് ക്വസ്റ്റ്', 'സമയത്ത് മരുന്ന് കഴിച്ച് സ്ട്രീക്ക് വളർത്തൂ, ബാഡ്ജുകൾ നേടൂ'] },
+            { href: 'injury.html', icon: '🩹', who: 'Ajay', ai: true,
+              en: ['Injury Check', 'Photo of a cut, burn, bruise or swelling: how serious it is and what to do'],
+              ml: ['പരിക്ക് പരിശോധന', 'മുറിവ്, പൊള്ളൽ, ചതവ്: എത്ര ഗുരുതരം, എന്ത് ചെയ്യണം'] },
             { href: 'careflow.html', icon: '🧭', who: 'Ajay', ai: true, needs: 'report',
               en: ['My Recovery Path', 'Your doctor’s advice as steps in order, with what to do if something goes wrong'],
               ml: ['രോഗമുക്തി വഴി', 'ഡോക്ടറുടെ നിർദ്ദേശങ്ങൾ ക്രമത്തിലുള്ള ഘട്ടങ്ങളായി, പ്രശ്നമുണ്ടായാൽ ചെയ്യേണ്ടതും'] },
