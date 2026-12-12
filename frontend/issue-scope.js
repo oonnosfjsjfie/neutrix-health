@@ -148,7 +148,11 @@
             </div>`;
         bar.querySelector('.nx-ib-icon').textContent = issue.icon || '🩺';
         const who = issue.person && window.NxPeople ? NxPeople.all().find(p => p.id === issue.person) : null;
-        bar.querySelector('.nx-ib-title').textContent = who ? `${who.name} · ${issue.title}` : issue.title;
+        // the person's name stays as written; the issue title is translated
+        const tEl = bar.querySelector('.nx-ib-title');
+        tEl.textContent = '';
+        if (who) { const n = document.createElement('span'); n.setAttribute('translate', 'no'); n.textContent = who.name + ' · '; tEl.appendChild(n); }
+        tEl.appendChild(document.createTextNode(issue.title));
 
         const navbar = document.querySelector('.ehr-navbar, .site-header');
         if (navbar) navbar.insertAdjacentElement('afterend', bar);

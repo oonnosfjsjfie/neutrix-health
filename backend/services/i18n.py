@@ -23,7 +23,7 @@ SHORT = 160
 
 def _key(lang: str, text: str) -> str:
     # "v2": entries saved before translations were matched by number (some were paired with the wrong text) are skipped
-    return hashlib.sha1(f"v4|{lang}|{text}".encode()).hexdigest()[:32]
+    return hashlib.sha1(f"v5|{lang}|{text}".encode()).hexdigest()[:32]
 
 
 def _db():
@@ -32,6 +32,43 @@ def _db():
         return db()
     except Exception:
         return None
+
+
+# Hand-made wording (like the Malayalam): fixed Hindi / Tamil for the main menus, titles and buttons, and the approved
+# Malayalam for each English text, which guides the Hindi / Tamil so they say the same thing in the same simple way.
+_FIXED, _ML = {}, {}
+
+
+def _load_refs():
+    import pathlib
+    base = pathlib.Path(__file__).resolve().parents[2] / "frontend" / "i18n"
+    for lang, f in (("Hindi", "hi.json"), ("Tamil", "ta.json")):
+        try:
+            _FIXED[lang] = json.loads((base / f).read_text(encoding="utf-8"))
+        except Exception as e:
+            print(f"[i18n] {f}: {e}")
+            _FIXED[lang] = {}
+    try:
+        _ML.update(json.loads((base / "ml-ref.json").read_text(encoding="utf-8")))
+    except Exception as e:
+        print(f"[i18n] ml-ref: {e}")
+
+
+_load_refs()
+
+
+def _glossary(lang: str, texts: list) -> dict:
+    """Fixed words that appear inside these texts (so a sentence uses the same word as the menu)."""
+    fixed = _FIXED.get(lang) or {}
+    out = {}
+    blob = " ".join(texts).lower()
+    for en, tr in fixed.items():
+        k = re.sub(r"^[^A-Za-z]+", "", en).strip()
+        if 3 <= len(k) <= 40 and k.lower() in blob:
+            out[k] = re.sub(r"^[^\w\u0900-\u0bff]+", "", tr).strip()
+        if len(out) >= 40:
+            break
+    return out
 
 
 def _translate_batch(lang: str, texts: list) -> list:
@@ -48,13 +85,17 @@ Rules:
 - Keep the meaning exactly; do not add or drop information. Keep Markdown (#, **, -, |) as it is.
 - If a text is already in {lang}, or is only a name or code, return it unchanged.
 - Translate each numbered text on its own. Never merge, split or move text between numbers.
+- Many texts come with "ml": the approved Malayalam version, written by hand for the same patients. Use it as your
+  guide: say the same thing, in the same simple tone and about the same length, in {LANGS[lang]}. (Do not copy Malayalam words.)
+- GLOSSARY: always use these exact words for these terms: {json.dumps(_glossary(lang, texts), ensure_ascii=False)}
 Return ONLY a JSON object with the same numbers as keys and the translations as values.
 
 INPUT:
-{json.dumps({str(i + 1): t for i, t in enumerate(texts)}, ensure_ascii=False)}"""
+{json.dumps({str(i + 1): ({"en": t, "ml": _ML[t.strip()]} if lang in ("Hindi", "Tamil") and t.strip() in _ML else t) for i, t in enumerate(texts)}, ensure_ascii=False)}"""
     raw = None
     # the quick model first (a screen is waiting for this); the main list only if it is busy
-    for model in ("gemini-3.1-flash-lite", "gemini-3.1-flash-lite"):
+    # Hindi / Tamil: the stronger model (quality matters more than a second); others: the quick one
+    for model in (("gemini-3.5-flash", "gemini-3.1-flash-lite") if lang in ("Hindi", "Tamil") else ("gemini-3.1-flash-lite", "gemini-3.1-flash-lite")):
         try:
             raw = client.models.generate_content(model=model, contents=prompt,
                                                  config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0.2)).text
@@ -94,8 +135,12 @@ def translate(lang: str, texts: list) -> dict:
     texts = [t for t in dict.fromkeys(str(t) for t in texts if isinstance(t, (str, int, float)))][:150]
     texts = [t for t in texts if t.strip() and len(t) <= 6000]
     result, todo = {}, []
+    fixed = _FIXED.get(lang) or {}
+    for t in texts:
+        if t.strip() in fixed:
+            result[t] = fixed[t.strip()]
     db = _db()
-    short = [t for t in texts if len(t) <= SHORT]
+    short = [t for t in texts if len(t) <= SHORT and t not in result]
     if db is not None and short:
         try:
             refs = [db.collection("i18nCache").document(_key(lang, t)) for t in short]

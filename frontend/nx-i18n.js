@@ -320,9 +320,22 @@
     // ---------- translating the page (Hindi / Tamil only) ----------
     // Hindi / Tamil everywhere; Malayalam too on pages written only in English (the home page sets NX_TR_ALL)
     const LANG = ui() || (window.NX_TR_ALL && current() === 'Malayalam' ? 'Malayalam' : null);
-    const CK = 'nxTr4_' + LANG; put('nxTr_' + LANG, null); put('nxTr2_' + LANG, null); put('nxTr3_' + LANG, null);   // v2: older saved translations could be paired with the wrong text
+    const CK = 'nxTr5_' + LANG; put('nxTr_' + LANG, null); put('nxTr2_' + LANG, null); put('nxTr3_' + LANG, null); put('nxTr4_' + LANG, null);   // v2: older saved translations could be paired with the wrong text
     let dict = {};
     if (LANG) { try { dict = JSON.parse(get(CK) || '{}') || {}; } catch (e) { dict = {}; } }
+    // Hand-made Hindi / Tamil for the menus, titles and buttons (like the Malayalam): always wins over the AI
+    const FIXV = '20261212a', FIX_FILE = { Hindi: 'hi', Tamil: 'ta' }[LANG], FK = 'nxTrFix_' + LANG;
+    let fixed = null;
+    if (FIX_FILE) { try { const f = JSON.parse(get(FK) || 'null'); if (f && f.v === FIXV) fixed = f.d; } catch (e) {} }
+    if (fixed) Object.assign(dict, fixed);
+    async function loadFixed() {
+        if (!FIX_FILE || fixed) return;
+        try {
+            const r = await fetch('i18n/' + FIX_FILE + '.json?v=' + FIXV);
+            const d = r.ok ? await r.json() : null;
+            if (d && typeof d === 'object') { fixed = d; Object.assign(dict, d); put(FK, JSON.stringify({ v: FIXV, d })); }
+        } catch (e) {}
+    }
     const done = new WeakMap();             // text node -> the translation we put there
     const orig = new WeakMap();             // text node -> its English
     const waiting = new Map();              // English -> [nodes / [el, attr]]
@@ -452,10 +465,11 @@
         else queue(t.trim(), { get data() { return document.title; }, set data(v) { document.title = v; }, isConnected: true });
     }
 
-    function start() {
+    async function start() {
         addCss();
         paintButtons();
         if (!LANG) return;
+        await loadFixed();          // first visit in this language: the fixed words first (from this device's copy, quick)
         document.documentElement.lang = info(LANG).code;
         document.documentElement.classList.add('nx-tr');
         walk(document.body);
