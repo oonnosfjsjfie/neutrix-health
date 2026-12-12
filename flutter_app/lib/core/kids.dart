@@ -156,7 +156,9 @@ class Kids {
       final me = FirebaseAuth.instance.currentUser?.uid;
       final d = device;
       if (j['linked'] == true || j['minor'] == true) {
-        KV.i.setJson('neutrixDeviceKid', {'uid': me, 'parentUid': '${j['parentUid'] ?? ''}'.isNotEmpty ? j['parentUid'] : (d?['uid'] == me ? d?['parentUid'] : ''), 'at': DateTime.now().millisecondsSinceEpoch});
+        final fromServer = '${j['parentUid'] ?? ''}';
+        final kept = (d != null && d['uid'] == me) ? '${d['parentUid'] ?? ''}' : '';
+        KV.i.setJson('neutrixDeviceKid', {'uid': me, 'parentUid': fromServer.isNotEmpty ? fromServer : kept, 'at': DateTime.now().millisecondsSinceEpoch});
       } else if (d != null && d['uid'] == me) {
         KV.i.remove('neutrixDeviceKid');
       }
