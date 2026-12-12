@@ -18,7 +18,8 @@
 
     const DEVICE_ONLY = new Set([
         'neutrix_authenticated', 'neutrixTheme', 'neutrixLang', 'neutrixUiLang', 'neutrixChatOpen', 'neutrixActiveIssue', 'neutrixActivePerson',
-        'neutrixCloudDirty', 'neutrixCloudPull', 'neutrixCloudUid', 'neutrixCloudProfile', 'neutrixCloudContact'
+        'neutrixCloudDirty', 'neutrixCloudPull', 'neutrixCloudUid', 'neutrixCloudProfile', 'neutrixCloudContact',
+        'neutrixDeviceKid'   // this device was used by a child's account (belongs to the device, never synced)
     ]);
     const isSynced = key => typeof key === 'string' && /^neutrix/i.test(key) && !DEVICE_ONLY.has(key);
 

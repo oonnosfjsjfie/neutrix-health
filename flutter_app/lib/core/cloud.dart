@@ -20,6 +20,7 @@ const int kChunk = 250000; // characters per Firestore document, same as the web
 const Set<String> kDeviceOnly = {
   'neutrix_authenticated', 'neutrixTheme', 'neutrixLang', 'neutrixUiLang', 'neutrixChatOpen', 'neutrixActiveIssue', 'neutrixActivePerson',
   'neutrixCloudDirty', 'neutrixCloudPull', 'neutrixCloudUid', 'neutrixCloudProfile', 'neutrixCloudContact',
+  'neutrixDeviceKid',   // this phone was used by a child's account (never synced: it belongs to the phone)
 };
 
 bool isSynced(String key) => key.toLowerCase().startsWith('neutrix') && !kDeviceOnly.contains(key);

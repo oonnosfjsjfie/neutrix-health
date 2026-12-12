@@ -42,10 +42,31 @@ class Kids {
   }
 
   static bool get linked => status?['linked'] == true;
+
+  /// A phone that a child's account used remembers it (this phone only): another account here stays locked until the
+  /// child's parent allows it, so signing out or making a new account doesn't escape the lock.
+  static Map<String, dynamic>? get device {
+    final d = KV.i.json('neutrixDeviceKid');
+    return d is Map ? Map<String, dynamic>.from(d) : null;
+  }
+
+  static bool get otherOnKidDevice {
+    final d = device;
+    if (d == null || linked) return false;
+    final me = FirebaseAuth.instance.currentUser?.uid;
+    return me != d['uid'] && me != d['parentUid'];
+  }
+
   static bool get isKid {
     final a = ownerAge();
-    return KV.i.get('neutrixAgeGroup') == 'kid' || (a != null && a >= 0 && a < 18) || linked;
+    return KV.i.get('neutrixAgeGroup') == 'kid' || (a != null && a >= 0 && a < 18) || linked || status?['minor'] == true || otherOnKidDevice;
   }
+
+  /// Under 18 and no parent yet: everything waits for a parent (except emergency help and linking a parent)
+  static bool get unlinked => isKid && !linked;
+  static const unlinkedPages = {
+    'parent.html', 'distress.html', 'emergency-card.html', 'signin.html', 'settings.html', 'profile.html', 'privacy.html', 'privacy-policy.html', 'home.html'
+  };
 
   static Map<String, dynamic>? get _limits {
     final s = status;
@@ -55,6 +76,7 @@ class Kids {
   }
 
   static bool allowFeature(String f) {
+    if (unlinked) return false;
     final c = _limits;
     if (c == null) return true;
     final feats = c['features'] is Map ? Map<String, dynamic>.from(c['features']) : <String, dynamic>{};
@@ -63,6 +85,7 @@ class Kids {
 
   static bool allowPage(String page) {
     final file = page.split(RegExp(r'[?#]')).first;
+    if (unlinked) return unlinkedPages.contains(file);
     if (_limits == null || kidPages.contains(file)) return true;
     final f = featureOf[file];
     return f != null && allowFeature(f);
@@ -81,11 +104,19 @@ class Kids {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Text('🔒', style: TextStyle(fontSize: 56)),
           const SizedBox(height: 8),
-          Text(Data.L('Your parent turned this off', 'ഇത് നിങ്ങളുടെ രക്ഷിതാവ് ഓഫാക്കി'),
+          Text(otherOnKidDevice ? Data.L('This phone is used by a child', 'ഈ ഫോൺ ഒരു കുട്ടിയുടേതാണ്')
+              : unlinked ? Data.L('Ask a parent to unlock Neutrix', 'ന്യൂട്രിക്സ് തുറക്കാൻ രക്ഷിതാവിനോട് പറയുക')
+              : Data.L('Your parent turned this off', 'ഇത് നിങ്ങളുടെ രക്ഷിതാവ് ഓഫാക്കി'),
               textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
-          Text(Data.L('${who.isEmpty ? 'Your parent' : who} chose what you can use in Neutrix. Ask them if you need this.',
-                  '${who.isEmpty ? 'രക്ഷിതാവ്' : who} ആണ് തീരുമാനിച്ചത്. ആവശ്യമെങ്കിൽ അവരോട് ചോദിക്കുക.'),
+          Text(otherOnKidDevice
+                  ? Data.L('A child\'s account was used on this phone. Sign in with that account, or the child\'s parent can sign in and allow other accounts.',
+                      'ഒരു കുട്ടിയുടെ അക്കൗണ്ട് ഈ ഫോണിൽ ഉപയോഗിച്ചു. രക്ഷിതാവിന് സൈൻ ഇൻ ചെയ്ത് അനുവദിക്കാം.')
+                  : unlinked
+                  ? Data.L('You\'re under 18, so a parent needs to link to your account first. Open Parental controls, make a code, and they type it on their phone. Emergency help always works.',
+                      '18 വയസ്സിൽ താഴെ ആയതിനാൽ ആദ്യം ഒരു രക്ഷിതാവ് ബന്ധിപ്പിക്കണം. അടിയന്തര സഹായം എപ്പോഴും പ്രവർത്തിക്കും.')
+                  : Data.L('${who.isEmpty ? 'Your parent' : who} chose what you can use in Neutrix. Ask them if you need this.',
+                      '${who.isEmpty ? 'രക്ഷിതാവ്' : who} ആണ് തീരുമാനിച്ചത്. ആവശ്യമെങ്കിൽ അവരോട് ചോദിക്കുക.'),
               textAlign: TextAlign.center),
           const SizedBox(height: 16),
           FilledButton(onPressed: () => Navigator.pop(c), child: Text(Data.L('OK', 'ശരി'))),
@@ -109,15 +140,26 @@ class Kids {
   /// Fresh choices from the server (kept when offline: blocked stays blocked)
   static Future<void> refresh({bool force = false}) async {
     final age = ownerAge();
-    if (age != null && KV.i.get('neutrixAgeGroup') != (age < 18 ? 'kid' : 'adult')) KV.i.set('neutrixAgeGroup', age < 18 ? 'kid' : 'adult');
-    if (!isKid) return;
+    final young = age != null && age >= 0 && age < 18;
+    if (age != null && KV.i.get('neutrixAgeGroup') != (young ? 'kid' : 'adult')) KV.i.set('neutrixAgeGroup', young ? 'kid' : 'adult');
+    if (!isKid && device == null) return;
     final at = int.tryParse(KV.i.get('neutrixKidStatusAt') ?? '') ?? 0;
-    if (!force && DateTime.now().millisecondsSinceEpoch - at < 60000) return;
+    if (!force && !young && DateTime.now().millisecondsSinceEpoch - at < 60000) return;
     try {
-      final j = await _api({'action': 'status'});
+      // tell the server once when this account's own birth date says under 18 (it remembers, so editing the date later doesn't unlock)
+      final p = KV.i.json('neutrix_hospital_profile');
+      final j = await _api(young && status?['minor'] != true ? {'action': 'minor', 'dob': p is Map ? '${p['dob'] ?? ''}' : ''} : {'action': 'status'});
       if (j == null) return;
-      KV.i.setJson('neutrixKidStatus', {'linked': j['linked'] == true, 'parentName': j['parentName'] ?? '', 'controls': j['controls']});
+      KV.i.setJson('neutrixKidStatus', {'linked': j['linked'] == true, 'minor': j['minor'] == true, 'parentName': j['parentName'] ?? '',
+        'parentUid': j['parentUid'] ?? '', 'controls': j['controls']});
       KV.i.set('neutrixKidStatusAt', '${DateTime.now().millisecondsSinceEpoch}');
+      final me = FirebaseAuth.instance.currentUser?.uid;
+      final d = device;
+      if (j['linked'] == true || j['minor'] == true) {
+        KV.i.setJson('neutrixDeviceKid', {'uid': me, 'parentUid': '${j['parentUid'] ?? ''}'.isNotEmpty ? j['parentUid'] : (d?['uid'] == me ? d?['parentUid'] : ''), 'at': DateTime.now().millisecondsSinceEpoch});
+      } else if (d != null && d['uid'] == me) {
+        KV.i.remove('neutrixDeviceKid');
+      }
     } catch (_) {}
     ping();
   }

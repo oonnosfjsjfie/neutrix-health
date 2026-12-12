@@ -42,8 +42,15 @@
     }
     refreshAge();
     const status = () => { try { return JSON.parse(get('neutrixKidStatus') || 'null'); } catch (e) { return null; } };
-    // a linked child stays a child until the parent removes the link (changing the birth date doesn't escape it)
-    const isKid = () => get('neutrixAgeGroup') === 'kid' || !!(status() && status().linked);
+    // A phone/browser that a child's account used remembers it (this device only), so signing out or making a new
+    // account here doesn't escape the lock: another account needs the parent to allow it on this device.
+    const device = () => { try { return JSON.parse(get('neutrixDeviceKid') || 'null'); } catch (e) { return null; } };
+    let me = undefined;            // the signed-in account's id (undefined = not known yet, null = signed out)
+    const otherOnKidDevice = () => { const d = device(); return !!(d && me !== d.uid && me !== d.parentUid && !(status() && status().linked)); };   // unknown yet = locked (checked in a moment)
+    // a child stays a child until the parent removes the link (changing the birth date doesn't escape it)
+    const isKid = () => get('neutrixAgeGroup') === 'kid' || !!(status() && (status().linked || status().minor)) || otherOnKidDevice();
+    // under 18 and no parent yet: everything waits for a parent
+    const unlinked = () => isKid() && !(status() && status().linked);
 
     // ---------- talk to the server ----------
     async function api(body) {
@@ -59,32 +66,55 @@
         if (!j.ok) throw new Error(j.message || L('Could not load.', 'ലോഡ് ചെയ്യാനായില്ല.'));
         return j;
     }
-    async function pull(force) {
-        if (!isKid()) return status();
-        const last = +(get('neutrixKidStatusAt') || 0);
-        if (!force && Date.now() - last < 60000) return status();
+    async function whoAmI() {
         try {
-            const s = await api({ action: 'status' });
-            set('neutrixKidStatus', JSON.stringify({ linked: s.linked, parentName: s.parentName || '', controls: s.controls || null }));
+            if (!window.NeutrixCloud) { me = null; return; }
+            const { auth } = await NeutrixCloud.init();
+            const u = auth.currentUser || (await NeutrixCloud.currentUser());
+            me = u ? u.uid : null;
+        } catch (e) { me = null; }
+    }
+    async function pull(force) {
+        await whoAmI();
+        const age = ownerAge();
+        const young = age != null && age !== undefined && age >= 0 && age < 18;
+        if (!isKid() && !young && !device()) return status();
+        const last = +(get('neutrixKidStatusAt') || 0);
+        if (!force && !young && Date.now() - last < 60000) { apply(); return status(); }
+        if (me) try {
+            // tell the server once when this account's own birth date says under 18 (it remembers, so editing the date later doesn't unlock)
+            let dob = '';
+            try { dob = (JSON.parse(localStorage.getItem('neutrix_hospital_profile') || '{}') || {}).dob || ''; } catch (e) {}
+            const s = await api(young && !(status() && status().minor) ? { action: 'minor', dob } : { action: 'status' });
+            set('neutrixKidStatus', JSON.stringify({ linked: !!s.linked, minor: !!s.minor, parentName: s.parentName || '', parentUid: s.parentUid || '', controls: s.controls || null }));
             set('neutrixKidStatusAt', String(Date.now()));
-            apply();
+            const d = device();
+            if (s.linked || s.minor) set('neutrixDeviceKid', JSON.stringify({ uid: me, parentUid: s.parentUid || (d && d.uid === me ? d.parentUid : '') || '', at: Date.now() }));
+            else if (d && d.uid === me) try { Storage.prototype.removeItem.call(localStorage, 'neutrixDeviceKid'); } catch (e) {}
         } catch (e) {}
+        apply();
         return status();
     }
+    // the parent of this device's child can let other accounts use it
+    function releaseDevice() { try { Storage.prototype.removeItem.call(localStorage, 'neutrixDeviceKid'); } catch (e) {} apply(); }
 
     // ---------- which page needs which switch ----------
     const KID_PAGES = new Set(['index.html', 'schedule.html', 'medplan.html', 'checkups.html', 'quest.html', 'tracking.html', 'emergency-card.html', 'distress.html',
         'injury.html', 'issues.html', 'profile.html', 'settings.html', 'parent.html', 'signin.html', 'care.html', 'exercise.html', 'report.html', 'careflow.html', 'privacy.html', 'privacy-policy.html', 'home.html', 'demo.html']);
     const FEATURE_OF = { 'briefing.html': 'doctor', 'summary.html': 'upload', 'foodcheck.html': 'food', 'refills.html': 'refills', 'trusted.html': 'sharing', 'family.html': 'sharing',
         'caregiver.html': 'sharing', 'body3d.html': 'body3d', 'doctor-card.html': 'doctor', 'improvements.html': 'upload', 'progress.html': 'doctor' };
+    const UNLINKED_PAGES = new Set(['parent.html', 'distress.html', 'emergency-card.html', 'signin.html', 'settings.html', 'profile.html', 'privacy.html', 'privacy-policy.html', 'home.html', 'demo.html']);
     function allowed(file) {
         const s = status();
-        if (!isKid() || !s || !s.linked || !s.controls || s.controls.full) return true;
+        if (!isKid()) return true;
+        if (unlinked()) return UNLINKED_PAGES.has(file);
+        if (!s || !s.linked || !s.controls || s.controls.full) return true;
         if (KID_PAGES.has(file)) return true;
         const f = FEATURE_OF[file];
         return !!(f && s.controls.features && s.controls.features[f]);
     }
 
+    const lockKind = () => (otherOnKidDevice() ? 'device' : unlinked() ? 'unlinked' : 'off');
     // ---------- look ----------
     function apply() {
         const h = document.documentElement;
@@ -94,7 +124,7 @@
         const s = status();
         const limited = kid && s && s.linked && s.controls && !s.controls.full;
         h.classList.toggle('nxk-no-emma', !!(limited && s.controls.features && !s.controls.features.emma));
-        if (!kid) { document.querySelectorAll('.nxk-ribbon,.nxk-block').forEach(e => e.remove()); return; }
+        if (!kid) { h.classList.remove('nxk-locked'); document.querySelectorAll('.nxk-ribbon,.nxk-block').forEach(e => e.remove()); return; }
         // hide menu links to pages the parent turned off
         document.querySelectorAll('a.nx-side-item, a.nx-tool, a.nx-more-item, a.dash-tile').forEach(a => {
             const f = (a.getAttribute('href') || '').split(/[?#]/)[0];
@@ -102,13 +132,24 @@
         });
         // this page
         if (!allowed(page)) {
+            if (document.querySelector('.nxk-block') && document.querySelector('.nxk-block').dataset.kind !== lockKind()) document.querySelectorAll('.nxk-block').forEach(e => e.remove());
             h.classList.add('nxk-locked');
             if (!document.getElementById('nxkLockCss')) { const st = document.createElement('style'); st.id = 'nxkLockCss'; st.textContent = 'html.nxk-locked body > *:not(.nxk-block){display:none!important}html.nxk-locked body{overflow:hidden!important}'; document.head.appendChild(st); }
             tried(page.replace('.html', ''));
             if (!document.querySelector('.nxk-block')) {
                 const b = document.createElement('div');
                 b.className = 'nxk-block';
-                b.innerHTML = `<div class="box" role="alertdialog" aria-modal="true"><div class="big">🔒</div><h2>${esc(L('Your parent turned this off', 'ഇത് നിങ്ങളുടെ രക്ഷിതാവ് ഓഫാക്കി'))}</h2>
+                b.dataset.kind = lockKind();
+                const sos = `<p style="margin-top:14px"><a href="distress.html" style="background:#dc2626;box-shadow:none">🆘 ${esc(L('Emergency', 'അടിയന്തരം'))}</a> <a href="tel:108" style="background:#334155;box-shadow:none">📞 108</a></p>`;
+                b.innerHTML = otherOnKidDevice()
+                    ? `<div class="box" role="alertdialog" aria-modal="true"><div class="big">📱</div><h2>${esc(L('This device is used by a child', 'ഈ ഉപകരണം ഒരു കുട്ടിയുടേതാണ്'))}</h2>
+                        <p>${esc(L('A child\'s Neutrix account was used here, so other accounts are locked. Sign in with that account, or the child\'s parent can sign in here and allow other accounts.', 'ഒരു കുട്ടിയുടെ അക്കൗണ്ട് ഇവിടെ ഉപയോഗിച്ചതിനാൽ മറ്റ് അക്കൗണ്ടുകൾ ലോക്ക് ആണ്. രക്ഷിതാവിന് ഇവിടെ സൈൻ ഇൻ ചെയ്ത് അനുവദിക്കാം.'))}</p>
+                        <a href="signin.html">🔑 ${esc(L('Sign in', 'സൈൻ ഇൻ'))}</a>${sos}</div>`
+                    : unlinked()
+                    ? `<div class="box" role="alertdialog" aria-modal="true"><div class="big">🦊</div><h2>${esc(L('Ask a parent to unlock Neutrix', 'ന്യൂട്രിക്സ് തുറക്കാൻ രക്ഷിതാവിനോട് പറയുക'))}</h2>
+                        <p>${esc(L('You\'re under 18, so a parent or guardian needs to link to your account first. It takes a minute: make a code, and they type it on their phone.', '18 വയസ്സിൽ താഴെ ആയതിനാൽ ആദ്യം ഒരു രക്ഷിതാവ് ബന്ധിപ്പിക്കണം. ഒരു കോഡ് ഉണ്ടാക്കുക, അവർ അത് ടൈപ്പ് ചെയ്യും.'))}</p>
+                        <a href="parent.html">👨‍👩‍👧 ${esc(L('Link a parent', 'രക്ഷിതാവിനെ ബന്ധിപ്പിക്കുക'))}</a>${sos}</div>`
+                    : `<div class="box" role="alertdialog" aria-modal="true"><div class="big">🔒</div><h2>${esc(L('Your parent turned this off', 'ഇത് നിങ്ങളുടെ രക്ഷിതാവ് ഓഫാക്കി'))}</h2>
                     <p>${esc(L(`${s.parentName || 'Your parent'} chose what you can use in Neutrix. Ask them if you need this.`, `${s.parentName || 'രക്ഷിതാവ്'} ആണ് തീരുമാനിച്ചത്. ആവശ്യമെങ്കിൽ അവരോട് ചോദിക്കുക.`))}</p>
                     <a href="index.html">🏠 ${esc(L('Back to my home', 'ഹോമിലേക്ക്'))}</a></div>`;
                 document.body.appendChild(b);
@@ -204,5 +245,5 @@
     document.addEventListener('neutrix:langchange', () => { document.querySelectorAll('.nxk-ribbon').forEach(e => e.remove()); apply(); });
     addEventListener('storage', e => { if (e.key === 'neutrixAgeGroup' || e.key === 'neutrixKidStatus') apply(); });
     addEventListener('focus', () => pull(false).then(apply));
-    window.NxKids = { isKid, status, pull, api, apply, allowed, refreshAge, ownerAge };
+    window.NxKids = { isKid, status, pull, api, apply, allowed, refreshAge, ownerAge, unlinked, device, releaseDevice, me: () => me };
 })();

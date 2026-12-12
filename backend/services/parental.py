@@ -57,11 +57,33 @@ def blocked(id_token: str, feature: str):
         _ctl[uid] = c
     p = c[0]
     if not p.get("parent"):
-        return None
+        # under 18 with no parent yet: every AI feature waits for a parent
+        return UNLINKED if _is_minor(p) else None
     ctl = _controls(p.get("controls"))
-    if ctl["full"] or ctl["features"].get(feature):
+    if feature == "kids" or ctl["full"] or ctl["features"].get(feature):
         return None
     return p.get("parentName") or "Your parent"
+
+
+UNLINKED = "__unlinked__"
+
+
+def _age(dob: str):
+    try:
+        import datetime
+        d = datetime.date.fromisoformat(str(dob)[:10])
+        t = datetime.date.today()
+        return t.year - d.year - ((t.month, t.day) < (d.month, d.day))
+    except Exception:
+        return None
+
+
+def _is_minor(p: dict) -> bool:
+    """Marked under 18 on this account (stays until they turn 18 by the first birth date given, or a parent links and later removes it)."""
+    if not p.get("minor"):
+        return False
+    a = _age(p.get("minorDob"))
+    return a is None or a < 18
 
 
 def act(id_token: str, body: dict) -> dict:
@@ -73,12 +95,21 @@ def act(id_token: str, body: dict) -> dict:
     mine = db.collection("parental").document(uid)
 
     # ---------- child side ----------
+    if action == "minor":      # the app found this account's own birth date says under 18
+        d = mine.get()
+        d = (d.to_dict() if d.exists else {}) or {}
+        a = _age(body.get("dob"))
+        if a is not None and 0 <= a < 18 and not d.get("minor"):
+            mine.set({"minor": True, "minorDob": str(body.get("dob"))[:10], "minorSince": _now(), "childName": name}, merge=True)
+        action = "status"
+
     if action == "status":
         d = mine.get()
         d = (d.to_dict() if d.exists else {}) or {}
         if not d.get("parent"):
-            return {"linked": False}
-        return {"linked": True, "parentName": d.get("parentName") or "", "controls": _controls(d.get("controls"))}
+            return {"linked": False, "minor": _is_minor(d)}
+        return {"linked": True, "minor": _is_minor(d), "parentName": d.get("parentName") or "", "parentUid": d.get("parent"),
+                "controls": _controls(d.get("controls"))}
 
     if action == "code":
         if mine.get().to_dict() and (mine.get().to_dict() or {}).get("parent"):

@@ -47,7 +47,7 @@ class _WebShellState extends State<WebShell> with WidgetsBindingObserver {
     return t == 'dark' || (t == 'system' && WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark);
   }
 
-  static bool _keep(String k) => k.toLowerCase().startsWith('neutrix') && !k.startsWith('neutrixCloud') && !kDeviceOnly.contains(k);
+  static bool _keep(String k) => k == 'neutrixDeviceKid' || (k.toLowerCase().startsWith('neutrix') && !k.startsWith('neutrixCloud') && !kDeviceOnly.contains(k));
 
   @override
   void initState() {

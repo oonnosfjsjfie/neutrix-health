@@ -145,7 +145,7 @@ class _EmmaWebState extends State<EmmaWeb> {
       for (final k in KV.i.keys) {
         if (k.toLowerCase().startsWith('neutrix')) data[k] = KV.i.get(k)!;
       }
-      for (final k in ['neutrixKidStatus', 'neutrixKidStatusAt']) {
+      for (final k in ['neutrixKidStatus', 'neutrixKidStatusAt', 'neutrixDeviceKid']) {
         final v = KV.i.get(k);
         if (v != null) data[k] = v;
       }

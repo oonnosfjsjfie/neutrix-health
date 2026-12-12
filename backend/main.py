@@ -68,6 +68,9 @@ _PARENT_FEATURE = {
     "/api/assistant": "emma", "/api/assistant/voice": "emma", "/api/assistant/live": "emma", "/api/assistant/voice/stream": "emma", "/api/ask": "emma",
     "/api/food-estimate": "food", "/api/summarize": "upload", "/api/visuals": "upload", "/api/check-photo": "upload", "/api/compare": "upload",
     "/api/body-map": "body3d", "/api/refill-quote": "refills", "/api/send-email": "doctor", "/api/progress-report": "doctor",
+    # always on for children with a parent (kids' pages), but locked until a parent links
+    "/api/medicine-plan": "kids", "/api/checkups": "kids", "/api/schedule": "kids", "/api/exercises": "kids", "/api/care-flow": "kids",
+    "/api/lab-trends": "kids", "/api/pill-check": "kids", "/api/injury-check": "kids",
 }
 
 
@@ -84,8 +87,9 @@ async def parental_guard(request, call_next):
             print(f"[parental] guard: {e}")
             blocked = None
         if blocked:
-            return JSONResponse({"ok": False, "blocked": True, "message": f"{blocked or 'Your parent'} turned this off for your account.",
-                                 "error": "Your parent turned this off for your account."}, status_code=403)
+            msg = ("Neutrix is locked until a parent links to your account (you are under 18)." if blocked == "__unlinked__"
+                   else f"{blocked} turned this off for your account.")
+            return JSONResponse({"ok": False, "blocked": True, "unlinked": blocked == "__unlinked__", "message": msg, "error": msg}, status_code=403)
     return await call_next(request)
 
 

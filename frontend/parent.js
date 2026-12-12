@@ -100,6 +100,9 @@
     function parentView() {
         return `<div class="pc-hero"><span class="ic">👨‍👩‍👧</span><div><h2>${esc(L('Parental controls', 'രക്ഷാകർതൃ നിയന്ത്രണം'))}</h2>
             <p>${esc(L('For children under 18. You choose what they can use in Neutrix and whether you can see how they\'re doing. Their Distress alerts always reach you.', '18 വയസ്സിൽ താഴെയുള്ള കുട്ടികൾക്ക്. അവർക്ക് എന്ത് ഉപയോഗിക്കാം എന്ന് നിങ്ങൾ തീരുമാനിക്കുക.'))}</p></div></div>
+            ${K().device() && K().me() && K().me() === K().device().parentUid ? `<div class="pc-sec"><h3>📱 ${esc(L('This is your child\'s device', 'ഇത് കുട്ടിയുടെ ഉപകരണമാണ്'))}</h3>
+                <p>${esc(L('Other accounts are locked on it. If someone else (not your child) needs to use Neutrix here, allow it.', 'ഇതിൽ മറ്റ് അക്കൗണ്ടുകൾ ലോക്ക് ആണ്. മറ്റൊരാൾക്ക് ഉപയോഗിക്കണമെങ്കിൽ അനുവദിക്കുക.'))}</p>
+                <button type="button" class="pc-btn alt" data-a="release">🔓 ${esc(L('Let other accounts use this device', 'മറ്റ് അക്കൗണ്ടുകൾക്ക് അനുവദിക്കുക'))}</button></div>` : ''}
             ${kids === null ? `<p>${esc(L('Loading…', 'ലോഡ് ചെയ്യുന്നു…'))}</p>` : kids.map(kidCard).join('')}
             <div class="pc-sec"><h3>➕ ${esc(L('Add my child', 'എന്റെ കുട്ടിയെ ചേർക്കുക'))}</h3>
             <p>${esc(L('On your child\'s Neutrix: Parental controls → "Make my code". Type the 6 numbers here.', 'കുട്ടിയുടെ ന്യൂട്രിക്സിൽ: Parental controls → "Make my code". ആ 6 അക്കങ്ങൾ ഇവിടെ നൽകുക.'))}</p>
@@ -117,6 +120,10 @@
         err = '';
         const card = b.closest('[data-kid]');
         try {
+            if (b.dataset.a === 'release') {
+                if (window.NxDialog && !await NxDialog.confirm({ title: L('Let other accounts use this device?', 'മറ്റ് അക്കൗണ്ടുകൾക്ക് അനുവദിക്കണോ?'), text: L('Your child could then sign in with a different account here.', 'അപ്പോൾ കുട്ടിക്ക് ഇവിടെ മറ്റൊരു അക്കൗണ്ട് ഉപയോഗിക്കാം.'), ok: L('Allow', 'അനുവദിക്കുക') })) return;
+                K().releaseDevice(); render(); return;
+            }
             if (b.dataset.a === 'code') { busy = true; render(); code = (await K().api({ action: 'code' })).code; }
             else if (b.dataset.a === 'check') { kidStatus = await K().pull(true); if (!(kidStatus && kidStatus.linked)) err = L('Not linked yet. Ask them to type the code, then try again.', 'ഇതുവരെ ബന്ധിപ്പിച്ചിട്ടില്ല.'); else K().apply(); }
             else if (b.dataset.a === 'link') {
@@ -143,7 +150,8 @@
     });
     function start() {
         if (!K()) return setTimeout(start, 200);
-        if (K().isKid()) { kidStatus = K().status(); render(); K().pull(true).then(s => { kidStatus = s; render(); }); }
+        K().pull(true).then(s => { kidStatus = s; if (!K().isKid()) loadKids(); render(); });
+        if (K().isKid()) { kidStatus = K().status(); render(); }
         else { render(); loadKids(); }
     }
     start();

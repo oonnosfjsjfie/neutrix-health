@@ -79,8 +79,7 @@ class _WebFeatureState extends State<WebFeature> {
   bool seeded = false, failed = false;
   String origin = kServer; // the bundled pages (offline) when inside the APK, else the live website
 
-  static bool _keep(String k) =>
-      k.toLowerCase().startsWith('neutrix') && !k.startsWith('neutrixCloud') && !kDeviceOnly.contains(k);
+  static bool _keep(String k) => k == 'neutrixDeviceKid' || (k.toLowerCase().startsWith('neutrix') && !k.startsWith('neutrixCloud') && !kDeviceOnly.contains(k));
 
   @override
   void initState() {
@@ -233,7 +232,7 @@ class _WebFeatureState extends State<WebFeature> {
     final fb = KV.i.get('nxFbConfig');
     if (fb != null && !fb.contains('PASTE')) data['nxFbConfig'] = fb;
     // the parent's choices for an under-18 account (the page shows the same locks)
-    for (final k in ['neutrixKidStatus', 'neutrixKidStatusAt']) {
+    for (final k in ['neutrixKidStatus', 'neutrixKidStatusAt', 'neutrixDeviceKid']) {
       final v = KV.i.get(k);
       if (v != null) data[k] = v;
     }
