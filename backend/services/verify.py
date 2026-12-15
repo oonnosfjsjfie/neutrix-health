@@ -159,11 +159,25 @@ Never guess digits you cannot read; use X for them."""
     return {"fields": r}
 
 
+def _age(dob_iso: str, yob: str = "") -> int | None:
+    """Age in whole years today, from 'YYYY-MM-DD' (or only the birth year)."""
+    import datetime as _dt
+    t = _dt.date.today()
+    try:
+        if dob_iso:
+            y, m, d = (int(x) for x in dob_iso.split("-"))
+            return t.year - y - ((t.month, t.day) < (m, d))
+        if yob:
+            return t.year - int(yob)
+    except Exception:
+        pass
+    return None
+
+
 def aadhaar(id_token: str, data: bytes, filename: str, password: str, typed: dict, person: str = "me") -> dict:
+    """The Aadhaar number is read FROM the card (never typed). The card's name and age are checked against the patient profile."""
     me = _user(id_token)
-    typed = {k: str(typed.get(k) or "")[:80] for k in ("name", "dob", "gender", "number")}
-    if typed["number"] and not aadhaar_valid(typed["number"]):
-        return {"ok": False, "message": "That Aadhaar number isn't valid. Check the 12 digits."}
+    typed = {k: str(typed.get(k) or "")[:80] for k in ("name", "dob")}
     got = _read_card(data, filename, password, typed)
     if got.get("needs_password"):
         return {"ok": False, "needs_password": True, "wrong": got.get("wrong"),
@@ -174,30 +188,37 @@ def aadhaar(id_token: str, data: bytes, filename: str, password: str, typed: dic
     if not f.get("is_aadhaar") or f.get("readable") is False:
         return {"ok": False, "message": "This doesn't look like a clear Aadhaar card. Try a sharper photo of the front, or your e-Aadhaar PDF."}
 
+    # the number, as printed on the card (masked digits stay X)
+    card_digits = re.sub(r"[^\dX]", "", str(f.get("aadhaar_number") or "").upper())[:12]
+    full = card_digits if re.fullmatch(r"\d{12}", card_digits) else ""
+    if full and not aadhaar_valid(full):
+        return {"ok": False, "message": "The Aadhaar number on this card couldn't be read correctly. Try a sharper photo, or your e-Aadhaar PDF."}
+    if len(card_digits) != 12 or not re.fullmatch(r"\d{4}", card_digits[-4:]):
+        return {"ok": False, "message": "Couldn't read the Aadhaar number on this card. Try a sharper photo of the front, or your e-Aadhaar PDF."}
+    shown = " ".join(card_digits[i:i + 4] for i in (0, 4, 8))
+
     checks = []
     ns = _name_score(typed["name"], f.get("name"))
     checks.append({"field": "name", "typed": typed["name"], "card": f.get("name") or "", "ok": ns >= 0.86, "close": 0.7 <= ns < 0.86})
     tdob, tyob = _dob(typed["dob"])
     cdob, cyob = _dob(f.get("dob") or "")
     cyob = cyob or (f.get("yob") or "")
-    dob_ok = (tdob == cdob) if cdob else (bool(cyob) and tyob == cyob)
-    checks.append({"field": "dob", "typed": typed["dob"], "card": f.get("dob") or f.get("yob") or "", "ok": dob_ok})
-    if typed["gender"] and f.get("gender"):
-        checks.append({"field": "gender", "typed": typed["gender"], "card": f.get("gender"), "ok": _gender(typed["gender"]) == _gender(f.get("gender"))})
-    card_digits = re.sub(r"[^\dX]", "", str(f.get("aadhaar_number") or "").upper())
-    if typed["number"] and card_digits:
-        t = re.sub(r"\D", "", typed["number"])
-        ok = card_digits[-4:] == t[-4:] and all(a == b or a == "X" for a, b in zip(card_digits, t))
-        checks.append({"field": "number", "typed": "XXXX XXXX " + t[-4:], "card": "XXXX XXXX " + card_digits[-4:], "ok": ok})
+    t_age, c_age = _age(tdob, tyob), _age(cdob, cyob)
+    if cdob:
+        age_ok = t_age is not None and t_age == c_age
+    else:   # only the birth year is printed: allow the birthday not having come yet this year
+        age_ok = t_age is not None and c_age is not None and c_age - 1 <= t_age <= c_age
+    checks.append({"field": "age", "typed": "" if t_age is None else str(t_age), "card": "" if c_age is None else str(c_age), "ok": age_ok})
+
     verified = all(c["ok"] for c in checks) and not f.get("looks_edited")
-    last4 = (re.sub(r"\D", "", typed["number"]) or card_digits)[-4:] if (typed["number"] or card_digits) else ""
     if verified:
         person = re.sub(r"[^\w-]", "", person or "me")[:40] or "me"
         _vref(me["uid"]).set({"people": {person: {"aadhaar": {"verified": True, "name": f.get("name") or "", "dob": f.get("dob") or f.get("yob") or "",
-                                                              "last4": last4 if re.fullmatch(r"\d{4}", last4 or "") else "", "source": f.get("source"), "at": _now()}}}}, merge=True)
-    return {"ok": True, "verified": verified, "checks": checks, "edited": bool(f.get("looks_edited")), "source": f.get("source"),
-            "message": "Verified: your details match your Aadhaar." if verified else
-            ("This card looks edited, so it can't be used." if f.get("looks_edited") else "Some details don't match your Aadhaar. Fix them and try again.")}
+                                                              "last4": card_digits[-4:], "source": f.get("source"), "at": _now()}}}}, merge=True)
+    return {"ok": True, "verified": verified, "checks": checks, "number": shown, "edited": bool(f.get("looks_edited")), "source": f.get("source"),
+            "message": "Verified: your name and age match your Aadhaar." if verified else
+            ("This card looks edited, so it can't be used." if f.get("looks_edited") else
+             "Your name or age doesn't match your Aadhaar. Fix them in your profile and check again.")}
 
 
 # =====================================================================================================================
