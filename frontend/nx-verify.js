@@ -16,7 +16,7 @@
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const $ = id => document.getElementById(id);
     const base = () => window.API_BASE || '';
-    let st = null, signedIn = null, aFile = null, needPw = false, aBusy = false, aResult = null, aErr = '', aTip = '', aCode = '';
+    let st = null, signedIn = null, aFile = null, needPw = false, aBusy = false, aResult = null, aErr = '', aTip = '', aCode = '', aQr = null;
     const person = () => { try { return Storage.prototype.getItem.call(localStorage, 'neutrixActivePerson') || 'me'; } catch (e) { return 'me'; } };
     const normPhone = p => { const d = String(p || '').replace(/[^\d+]/g, ''); if (d.startsWith('+')) return d; const x = d.replace(/^0+/, ''); return x.length === 10 ? '+91' + x : x.length === 12 && x.startsWith('91') ? '+' + x : d; };
 
@@ -68,6 +68,11 @@
     .nxv-fail { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(245, 158, 11, .1); border: 1.5px solid rgba(245, 158, 11, .45); display: grid; gap: 6px; font-size: 14px; }
     .nxv-fail.fake { background: rgba(220, 38, 38, .08); border-color: rgba(220, 38, 38, .45); }
     .nxv-fail small { font-size: 13px; line-height: 1.5; opacity: .85; }
+    .nxv-qrrow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 12px; font-size: 13.5px; color: var(--text-secondary, #64748b); }
+    .nxq-card { margin-top: 12px; border-radius: 16px; border: 1.5px solid rgba(20, 184, 166, .4); background: rgba(20, 184, 166, .06); padding: 12px 14px; }
+    .nxq-card .t { font-weight: 800; margin-bottom: 8px; color: var(--text-primary); }
+    .nxq-card dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; font-size: 14px; }
+    .nxq-card dt { font-weight: 700; color: var(--text-secondary, #64748b); } .nxq-card dd { margin: 0; color: var(--text-primary); overflow-wrap: anywhere; }
     .nxv-res table { width: 100%; border-collapse: collapse; font-size: 13.5px; color: var(--text-primary); }
     .nxv-res td, .nxv-res th { padding: 9px 12px; border-top: 1px solid var(--border-color, rgba(127,127,127,.18)); text-align: left; }
     .nxv-res th { font-size: 12px; color: var(--text-secondary); font-weight: 700; }
@@ -139,6 +144,14 @@
     }
 
     // ---------- Aadhaar ----------
+    function qrLib() {
+        if (window.NxAadhaarQR) return Promise.resolve(window.NxAadhaarQR);
+        return new Promise((res, rej) => {
+            let s = document.querySelector('script[data-nx-aqr]');
+            if (!s) { s = document.createElement('script'); s.src = 'nx-aadhaar-qr.js?v=20261215a'; s.dataset.nxAqr = '1'; document.head.appendChild(s); }
+            s.addEventListener('load', () => res(window.NxAadhaarQR)); s.addEventListener('error', () => rej(new Error(L('Could not load the QR reader.', 'QR റീഡർ ലോഡ് ആയില്ല.'))));
+        });
+    }
     function aadhaarCard() {
         const anchor = $('abha') && ($('abha').closest('.form-grid-2') || $('abha').closest('.form-group'));
         if (!anchor) return null;
@@ -159,13 +172,15 @@
         }
         const r = aResult;
         const name = ($('patientName') || {}).value || '', dob = ($('dob') || {}).value || '';
-        card.innerHTML = head + `<p class="s">${esc(L('Add a clear photo of the front of your Aadhaar card, or the e-Aadhaar PDF from the UIDAI website. We read your Aadhaar number from it and check that the name and age match your profile above. Your document is not kept; only the last 4 digits are saved.', 'ആധാർ കാർഡിന്റെ ഫോട്ടോ അല്ലെങ്കിൽ e-Aadhaar PDF ചേർക്കുക. ആധാർ നമ്പർ അതിൽ നിന്ന് എടുക്കും; പേരും വയസ്സും പ്രൊഫൈലുമായി ഒത്തുനോക്കും. രേഖ സൂക്ഷിക്കില്ല; അവസാന 4 അക്കങ്ങൾ മാത്രം.'))}</p>
+        card.innerHTML = head + `<p class="s">${esc(L('Scan or take a photo of the side of your Aadhaar that has the QR code (the big square barcode). The QR code holds UIDAI’s own copy of your details, so we can read them and check that the name and age match your profile above. You can also upload your e-Aadhaar PDF. Your document is not kept; only the last 4 digits are saved.', 'ആധാറിൽ QR കോഡ് (വലിയ ചതുര ബാർകോഡ്) ഉള്ള ഭാഗം സ്കാൻ ചെയ്യുക അല്ലെങ്കിൽ ഫോട്ടോ എടുക്കുക. പേരും വയസ്സും പ്രൊഫൈലുമായി ഒത്തുനോക്കും. e-Aadhaar PDF-ഉം ഉപയോഗിക്കാം. രേഖ സൂക്ഷിക്കില്ല; അവസാന 4 അക്കങ്ങൾ മാത്രം.'))}</p>
+            <div class="nxv-qrrow"><button type="button" class="nxv-btn solid" data-a="scan">📷 ${esc(L('Scan QR code', 'QR കോഡ് സ്കാൻ ചെയ്യുക'))}</button><span>${esc(L('or choose a photo of the QR side, or the e-Aadhaar PDF', 'അല്ലെങ്കിൽ QR ഭാഗത്തിന്റെ ഫോട്ടോ / e-Aadhaar PDF'))}</span></div>
             <div class="nxv-grid">
                 <label>${esc(L('Aadhaar card photo or e-Aadhaar PDF', 'ആധാർ ഫോട്ടോ അല്ലെങ്കിൽ e-Aadhaar PDF'))}
                     <span class="nxv-drop" role="button" tabindex="0" data-a="pick"><span class="ic">${aFile ? (/pdf$/i.test(aFile.name) ? '📄' : '🖼️') : '📎'}</span><span><b>${esc(aFile ? aFile.name : L('Choose a photo or PDF', 'ഫോട്ടോ അല്ലെങ്കിൽ PDF തിരഞ്ഞെടുക്കുക'))}</b><small>${esc(aFile ? L('Tap to change', 'മാറ്റാൻ തൊടുക') : L('JPG, PNG or PDF · up to 10 MB', 'JPG, PNG, PDF · 10 MB വരെ'))}</small></span></span>
                     <input type="file" id="nxvFile" accept="image/*,application/pdf" hidden></label>
                 <label>${esc(L('Aadhaar number (12 digits)', 'ആധാർ നമ്പർ (12 അക്കം)'))}<input id="nxvNum" class="modern-input" readonly tabindex="-1" style="background:var(--pill-bg, rgba(127,127,127,.08));cursor:default;letter-spacing:1px" placeholder="${esc(L('Filled in from your card', 'കാർഡിൽ നിന്ന് സ്വയം വരും'))}" value="${esc(card.dataset.num || '')}"><span class="nxv-msg ${card.dataset.num ? 'ok' : ''}" id="nxvNumMsg">${card.dataset.num ? '✓ ' + esc(L('Read from your card', 'കാർഡിൽ നിന്ന് എടുത്തു')) : ''}</span></label>
             </div>
+            ${qrShow(r)}
             ${needPw ? `<div class="nxv-pw"><b>🔒 ${esc(L('This e-Aadhaar PDF is locked', 'ഈ e-Aadhaar PDF ലോക്ക് ആണ്'))}</b>
                 <small>${esc(L('The password is the first 4 letters of your name in CAPITALS and your year of birth.', 'പാസ്‌വേഡ്: പേരിന്റെ ആദ്യ 4 അക്ഷരം (CAPITAL) + ജനന വർഷം.'))} ${esc(L('Example:', 'ഉദാഹരണം:'))} <b style="display:inline">${esc((name.replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 4) || 'ASHA') + ((dob.match(/\d{4}/) || ['1962'])[0]))}</b></small>
                 <div class="r"><input id="nxvPw" type="password" autocomplete="off" placeholder="${esc(L('PDF password', 'PDF പാസ്‌വേഡ്'))}"><button type="button" class="nxv-btn" data-a="showpw">👁</button><button type="button" class="nxv-btn solid" data-a="check">${esc(L('Unlock and check', 'തുറന്ന് പരിശോധിക്കുക'))}</button></div></div>` : ''}
@@ -173,10 +188,40 @@
             ${r && r.checks ? `<div class="nxv-res"><div class="hd ${r.verified ? 'ok' : 'no'}">${r.verified ? '✅' : '❌'} ${esc(r.message || '')}</div>
                 <table><tr><th></th><th>${esc(L('Your profile', 'നിങ്ങളുടെ പ്രൊഫൈൽ'))}</th><th>${esc(L('On the card', 'കാർഡിൽ'))}</th><th></th></tr>
                 ${r.checks.map(c => `<tr class="${c.ok ? '' : 'bad'}"><td><b>${esc({ name: L('Name', 'പേര്'), dob: L('Date of birth', 'ജനനത്തീയതി'), age: L('Age', 'വയസ്സ്'), gender: L('Gender', 'ലിംഗം'), number: 'Aadhaar' }[c.field] || c.field)}</b></td><td>${esc(c.typed || '–')}</td><td>${esc(c.card || '–')}</td><td>${c.ok ? '✅' : c.close ? '🟡' : '❌'}</td></tr>${!c.ok && c.tip ? `<tr class="tip"><td colspan="4">💡 ${esc(c.tip)} <button type="button" class="nxv-btn" data-a="fix" data-f="${c.field === 'name' ? 'patientName' : 'dob'}">✏️ ${esc(L('Fix', 'തിരുത്തുക'))}</button></td></tr>` : ''}`).join('')}</table>${r.verified && (r.qr || r.signed) ? `<p class="nxv-msg ok" style="margin:8px 12px">🔐 ${esc(r.signed ? L('Original UIDAI-signed e-Aadhaar', 'UIDAI ഒപ്പിട്ട യഥാർത്ഥ e-Aadhaar') : L('Card details match its QR code', 'കാർഡ് വിവരങ്ങൾ QR കോഡുമായി ഒത്തു'))}</p>` : ''}</div>` : ''}
-            ${needPw ? '' : `<div class="nxv-act"><button type="button" class="nxv-btn solid" data-a="check"${aBusy ? ' disabled' : ''}>${aBusy ? '<span class="nxv-spin"></span> ' + esc(L('Checking…', 'പരിശോധിക്കുന്നു…')) : '🔍 ' + esc(L('Check with Aadhaar', 'ആധാറുമായി പരിശോധിക്കുക'))}</button></div>`}`;
-        const f = $('nxvFile'); if (f) f.addEventListener('change', e => { aFile = e.target.files[0] || null; needPw = false; delete card.dataset.num; aResult = null; aErr = ''; aTip = ''; aCode = ''; paintAadhaar(); });
+            ${needPw ? '' : `<div class="nxv-act"><button type="button" class="nxv-btn solid" data-a="check"${aBusy ? ' disabled' : ''}>${aBusy ? '<span class="nxv-spin"></span> ' + esc(L('Checking…', 'പരിശോധിക്കുന്നു…')) : (aQr && !aFile ? '✅ ' + esc(L('Verify with these details', 'ഈ വിവരങ്ങൾ വെച്ച് സ്ഥിരീകരിക്കുക')) : '🔍 ' + esc(L('Check with Aadhaar', 'ആധാറുമായി പരിശോധിക്കുക')))}</button></div>`}`;
+        const f = $('nxvFile'); if (f) f.addEventListener('change', e => { aFile = e.target.files[0] || null; needPw = false; delete card.dataset.num; aResult = null; aErr = ''; aTip = ''; aCode = ''; aQr = null; paintAadhaar();
+            if (aFile && /^image\//.test(aFile.type)) { const mine = aFile; qrLib().then(Q => Q.fromFile(mine)).then(got => { if (got && aFile === mine) { aQr = got; if (got.details.last4) card.dataset.num = 'XXXX XXXX ' + got.details.last4; paintAadhaar(); } }).catch(() => {}); } });
+    }
+    function qrShow(r) {
+        const d = (aQr && aQr.details) || (r && r.qr_details);
+        if (!d) return '';
+        if (window.NxAadhaarQR) return NxAadhaarQR.card(d);
+        return `<div class="nxq-card"><div class="t">🔳 ${esc(L('Details in your Aadhaar QR code', 'ആധാർ QR കോഡിലെ വിവരങ്ങൾ'))}</div><dl><dt>${esc(L('Name', 'പേര്'))}</dt><dd>${esc(d.name)}</dd><dt>${esc(L('Date of birth', 'ജനനത്തീയതി'))}</dt><dd>${esc(d.dob)}</dd></dl></div>`;
+    }
+    async function scanQr() {
+        aErr = ''; aTip = ''; aCode = '';
+        let got = null;
+        try { const Q = await qrLib(); got = await Q.scan(); } catch (e) { aErr = e.message; return paintAadhaar(); }
+        if (!got) return;
+        aQr = got; aFile = null; needPw = false; aResult = null;
+        const card = aadhaarCard(); if (got.details.last4) card.dataset.num = 'XXXX XXXX ' + got.details.last4;
+        paintAadhaar();
+        checkQr();
+    }
+    async function checkQr() {
+        const name = ($('patientName') || {}).value || '', dob = ($('dob') || {}).value || '';
+        aErr = ''; aTip = ''; aCode = '';
+        if (!name.trim() || !dob) { aErr = L('Fill in your full name and date of birth above first.', 'ആദ്യം മുകളിൽ പേരും ജനനത്തീയതിയും നൽകുക.'); return paintAadhaar(); }
+        aBusy = true; paintAadhaar();
+        try {
+            const j = await api('/api/verify/aadhaar-qr', { qr: aQr.text, name, dob, person: person() });
+            if (!j.ok) { aErr = j.message; aTip = j.tip || ''; aCode = j.code || ''; aResult = null; }
+            else { aResult = j; if (j.number) aadhaarCard().dataset.num = j.number; if (j.verified) { delete aadhaarCard().dataset.redo; await load(); if (window.showToast) showToast('✅ ' + L('Identity verified with Aadhaar', 'ആധാർ ഉപയോഗിച്ച് സ്ഥിരീകരിച്ചു'), 'success'); } }
+        } catch (e) { aErr = e.message; }
+        aBusy = false; paintAadhaar();
     }
     async function checkAadhaar() {
+        if (!aFile && aQr) return checkQr();
         aErr = ''; aTip = ''; aCode = '';
         if (!aFile) { aErr = L('Choose your Aadhaar photo or e-Aadhaar PDF first.', 'ആദ്യം ആധാർ ഫോട്ടോ അല്ലെങ്കിൽ PDF തിരഞ്ഞെടുക്കുക.'); return paintAadhaar(); }
         const name = ($('patientName') || {}).value || '', dob = ($('dob') || {}).value || '';
@@ -243,6 +288,7 @@
         if (b.dataset.v) { e.preventDefault(); act(b.dataset.k, b.dataset.v, b); return; }
         const a = b.dataset.a;
         if (a === 'pick') $('nxvFile').click();
+        if (a === 'scan') { e.preventDefault(); scanQr(); }
         if (a === 'check') { e.preventDefault(); checkAadhaar(); }
         if (a === 'redo') { aadhaarCard().dataset.redo = '1'; paintAadhaar(); }
         if (a === 'fix') { const t = $(e.target.closest('[data-f]').dataset.f); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => t.focus(), 350); } }

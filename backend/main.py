@@ -6,6 +6,8 @@ import uvicorn
 from pathlib import Path
 from fastapi.responses import RedirectResponse, Response, FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+import mimetypes
+mimetypes.add_type("application/wasm", ".wasm")
 from typing import List, Optional
 from pydantic import BaseModel
 from fastapi import FastAPI, UploadFile, Form, File
@@ -378,6 +380,21 @@ def verify_aadhaar(file: UploadFile = File(...), password: str = Form(""), name:
         return {"ok": False, "message": "That file is too big (10 MB at most)."}
     return _verify_call(verify.aadhaar, _bearer(authorization), data, file.filename or "", password[:40],
                         {"name": name, "dob": dob, "gender": gender, "number": number}, person)
+
+
+class AadhaarQrRequest(BaseModel):
+    qr: str = ""
+    name: str = ""
+    dob: str = ""
+    person: str = "me"
+
+
+@app.post("/api/verify/aadhaar-qr")
+def verify_aadhaar_qr(req: AadhaarQrRequest, authorization: str = Header("")):
+    from services import verify
+    if len(req.qr) > 20000:
+        return {"ok": False, "message": "That QR code is too big to be an Aadhaar QR code."}
+    return _verify_call(verify.aadhaar_qr, _bearer(authorization), req.qr, {"name": req.name, "dob": req.dob}, req.person)
 
 
 class CodeRequest(BaseModel):

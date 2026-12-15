@@ -121,42 +121,54 @@ def _pdf_password_guess(name, dob):
 
 
 # ---------- Aadhaar QR code (printed on every card and e-Aadhaar) ----------
-def _qr_fields(img_bytes: bytes) -> dict | None:
-    """Decode the Aadhaar QR code in a picture. → {"name", "dob", "yob", "last4", "kind"} or None if there is none / it can't be read.
-    Secure QR (2019+): a big decimal number → gzip → fields split by byte 255. Old QR: XML with uid/name/dob."""
+_QR_ADDR = ["careof", "district", "landmark", "house", "location", "pincode", "postoffice", "state", "street", "subdistrict", "vtc"]
+
+
+def qr_decode_text(t: str) -> dict | None:
+    """The text of an Aadhaar QR code → {"kind", "name", "dob", "yob", "gender", "last4", "address": {...}} or None.
+    Secure QR (2019+): a big decimal number → gzip → fields split by byte 255 (UIDAI's 'Secure QR Code' layout).
+    Old QR: XML with uid/name/dob/gender and address."""
+    import zlib
+    t = (t or "").strip()
+    if t.startswith("<") and "uid" in t.lower():
+        g = lambda k: (re.search(r'\b' + k + r'\s*=\s*"([^"]*)"', t, re.I) or [None, ""])[1]
+        uid = re.sub(r"\D", "", g("uid"))
+        gen = {"M": "Male", "F": "Female", "T": "Transgender"}.get(g("gender").upper()[:1], g("gender"))
+        return {"kind": "old", "name": g("name"), "dob": g("dob").replace("-", "/"), "yob": g("yob") or g("dob")[-4:], "gender": gen,
+                "last4": uid[-4:] if uid else "", "address": {k: g(x) for k, x in [("careof", "co"), ("house", "house"), ("street", "street"),
+                ("landmark", "lm"), ("location", "loc"), ("vtc", "vtc"), ("district", "dist"), ("state", "state"), ("pincode", "pc")]}}
+    if not (t.isdigit() and len(t) > 200):
+        return None
     try:
-        import io, zlib, zxingcpp
+        n = int(t)
+        body = zlib.decompress(n.to_bytes((n.bit_length() + 7) // 8, "big"), 16 + zlib.MAX_WBITS)
+    except Exception:
+        return None
+    parts = [x.decode("iso-8859-1", "ignore").strip() for x in body[:-256].split(b"\xff")]
+    for i, x in enumerate(parts[:8]):
+        if re.fullmatch(r"\d{2}[-/]\d{2}[-/]\d{4}", x) and i >= 2:
+            ref = re.sub(r"\D", "", parts[i - 2])
+            gen = {"M": "Male", "F": "Female", "T": "Transgender"}.get((parts[i + 1] if i + 1 < len(parts) else "")[:1].upper(), "")
+            addr = {k: (parts[i + 2 + j] if i + 2 + j < len(parts) else "") for j, k in enumerate(_QR_ADDR)}
+            return {"kind": "secure", "name": parts[i - 1], "dob": x.replace("-", "/"), "yob": x[-4:], "gender": gen,
+                    "last4": ref[:4] if len(ref) >= 4 else "", "address": addr}
+    return None
+
+
+def _qr_fields(img_bytes: bytes) -> dict | None:
+    """Find and decode the Aadhaar QR code in a picture, or None."""
+    try:
+        import io, zxingcpp
         from PIL import Image
         im = Image.open(io.BytesIO(img_bytes)).convert("L")
-        texts = []
         for scale in (1, 0.5, 2):
             pic = im if scale == 1 else im.resize((max(1, int(im.width * scale)), max(1, int(im.height * scale))))
             for r in zxingcpp.read_barcodes(pic):
-                if r.text and r.text not in texts:
-                    texts.append(r.text)
-            if texts:
-                break
+                got = qr_decode_text(r.text)
+                if got:
+                    return got
     except Exception as e:
         print(f"[verify] qr: {e}")
-        return None
-    for t in texts:
-        t = t.strip()
-        if t.startswith("<") and "uid" in t.lower():   # old XML QR
-            g = lambda k: (re.search(k + r'\s*=\s*"([^"]*)"', t, re.I) or [None, ""])[1]
-            uid = re.sub(r"\D", "", g("uid"))
-            return {"kind": "old", "name": g("name"), "dob": g("dob"), "yob": g("yob"), "last4": uid[-4:] if uid else ""}
-        if t.isdigit() and len(t) > 200:   # secure QR
-            try:
-                n = int(t)
-                raw = n.to_bytes((n.bit_length() + 7) // 8, "big")
-                body = zlib.decompress(raw, 16 + zlib.MAX_WBITS)
-            except Exception:
-                continue
-            parts = [x.decode("iso-8859-1", "ignore").strip() for x in body[:-256].split(b"\xff")]
-            for i, x in enumerate(parts):
-                if re.fullmatch(r"\d{2}[-/]\d{2}[-/]\d{4}", x) and i >= 2:
-                    ref = re.sub(r"\D", "", parts[i - 2])
-                    return {"kind": "secure", "name": parts[i - 1], "dob": x.replace("-", "/"), "yob": x[-4:], "last4": ref[:4] if len(ref) >= 4 else ""}
     return None
 
 
@@ -247,6 +259,17 @@ Never guess letters or digits you cannot read: put the field in "unclear" and us
     return {"fields": r}
 
 
+def aadhaar_qr(id_token: str, qr_text: str, typed: dict, person: str = "me") -> dict:
+    """Verify from the Aadhaar QR code scanned in the browser (the raw QR text is decoded here, on the server)."""
+    me = _user(id_token)
+    q = qr_decode_text(qr_text)
+    if not q or not q.get("name") or not (q.get("dob") or q.get("yob")):
+        return {"ok": False, "code": "qr_unknown", "message": "That isn't an Aadhaar QR code we can read.",
+                "tip": "Scan the big square QR code on your Aadhaar card, e-Aadhaar or m-Aadhaar."}
+    return _compare(me, {"name": q["name"], "dob": q.get("dob") or "", "yob": q.get("yob") or "", "aadhaar_number": "XXXXXXXX" + (q.get("last4") or "XXXX"),
+                         "source": "Aadhaar QR code", "qr": q}, typed, person)
+
+
 def _real_date(iso: str) -> bool:
     import datetime as _dt
     try:
@@ -281,15 +304,31 @@ def aadhaar(id_token: str, data: bytes, filename: str, password: str, typed: dic
                 "message": "Wrong password." if got.get("wrong") else "This e-Aadhaar PDF is locked."}
     if got.get("error"):
         return {"ok": False, "code": got.get("code") or "read", "message": got["error"]}
-    f = got["fields"]
+    return _compare(me, got["fields"], typed, person)
+
+
+def _compare(me: dict, f: dict, typed: dict, person: str) -> dict:
+    """Card details (from the card or its QR code) → checks against the profile; saves the result when it all matches."""
+    typed = {k: str(typed.get(k) or "")[:80] for k in ("name", "dob")}
     fail = lambda code, msg, tip="": {"ok": False, "code": code, "message": msg, "tip": tip}
     RETAKE = "Put the card on a dark table, hold the phone straight above it in good light (no flash glare), and make sure all four corners are in the photo."
 
+    qr = f.get("qr")
+    if qr and qr.get("name") and (qr.get("dob") or qr.get("yob")):
+        # the side with the QR code: UIDAI's copy of the details is in it, so the front isn't needed
+        f["is_aadhaar"] = True
+        if f.get("side") == "back" or not f.get("name") or not (f.get("dob") or f.get("yob")):
+            f["name"], f["dob"], f["yob"] = qr["name"], qr.get("dob") or "", qr.get("yob") or ""
+            f["unclear"] = [u for u in (f.get("unclear") or []) if u == "number"]
+            f["side"] = "qr"
+        if not re.search(r"\d{4}\s*$", str(f.get("aadhaar_number") or "")) and qr.get("last4"):
+            f["aadhaar_number"] = "XXXXXXXX" + qr["last4"]
+            f["unclear"] = [u for u in (f.get("unclear") or []) if u != "number"]
     # 1. is it an Aadhaar at all, and the right side?
     if not f.get("is_aadhaar"):
         return fail("not_aadhaar", "This doesn't look like an Aadhaar card.", "Upload the front of your Aadhaar card, or your e-Aadhaar PDF from myaadhaar.uidai.gov.in.")
     if f.get("side") == "back" or (not f.get("name") and not f.get("dob")):
-        return fail("back_side", "This is the back of the card. We need the front, with your name, photo and date of birth.", RETAKE)
+        return fail("back_side", "We couldn't read the QR code on this side of the card.", "Take a photo of the side with the QR code (the big square barcode), close up and in good light, so the whole QR code is sharp. Or use “Scan QR code” to scan it with your camera.")
     if f.get("readable") is False:
         return fail("unreadable", "The card is too blurry or dark to read.", RETAKE)
 
@@ -305,7 +344,6 @@ def aadhaar(id_token: str, data: bytes, filename: str, password: str, typed: dic
         why = (f.get("edit_signs") or "").strip().rstrip(".")
         return fail("edited", "This card looks edited" + (f" ({why})" if why else "") + ", so it can't be used.",
                     "Use a photo of your original card, or the e-Aadhaar PDF from myaadhaar.uidai.gov.in. If your card really is unedited, try a clearer photo.")
-    qr = f.get("qr")
     if qr:   # the QR code holds UIDAI's own copy of the details: the printed text must agree with it
         if qr.get("name") and f.get("name") and _name_score(qr["name"], f["name"]) < 0.86:
             return fail("qr_mismatch", "The name printed on this card doesn't match the name in its QR code. The card may have been edited.",
@@ -367,7 +405,7 @@ def aadhaar(id_token: str, data: bytes, filename: str, password: str, typed: dic
                                                               "last4": card_digits[-4:], "source": f.get("source"), "at": _now()}}}}, merge=True)
     bad = [c["field"] for c in checks if not c["ok"]]
     return {"ok": True, "verified": verified, "checks": checks, "number": shown, "source": f.get("source"),
-            "qr": bool(qr), "signed": bool(f.get("signed")),
+            "qr": bool(qr), "qr_details": ({k: qr.get(k) for k in ("name", "dob", "gender", "last4", "address")} if qr else None), "signed": bool(f.get("signed")),
             "message": "Verified: your name and age match your Aadhaar." if verified else
             ("Your name and age don't match your Aadhaar." if len(bad) == 2 else
              "Your name doesn't match your Aadhaar." if bad == ["name"] else "Your age doesn't match your Aadhaar.")
