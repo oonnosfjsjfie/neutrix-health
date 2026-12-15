@@ -16,8 +16,8 @@
     const herePage = (location.pathname.split('/').pop() || 'home.html') + location.search;
 
     const TEXT = {
-        English: { signIn: 'Sign In', dashboard: '🗂 My Dashboard', profile: '🩺 My Patient Profile', trusted: '🤝 Trusted people', parental: '👨‍👩‍👧 Parental controls', settings: '⚙️ Settings', report: '🚩 Report a problem', call: '📞 Call customer care', elder: '👵 Elder mode', elOn: 'Big, simple screen is on', elOff: 'Big buttons, read aloud, simple day', admin: '🛡 Admin Access', monsoon: '🌧️ Monsoon mode', mzOn: 'On', mzOff: 'Off', mzHint: 'Standard design is on', mzHintOn: 'Tap to go back to Standard', signOut: '🚪 Sign Out', signingOut: 'Signing out…', account: 'Your account', signedIn: 'Signed in' },
-        Malayalam: { signIn: 'സൈൻ ഇൻ', dashboard: '🗂 എന്റെ ഡാഷ്ബോർഡ്', profile: '🩺 എന്റെ രോഗി പ്രൊഫൈൽ', trusted: '🤝 വിശ്വസ്തരായ ആളുകൾ', parental: '👨‍👩‍👧 രക്ഷാകർതൃ നിയന്ത്രണം', settings: '⚙️ ക്രമീകരണങ്ങൾ', report: '🚩 പ്രശ്നം അറിയിക്കുക', call: '📞 കസ്റ്റമർ കെയർ', elder: '👵 മുതിർന്നവർക്കുള്ള മോഡ്', elOn: 'വലിയ ലളിതമായ സ്ക്രീൻ ഓണാണ്', elOff: 'വലിയ ബട്ടണുകൾ, ഉറക്കെ വായന', admin: '🛡 അഡ്മിൻ ആക്സസ്', monsoon: '🌧️ മൺസൂൺ മോഡ്', mzOn: 'ഓൺ', mzOff: 'ഓഫ്', mzHint: 'ഇപ്പോൾ സ്റ്റാൻഡേർഡ് ഡിസൈൻ', mzHintOn: 'സ്റ്റാൻഡേർഡിലേക്ക് മാറാൻ ടാപ്പ് ചെയ്യുക', signOut: '🚪 സൈൻ ഔട്ട്', signingOut: 'സൈൻ ഔട്ട് ചെയ്യുന്നു…', account: 'നിങ്ങളുടെ അക്കൗണ്ട്', signedIn: 'സൈൻ ഇൻ ചെയ്തു' }
+        English: { signIn: 'Sign In', dashboard: '🗂 My Dashboard', profile: '🩺 My Patient Profile', trusted: '🤝 Trusted people', parental: '👨‍👩‍👧 Parental controls', settings: '⚙️ Settings', report: '🚩 Report a problem', call: '📞 Call customer care', elder: '👵 Elder mode', elOn: 'Big, simple screen is on', elOff: 'Big buttons, read aloud, simple day', admin: '🛡 Admin Access', monsoon: '🌧️ Monsoon mode', mzOn: 'On', mzOff: 'Off', mzHint: 'Standard design is on', mzHintOn: 'Tap to go back to Standard', switch: '🔄 Switch account', swTitle: 'Switch account', swNow: 'Signed in now', swAdd: '➕ Add another account', swForget: 'Remove from this device', swGo: 'Switching to', swNote: 'Your data is saved to your account first. You may need to sign in to the other account again.', signOut: '🚪 Sign Out', signingOut: 'Signing out…', account: 'Your account', signedIn: 'Signed in' },
+        Malayalam: { signIn: 'സൈൻ ഇൻ', dashboard: '🗂 എന്റെ ഡാഷ്ബോർഡ്', profile: '🩺 എന്റെ രോഗി പ്രൊഫൈൽ', trusted: '🤝 വിശ്വസ്തരായ ആളുകൾ', parental: '👨‍👩‍👧 രക്ഷാകർതൃ നിയന്ത്രണം', settings: '⚙️ ക്രമീകരണങ്ങൾ', report: '🚩 പ്രശ്നം അറിയിക്കുക', call: '📞 കസ്റ്റമർ കെയർ', elder: '👵 മുതിർന്നവർക്കുള്ള മോഡ്', elOn: 'വലിയ ലളിതമായ സ്ക്രീൻ ഓണാണ്', elOff: 'വലിയ ബട്ടണുകൾ, ഉറക്കെ വായന', admin: '🛡 അഡ്മിൻ ആക്സസ്', monsoon: '🌧️ മൺസൂൺ മോഡ്', mzOn: 'ഓൺ', mzOff: 'ഓഫ്', mzHint: 'ഇപ്പോൾ സ്റ്റാൻഡേർഡ് ഡിസൈൻ', mzHintOn: 'സ്റ്റാൻഡേർഡിലേക്ക് മാറാൻ ടാപ്പ് ചെയ്യുക', switch: '🔄 അക്കൗണ്ട് മാറുക', swTitle: 'അക്കൗണ്ട് മാറുക', swNow: 'ഇപ്പോൾ സൈൻ ഇൻ', swAdd: '➕ മറ്റൊരു അക്കൗണ്ട് ചേർക്കുക', swForget: 'ഈ ഉപകരണത്തിൽ നിന്ന് മാറ്റുക', swGo: 'മാറുന്നു:', swNote: 'നിങ്ങളുടെ ഡാറ്റ ആദ്യം അക്കൗണ്ടിൽ സേവ് ചെയ്യും. മറ്റേ അക്കൗണ്ടിൽ വീണ്ടും സൈൻ ഇൻ ചെയ്യേണ്ടി വരാം.', signOut: '🚪 സൈൻ ഔട്ട്', signingOut: 'സൈൻ ഔട്ട് ചെയ്യുന്നു…', account: 'നിങ്ങളുടെ അക്കൗണ്ട്', signedIn: 'സൈൻ ഇൻ ചെയ്തു' }
     };
     function tx(key) {
         const lang = window.neutrixLang || (localStorage.getItem('neutrixLang') === 'Malayalam' ? 'Malayalam' : 'English');
@@ -113,6 +113,7 @@
                     <button type="button" class="nx-acct-item nx-acct-mz" data-a="mz" role="switch" aria-checked="false"><span class="mz-l"><span data-a="mzT"></span><small data-a="mzS"></small></span><span class="mz-sw" aria-hidden="true"></span></button>
                     <button type="button" class="nx-acct-item nx-acct-mz" data-a="eld" role="switch" aria-checked="false"><span class="mz-l"><span data-a="eldT"></span><small data-a="eldS"></small></span><span class="mz-sw" aria-hidden="true"></span></button>
                     <div class="nx-acct-mz-sep"></div>
+                    <button type="button" class="nx-acct-item" data-a="sw"></button>
                     <button type="button" class="nx-acct-item danger" data-a="out"></button>
                 </div>
             </div>`;
@@ -161,6 +162,7 @@
         el.mz.title = tx('monsoon') + ': ' + (mz ? tx('mzOn') : tx('mzOff'));
         el.admin.hidden = !(profile && profile.admin);
         if (!el.out.disabled) el.out.textContent = tx('signOut');
+        el.sw.textContent = tx('switch');
         el.avatar.title = (profile && (profile.name || profile.email)) || tx('account');
         el.name.textContent = (profile && profile.name) || tx('signedIn');
     }
@@ -207,6 +209,7 @@
         cloud.currentUser().then(user => {
             if (user && localStorage.getItem('neutrix_authenticated') === 'true') {
                 cloud.saveProfile(user);
+                if (cloud.accounts && !cloud.accounts().some(a => a.uid === user.uid)) cloud.rememberAccount(user);
                 showSignedIn(cloud.cachedProfile(), user);
                 if (cloud.syncContact) cloud.syncContact(user).catch(() => {});
             } else if (isWebsite) {
@@ -255,6 +258,72 @@
             window.location.href = 'home.html';   // back to the website, signed out
         }
     });
+
+    // ---------- Switch account ----------
+    const swCss = `
+    .nx-sw { position: fixed; inset: 0; z-index: 2147483350; background: rgba(8, 14, 24, .5); display: grid; place-items: center; padding: 16px; backdrop-filter: blur(4px); }
+    .nx-sw .box { width: min(420px, 100%); max-height: 86vh; overflow: auto; border-radius: 24px; background: var(--card-bg, #fff); color: var(--text-primary, #10222a); padding: 20px; box-shadow: 0 24px 60px rgba(0,0,0,.28); font-family: Inter, system-ui, sans-serif; }
+    [data-theme="dark"] .nx-sw .box { background: #141a26; }
+    .nx-sw h3 { margin: 0 0 4px; font: 800 19px/1.3 Inter, system-ui, sans-serif; display: flex; justify-content: space-between; align-items: center; }
+    .nx-sw h3 button { border: 0; background: transparent; font-size: 20px; cursor: pointer; color: inherit; padding: 4px 8px; }
+    .nx-sw .note { margin: 0 0 14px; font-size: 13px; opacity: .7; line-height: 1.45; }
+    .nx-sw .acc { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; border: 1.5px solid var(--border-color, rgba(127,127,127,.2)); margin-bottom: 8px; }
+    .nx-sw .acc.go { cursor: pointer; } .nx-sw .acc.go:hover, .nx-sw .acc.go:focus-visible { border-color: #14b8a6; background: rgba(20,184,166,.06); outline: none; }
+    .nx-sw .acc.now { border-color: rgba(20,184,166,.55); background: rgba(20,184,166,.08); }
+    .nx-sw .av { width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font-weight: 800; color: #fff; background: linear-gradient(135deg, #14b8a6, #6366f1); overflow: hidden; }
+    .nx-sw .av img { width: 100%; height: 100%; object-fit: cover; }
+    .nx-sw .who { flex: 1; min-width: 0; } .nx-sw .who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .nx-sw .who small { display: block; font-size: 12.5px; opacity: .7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .nx-sw .tag { font-size: 11.5px; font-weight: 800; color: #0f766e; background: rgba(20,184,166,.14); padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
+    .nx-sw .x { border: 0; background: transparent; cursor: pointer; font-size: 16px; opacity: .55; padding: 6px; color: inherit; } .nx-sw .x:hover { opacity: 1; }
+    .nx-sw .add { width: 100%; margin-top: 6px; min-height: 48px; border-radius: 14px; border: 1.5px dashed var(--border-color, rgba(127,127,127,.35)); background: transparent; font: 800 14.5px Inter, system-ui, sans-serif; color: inherit; cursor: pointer; }
+    .nx-sw .add:hover { border-color: #14b8a6; }
+    .nx-sw .busy { text-align: center; padding: 26px 6px; font-weight: 700; }
+    .nx-sw .spin { width: 30px; height: 30px; margin: 0 auto 12px; border-radius: 50%; border: 3px solid rgba(20,184,166,.25); border-top-color: #14b8a6; animation: nxSwSpin .8s linear infinite; }
+    @keyframes nxSwSpin { to { transform: rotate(360deg); } }`;
+    const escH = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    async function openSwitcher() {
+        closeMenu();
+        if (!document.getElementById('nxSwCss')) { const st = document.createElement('style'); st.id = 'nxSwCss'; st.textContent = swCss; document.head.appendChild(st); }
+        let me = null;
+        try { me = await cloud.currentUser(); } catch (e) {}
+        const w = document.createElement('div'); w.className = 'nx-sw'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
+        const close = () => { w.remove(); document.removeEventListener('keydown', key); };
+        const key = e => { if (e.key === 'Escape') close(); };
+        document.addEventListener('keydown', key);
+        w.addEventListener('click', e => { if (e.target === w) close(); });
+        const av = a => `<span class="av">${a.photo ? `<img src="${escH(a.photo)}" alt="" referrerpolicy="no-referrer">` : escH(((a.name || a.email || '?').trim()[0] || '?').toUpperCase())}</span>`;
+        function paint() {
+            const list = cloud.accounts();
+            if (me && !list.some(a => a.uid === me.uid)) list.unshift({ uid: me.uid, email: me.email, name: me.displayName, photo: me.photoURL });
+            list.sort((a, b) => (me && b.uid === me.uid) - (me && a.uid === me.uid));
+            w.innerHTML = `<div class="box"><h3>${escH(tx('swTitle'))}<button type="button" data-x aria-label="Close">✕</button></h3><p class="note">${escH(tx('swNote'))}</p>
+                ${list.map(a => {
+                    const now = me && a.uid === me.uid;
+                    return `<div class="acc ${now ? 'now' : 'go'}" ${now ? '' : `role="button" tabindex="0" data-go="${escH(a.uid)}"`}>${av(a)}
+                        <span class="who"><b>${escH(a.name || a.email)}</b><small>${escH(a.email)}${a.via === 'google' ? ' · Google' : ''}</small></span>
+                        ${now ? `<span class="tag">✓ ${escH(tx('swNow'))}</span>` : `<button type="button" class="x" data-forget="${escH(a.uid)}" title="${escH(tx('swForget'))}" aria-label="${escH(tx('swForget'))}">✕</button>`}</div>`;
+                }).join('')}
+                <button type="button" class="add" data-add>${escH(tx('swAdd'))}</button></div>`;
+            w.querySelector('[data-x]').onclick = close;
+        }
+        async function go(acc) {
+            w.querySelector('.box').innerHTML = `<div class="busy"><div class="spin"></div>${escH(acc ? tx('swGo') + ' ' + (acc.name || acc.email) : tx('signingOut'))}</div>`;
+            try { await cloud.switchTo(acc); } catch (e) { console.warn('[account] switch', e); location.href = 'signin.html'; }
+        }
+        w.addEventListener('click', e => {
+            const f = e.target.closest('[data-forget]');
+            if (f) { e.stopPropagation(); cloud.forgetAccount(f.dataset.forget); return paint(); }
+            if (e.target.closest('[data-add]')) return go(null);
+            const g = e.target.closest('[data-go]');
+            if (g) go(cloud.accounts().find(a => a.uid === g.dataset.go));
+        });
+        w.addEventListener('keydown', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(cloud.accounts().find(a => a.uid === g.dataset.go)); } });
+        paint();
+        document.body.appendChild(w);
+        const first = w.querySelector('[data-go], [data-add]'); if (first) first.focus();
+    }
+    el.sw.addEventListener('click', () => { if (cloud && cloud.configured && cloud.switchTo) openSwitcher(); });
 
     document.addEventListener('neutrix:langchange', texts);
 })();

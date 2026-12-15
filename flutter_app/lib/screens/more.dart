@@ -191,6 +191,7 @@ class _MoreScreenState extends State<MoreScreen> {
                 row('🛂', Data.L('App permissions', 'ആപ്പ് അനുമതികൾ'), () => go((c) => openPermissions(c))),
                 row('📜', T('Privacy policy'), () => launchUrl(Uri.parse('$kServer/privacy-policy.html'), mode: LaunchMode.externalApplication)),
                 row('🌍', T('Open the website'), () => launchUrl(Uri.parse(kServer), mode: LaunchMode.externalApplication)),
+                row('🔄', Data.L('Switch account', 'അക്കൗണ്ട് മാറുക'), () => go((c) => openSwitchAccount(c))),
                 row('🚪', T('Sign out'), () {
                   Navigator.pop(context);
                   Cloud.i.signOut();
@@ -235,5 +236,69 @@ Future<void> openLanguage(BuildContext context) => showModalBottomSheet(
               ),
           ]),
         );
+      },
+    );
+
+
+/// Switch account: the accounts used on this phone; tap one to sign out of this one and sign in to it.
+Future<void> openSwitchAccount(BuildContext context) => showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) {
+        final m = MX.of(ctx);
+        return StatefulBuilder(builder: (ctx, setS) {
+          final me = Cloud.i.user;
+          final list = Cloud.i.accounts;
+          if (me != null && !list.any((a) => a['uid'] == me.uid)) list.insert(0, {'uid': me.uid, 'email': me.email ?? '', 'name': me.displayName ?? '', 'via': ''});
+          list.sort((a, b) => (b['uid'] == me?.uid ? 1 : 0) - (a['uid'] == me?.uid ? 1 : 0));
+          Future<void> go(Map<String, dynamic>? a) async {
+            Navigator.pop(ctx);
+            await Cloud.i.switchTo(a);
+          }
+          Widget avatar(Map<String, dynamic> a) {
+            final label = ('${a['name'] ?? ''}'.trim().isNotEmpty ? '${a['name']}' : '${a['email'] ?? '?'}').trim();
+            return CircleAvatar(radius: 21, backgroundColor: const Color(0xFF14B8A6), child: Text(label.isEmpty ? '?' : label[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)));
+          }
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(Data.L('Switch account', 'അക്കൗണ്ട് മാറുക'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 19)),
+                const SizedBox(height: 4),
+                Text(Data.L('Your data is saved to your account first. You may need to sign in to the other account again.', 'നിങ്ങളുടെ ഡാറ്റ ആദ്യം അക്കൗണ്ടിൽ സേവ് ചെയ്യും. മറ്റേ അക്കൗണ്ടിൽ വീണ്ടും സൈൻ ഇൻ ചെയ്യേണ്ടി വരാം.'), style: TextStyle(color: m.muted, fontSize: 13)),
+                const SizedBox(height: 12),
+                for (final a in list)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Material(
+                      color: a['uid'] == me?.uid ? const Color(0xFF14B8A6).withValues(alpha: .08) : Colors.transparent,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: a['uid'] == me?.uid ? const Color(0xFF14B8A6) : m.line, width: 1.5)),
+                      child: ListTile(
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        leading: avatar(a),
+                        title: Text('${(a['name'] ?? '').toString().isNotEmpty ? a['name'] : a['email']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        subtitle: Text('${a['email'] ?? ''}${a['via'] == 'google' ? ' · Google' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                        trailing: a['uid'] == me?.uid
+                            ? Text('✓ ${Data.L('Signed in', 'സൈൻ ഇൻ')}', style: const TextStyle(color: Color(0xFF0F766E), fontWeight: FontWeight.w800, fontSize: 12.5))
+                            : IconButton(
+                                tooltip: Data.L('Remove from this phone', 'ഈ ഫോണിൽ നിന്ന് മാറ്റുക'),
+                                icon: const Icon(Icons.close, size: 18),
+                                onPressed: () { Cloud.i.forgetAccount('${a['uid']}'); setS(() {}); },
+                              ),
+                        onTap: a['uid'] == me?.uid ? null : () => go(a),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 4),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                  onPressed: () => go(null),
+                  child: Text('➕ ${Data.L('Add another account', 'മറ്റൊരു അക്കൗണ്ട് ചേർക്കുക')}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              ]),
+            ),
+          );
+        });
       },
     );

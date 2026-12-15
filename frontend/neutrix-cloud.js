@@ -271,6 +271,25 @@
     }
     function cachedProfile() { return readJson('neutrixCloudProfile', null); }
 
+    // ---------- Accounts used on this device (for "Switch account") ----------
+    // Only who they are (never passwords or tokens). Kept in 'nxAccounts', which is not synced and survives sign-out.
+    function accounts() { try { const a = JSON.parse(rawGet.call(localStorage, 'nxAccounts') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+    function rememberAccount(user, displayName) {
+        if (!user || !user.uid) return;
+        const via = (user.providerData || []).some(p => p && p.providerId === 'google.com') ? 'google' : 'password';
+        const list = accounts().filter(a => a.uid !== user.uid);
+        list.unshift({ uid: user.uid, email: user.email || '', name: displayName || user.displayName || '', photo: user.photoURL || '', via, at: Date.now() });
+        try { rawSet.call(localStorage, 'nxAccounts', JSON.stringify(list.slice(0, 8))); } catch (e) {}
+    }
+    function forgetAccount(uid) { try { rawSet.call(localStorage, 'nxAccounts', JSON.stringify(accounts().filter(a => a.uid !== uid))); } catch (e) {} }
+    // Sign out of this account (its data is uploaded first), then sign in to another one
+    async function switchTo(acc) {
+        await signOut();
+        const next = (location.pathname.split('/').pop() || 'issues.html');
+        const q = acc ? 'switch=' + encodeURIComponent(acc.email || '') + '&via=' + encodeURIComponent(acc.via || '') : 'add=1';
+        location.href = 'signin.html?' + q + '&next=' + encodeURIComponent(/^(home|signin)\.html$/.test(next) ? 'issues.html' : next);
+    }
+
     // Sign-in page address that comes back to this page afterwards
     function signInUrl(next) {
         const here = next || ((location.pathname.split('/').pop() || 'home.html') + location.search);
@@ -319,6 +338,7 @@
         rawSet.call(localStorage, 'neutrixCloudUid', user.uid);
         rawSet.call(localStorage, 'neutrix_authenticated', 'true');
         saveProfile(user, displayName);
+        rememberAccount(user, displayName);
 
         const name = displayName || user.displayName;
         if (name && !rawGet.call(localStorage, 'neutrix_patient_name')) {
@@ -350,6 +370,7 @@
     // (the account's copy has already been deleted by the page)
     async function forgetDevice() {
         stopLive();
+        try { const { auth } = await init(); if (auth.currentUser) forgetAccount(auth.currentUser.uid); } catch (e) {}
         clearLocalData();
         try { const { auth } = await init(); await auth.signOut(); } catch (e) {}
     }
@@ -558,6 +579,10 @@
         forgetDevice,
         saveProfile,
         cachedProfile,
+        accounts,
+        rememberAccount,
+        forgetAccount,
+        switchTo,
         signInUrl,
         syncContact,
         notice

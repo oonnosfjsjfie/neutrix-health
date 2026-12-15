@@ -25,6 +25,9 @@ class _SignInScreenState extends State<SignInScreen> {
     super.initState();
     Cloud.i.addListener(_changed);
     _changed();
+    // came here from "Switch account": offer that account straight away
+    final h = Cloud.i.switchHint;
+    if (h != null && h['email'] != null && h['via'] != 'google') email.text = '${h['email']}';
   }
 
   @override
@@ -174,6 +177,30 @@ class _SignInScreenState extends State<SignInScreen> {
           const SizedBox(height: 8),
           Text('The same account as the Neutrix website and app. Your data comes with you.', style: TextStyle(color: m.muted, fontSize: 14.5, height: 1.4)),
           const SizedBox(height: 24),
+          if (!signUp && Cloud.i.accounts.isNotEmpty) ...[
+            Text('ACCOUNTS ON THIS PHONE', style: TextStyle(color: m.muted, fontWeight: FontWeight.w800, fontSize: 11.5, letterSpacing: 1.2)),
+            const SizedBox(height: 8),
+            for (final a in Cloud.i.accounts)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Material(
+                  color: Cloud.i.switchHint?['uid'] == a['uid'] ? m.mint.withValues(alpha: .1) : Colors.transparent,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: Cloud.i.switchHint?['uid'] == a['uid'] ? m.mint : m.line, width: 1.5)),
+                  child: ListTile(
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    leading: CircleAvatar(radius: 18, backgroundColor: const Color(0xFF14B8A6), child: Text(('${a['name'] ?? ''}'.trim().isNotEmpty ? '${a['name']}' : '${a['email'] ?? '?'}').trim().characters.first.toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
+                    title: Text('${'${a['name'] ?? ''}'.isNotEmpty ? a['name'] : a['email']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text('${a['email'] ?? ''}${a['via'] == 'google' ? ' · Google' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                    trailing: Text('Sign in →', style: TextStyle(color: m.mint, fontWeight: FontWeight.w800, fontSize: 13)),
+                    onTap: busy ? null : () {
+                      if (a['via'] == 'google') { google(); return; }
+                      setState(() { email.text = '${a['email'] ?? ''}'; pass.clear(); msg = 'Type the password for ${a['email']}.'; });
+                    },
+                  ),
+                ),
+              ),
+            const SizedBox(height: 14),
+          ],
           if (signUp) ...[
             TextField(controller: name, decoration: InputDecoration(labelText: T('Your name')), textCapitalization: TextCapitalization.words),
             const SizedBox(height: 12),

@@ -216,6 +216,7 @@ $('forgotBtn').addEventListener('click', async () => {
 });
 
 // ---------- Google ----------
+let googleHint = '';
 $('googleBtn').addEventListener('click', async () => {
     busy(true);
     show();
@@ -229,7 +230,7 @@ $('googleBtn').addEventListener('click', async () => {
             cred = await auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(idToken));
         } else {
             const provider = new firebase.auth.GoogleAuthProvider();
-            provider.setCustomParameters({ prompt: 'select_account' });
+            provider.setCustomParameters(googleHint ? { login_hint: googleHint, prompt: 'select_account' } : { prompt: 'select_account' });
             cred = await auth.signInWithPopup(provider);
         }
         const isNew = !!(cred.additionalUserInfo && cred.additionalUserInfo.isNewUser);
@@ -239,3 +240,46 @@ $('googleBtn').addEventListener('click', async () => {
         busy(false);
     }
 });
+
+
+// ---------- Accounts used on this device: tap one to sign in to it (Switch account) ----------
+(function () {
+    if (!window.NeutrixCloud || !NeutrixCloud.accounts) return;
+    const q = new URLSearchParams(location.search);
+    const list = NeutrixCloud.accounts();
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    function pick(a) {
+        try { setMode('signin'); } catch (e) {}
+        if (a.via === 'google') { googleHint = a.email; $('googleBtn').click(); return; }
+        $('siEmail').value = a.email; $('siPassword').value = ''; $('siPassword').focus();
+        show('ok', 'Type the password for ' + a.email + '.');
+    }
+    if (list.length) {
+        const st = document.createElement('style');
+        st.textContent = `.si-accs { display: grid; gap: 8px; margin: 0 0 18px; } .si-accs .h { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
+        .si-acc { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 14px; border: 1.5px solid var(--border-color, rgba(127,127,127,.22)); background: var(--card-bg, #fff); color: var(--text-primary); cursor: pointer; font: inherit; }
+        .si-acc:hover, .si-acc:focus-visible, .si-acc.want { border-color: #14b8a6; background: rgba(20,184,166,.07); outline: none; }
+        .si-acc .av { width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font-weight: 800; color: #fff; background: linear-gradient(135deg, #14b8a6, #6366f1); overflow: hidden; }
+        .si-acc .av img { width: 100%; height: 100%; object-fit: cover; } .si-acc .w { flex: 1; min-width: 0; } .si-acc b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .si-acc small { display: block; font-size: 12.5px; opacity: .7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .si-acc .go { font-weight: 800; color: #0f766e; font-size: 13px; }`;
+        document.head.appendChild(st);
+        const box = document.createElement('div'); box.className = 'si-accs';
+        box.innerHTML = `<span class="h">Accounts on this device</span>` + list.map((a, i) => `<button type="button" class="si-acc${q.get('switch') && q.get('switch').toLowerCase() === (a.email || '').toLowerCase() ? ' want' : ''}" data-i="${i}">
+            <span class="av">${a.photo ? `<img src="${esc(a.photo)}" alt="" referrerpolicy="no-referrer">` : esc(((a.name || a.email || '?').trim()[0] || '?').toUpperCase())}</span>
+            <span class="w"><b>${esc(a.name || a.email)}</b><small>${esc(a.email)}${a.via === 'google' ? ' · Google' : ''}</small></span><span class="go">Sign in →</span></button>`).join('');
+        box.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) pick(list[+b.dataset.i]); });
+        const tabs = document.querySelector('.auth-tabs'); tabs.parentNode.insertBefore(box, tabs.nextSibling);
+    }
+    // came here from "Switch account"
+    const want = q.get('switch');
+    if (want) {
+        const a = list.find(x => (x.email || '').toLowerCase() === want.toLowerCase()) || { email: want, via: q.get('via') || 'password' };
+        const h = document.getElementById('authTitle'); if (h) h.textContent = 'Switch account';
+        const sub = document.getElementById('authSub'); if (sub) sub.textContent = 'Sign in as ' + a.email + (a.via === 'google' ? ' with Google.' : '.');
+        if (a.via === 'google') { googleHint = a.email; const t = document.getElementById('googleText'); if (t) t.textContent = 'Continue as ' + a.email; }
+        else { $('siEmail').value = a.email; setTimeout(() => $('siPassword').focus(), 300); }
+    } else if (q.get('add')) {
+        const h = document.getElementById('authTitle'); if (h) h.textContent = 'Add another account';
+        const sub = document.getElementById('authSub'); if (sub) sub.textContent = 'Sign in or create an account. You can switch back any time from your profile picture.';
+    }
+})();

@@ -147,6 +147,26 @@ class Cloud extends ChangeNotifier {
     _pullTimer = Timer.periodic(const Duration(seconds: 60), (_) => pull());
   }
 
+  // ---------- accounts used on this phone (Switch account) ----------
+  // Only who they are (never passwords or tokens). 'nxAccounts' is not synced and survives sign-out.
+  List<Map<String, dynamic>> get accounts {
+    final a = KV.i.json('nxAccounts');
+    return a is List ? a.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList() : <Map<String, dynamic>>[];
+  }
+  void _remember(User u, String? name) {
+    final via = u.providerData.any((p) => p.providerId == 'google.com') ? 'google' : 'password';
+    final list = accounts.where((a) => a['uid'] != u.uid).toList();
+    list.insert(0, {'uid': u.uid, 'email': u.email ?? '', 'name': name ?? u.displayName ?? '', 'photo': u.photoURL ?? '', 'via': via, 'at': DateTime.now().millisecondsSinceEpoch});
+    KV.i.set('nxAccounts', jsonEncode(list.take(8).toList()));
+  }
+  void forgetAccount(String uid) => KV.i.set('nxAccounts', jsonEncode(accounts.where((a) => a['uid'] != uid).toList()));
+  /// The account the sign-in screen should offer first after "Switch account" (null = add a new one).
+  Map<String, dynamic>? switchHint;
+  Future<void> switchTo(Map<String, dynamic>? acc) async {
+    switchHint = acc ?? {'add': true};
+    await signOut();
+  }
+
   // ---------- sign in / out ----------
   Future<void> signIn(String email, String password) async {
     final cred = await FirebaseAuth.instance.signInWithEmailAndPassword(email: email.trim(), password: password);
@@ -229,6 +249,8 @@ class Cloud extends ChangeNotifier {
     }, SetOptions(merge: true));
     KV.i.set('neutrixCloudUid', u.uid);
     KV.i.set('neutrix_authenticated', 'true');
+    _remember(u, name);
+    switchHint = null;
     user = u;
     await pull(full: true);
     _startTimers();
