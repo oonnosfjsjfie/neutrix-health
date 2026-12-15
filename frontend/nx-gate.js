@@ -6,7 +6,7 @@
 // website, the parent-link page and the demo. The server keeps the result (verified/{uid}); this page only reads it.
 // =====================================================
 (function () {
-    if (window.NxGate || window.NX_DEMO || window.NX_EMBED) return;
+    if (window.NxGate || window.NX_DEMO || window.NX_EMBED || window.NX_EMMA_ONLY) return;
     const raw = Storage.prototype.getItem, rawSet = Storage.prototype.setItem;
     const get = k => { try { return raw.call(localStorage, k); } catch (e) { return null; } };
     const set = (k, v) => { try { rawSet.call(localStorage, k, v); } catch (e) {} };
@@ -15,7 +15,7 @@
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const page = location.pathname.split('/').pop() || 'index.html';
     const OPEN = new Set(['profile.html', 'signin.html', 'distress.html', 'emergency-card.html', 'emergency.html', 'privacy.html', 'privacy-policy.html', 'settings.html',
-        'home.html', 'demo.html', 'parent.html', 'admin.html', 'get-app.html', 'offline.html', '404.html']);
+        'home.html', 'demo.html', 'parent.html', 'admin.html', 'get-app.html', 'offline.html', '404.html', 'emma-app.html']);
     if (OPEN.has(page)) return;
 
     let state = null;    // { signedIn, aadhaar, contact }

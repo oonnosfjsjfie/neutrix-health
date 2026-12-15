@@ -1111,7 +1111,7 @@
     html.nx-app-ui .slot-block.st-missed .slot-take { border-color: var(--mx-saffron); color: var(--mx-saffron-ink); }
 
     /* ---------- Emma: full screen with a big breathing orb ---------- */
-    html.nx-app-ui.nx-app-ui #nxa-dock:not(.collapsed) { inset: 0 !important; width: auto !important; max-height: none !important; height: 100% !important; border-radius: 0 !important; border: 0 !important;
+    html.nx-app-ui.nx-app-ui #nxa-dock:not(.collapsed) { inset: 0 !important; width: auto !important; max-height: none !important; height: 100% !important; box-sizing: border-box !important; overflow: hidden !important; border-radius: 0 !important; border: 0 !important;
         padding: var(--nx-top) 0 calc(10px + var(--nx-bottom)) !important; box-shadow: none !important; z-index: 2147483200 !important;
         background: radial-gradient(120% 55% at 50% 22%, color-mix(in srgb, var(--mx-mint) 20%, var(--bg-workspace)), var(--bg-workspace) 62%) !important; animation: mxRise .35s cubic-bezier(.2, .8, .2, 1); }
     html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-handle { top: calc(14px + var(--nx-top)); left: 16px; transform: none; min-width: 44px; height: 44px; border-radius: 50%; padding: 0; box-shadow: none; background: var(--card-bg); border-color: var(--border-color); }
@@ -1136,7 +1136,12 @@
     html.nx-app-ui #nxa-dock .nxa-msg.ai { background: color-mix(in srgb, var(--mx-mint) 12%, transparent) !important; border: 1px solid color-mix(in srgb, var(--mx-mint) 35%, transparent); border-bottom-left-radius: 6px; }
     html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-chips { padding: 4px 16px 8px; gap: 8px; }
     html.nx-app-ui #nxa-dock .nxa-chip { min-height: 36px; padding: 0 14px; border-radius: 18px; background: var(--card-bg); }
-    html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-opts { padding: 0 16px 8px; }
+    html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-opts { padding: 0 16px 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex-shrink: 0; }
+    html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-opts::-webkit-scrollbar { display: none; }
+    html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-opts > * { flex-shrink: 0; white-space: nowrap; }
+    html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-head, html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-bar, html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-chips { flex-shrink: 0; }
+    html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-log { min-height: 0; }
+    @media (max-height: 700px) { html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-orb { width: 96px; height: 96px; margin-bottom: 10px; } html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-head { padding-top: 60px; } }
     html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-bar { border: 0; padding: 6px 16px; gap: 10px; }
     html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-input { min-height: 54px; border-radius: 28px !important; padding: 0 18px; background: var(--card-bg); }
     html.nx-app-ui #nxa-dock:not(.collapsed) .nxa-mic { width: 62px; height: 62px; background: radial-gradient(circle at 35% 30%, #ffe2b3, #ffb547 50%, #c77700) !important; color: #2a1800 !important; box-shadow: 0 10px 30px rgba(255, 181, 71, .4); }

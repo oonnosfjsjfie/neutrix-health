@@ -1,7 +1,7 @@
 // Identity verification is required (nx-gate.js): load it on every app page; hide the page before it draws when this device already knows the account isn't verified yet
-(function () { try { if (window.NX_DEMO || window.NX_EMBED || sessionStorage.getItem('nxDemo') === '1') return; const f = location.pathname.split('/').pop() || 'index.html';
-    if (',profile.html,signin.html,distress.html,emergency.html,emergency-card.html,privacy.html,privacy-policy.html,settings.html,home.html,demo.html,parent.html,admin.html,get-app.html,offline.html,404.html,'.includes(',' + f + ',')) return;
-    if (!document.querySelector('script[data-nx-gate]')) { const g = document.createElement('script'); g.src = 'nx-gate.js?v=20261215h'; g.dataset.nxGate = '1'; document.head.appendChild(g); }
+(function () { try { if (window.NX_DEMO || window.NX_EMBED || window.NX_EMMA_ONLY || sessionStorage.getItem('nxDemo') === '1') return; const f = location.pathname.split('/').pop() || 'index.html';
+    if (',profile.html,signin.html,distress.html,emergency.html,emergency-card.html,privacy.html,privacy-policy.html,settings.html,home.html,demo.html,parent.html,admin.html,get-app.html,offline.html,404.html,emma-app.html,'.includes(',' + f + ',')) return;
+    if (!document.querySelector('script[data-nx-gate]')) { const g = document.createElement('script'); g.src = 'nx-gate.js?v=20261216a'; g.dataset.nxGate = '1'; document.head.appendChild(g); }
     if (localStorage.getItem('nxVerified') !== '0') return;
     document.documentElement.classList.add('nxg-locked'); const s = document.createElement('style'); s.textContent = 'html.nxg-locked body > *:not(.nxg):not(.nxk-block){visibility:hidden!important}'; document.head.appendChild(s); } catch (e) {} })();
 // =====================================================

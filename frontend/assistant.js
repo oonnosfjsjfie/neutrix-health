@@ -46,6 +46,34 @@
             error: "Sorry, I couldn't reach the assistant. Please try again.", waking: 'Waking up the AI server, one moment…', tooMany: 'I stopped after several steps. Tell me what to do next.',
             chips: ['What can you do?', 'Open my medicine schedule', 'Read this page to me', 'Make the text bigger']
         },
+        Hindi: {
+            btn: 'Emma', open: 'Emma खोलें, आपकी Neutrix सहायक', title: 'Emma · Neutrix सहायक', close: 'सहायक बंद करें',
+            hello: 'नमस्ते, मैं Emma हूँ। बोलिए या लिखिए। मैं कोई भी पेज खोल सकती हूँ, चीज़ें भर सकती हूँ, स्क्रीन पढ़कर सुना सकती हूँ, या बस बात कर सकती हूँ।',
+            placeholder: 'लिखें या माइक दबाएँ…', send: 'भेजें', expand: 'बातचीत दिखाएँ', collapse: 'बातचीत छिपाएँ', mic: 'माइक चालू करें', stopMic: 'माइक चालू है: बंद करने के लिए दबाएँ', micOn: 'माइक चालू। “Hey Emma” कहें, फिर अपनी बात।', wakeHint: '“Hey Emma” कहें…', tapToHear: 'पेज पर कहीं भी टैप करें ताकि मैं आपसे बात कर सकूँ।', micOff: 'माइक बंद।',
+            listening: 'सुन रही हूँ…', thinking: 'सोच रही हूँ…', speaking: 'बोल रही हूँ…', working: 'पेज पर काम कर रही हूँ…', ready: 'तैयार',
+            detail: 'विस्तार से', voice: 'आवाज़', yes: 'हाँ, कर दो', no: 'नहीं', stop: 'रोकें',
+            stopped: 'ठीक है, मैंने रोक दिया।', cancelled: 'ठीक है, मैं ऐसा नहीं करूँगी।', noMic: 'यहाँ आपका ब्राउज़र माइक्रोफ़ोन इस्तेमाल नहीं कर सकता। कृपया लिखें।',
+            micDenied: 'माइक्रोफ़ोन की अनुमति बंद है। अनुमति दें, या लिखें।', offline: 'आप ऑफ़लाइन हैं। जवाब देने के लिए मुझे इंटरनेट चाहिए।',
+            offlineLimited: 'मैं ऑफ़लाइन हूँ, इसलिए अभी सिर्फ़ आसान काम कर सकती हूँ: पेज खोलना, पेज पढ़ना, स्क्रॉल करना, आज की दवाइयाँ, अगला चेक-अप, आपके व्यायाम या समय बताना। बाकी सबके लिए इंटरनेट चाहिए।',
+            offlineNoMic: 'इंटरनेट के बिना मैं इस ब्राउज़र पर आपको सुन नहीं सकती। कृपया लिखें।',
+            offlineNoMicApp: 'इंटरनेट के बिना मैं अभी आपको सुन नहीं सकती। फ़ोन की Google वॉइस सेटिंग में ऑफ़लाइन स्पीच डाउनलोड करें। तब तक लिखें।',
+            error: 'माफ़ कीजिए, सहायक तक नहीं पहुँच पाई। फिर कोशिश करें।', waking: 'AI सर्वर जाग रहा है, एक पल…', tooMany: 'कई कदमों के बाद मैं रुक गई। बताइए आगे क्या करना है।',
+            chips: ['तुम क्या कर सकती हो?', 'मेरी दवा सूची खोलो', 'यह पेज पढ़कर सुनाओ', 'अक्षर बड़े करो']
+        },
+        Tamil: {
+            btn: 'Emma', open: 'Emma-வைத் திறக்கவும், உங்கள் Neutrix உதவியாளர்', title: 'Emma · Neutrix உதவியாளர்', close: 'உதவியாளரை மூடு',
+            hello: 'வணக்கம், நான் Emma. பேசுங்கள் அல்லது எழுதுங்கள். எந்தப் பக்கத்தையும் திறப்பேன், விவரங்களை நிரப்புவேன், திரையைப் படித்துக் காட்டுவேன், அல்லது பேசிக்கொண்டிருப்பேன்.',
+            placeholder: 'எழுதுங்கள் அல்லது மைக்கை அழுத்துங்கள்…', send: 'அனுப்பு', expand: 'உரையாடலைக் காட்டு', collapse: 'உரையாடலை மறை', mic: 'மைக்கை இயக்கு', stopMic: 'மைக் இயங்குகிறது: நிறுத்த அழுத்துங்கள்', micOn: 'மைக் இயங்குகிறது. “Hey Emma” என்று சொல்லி, பிறகு உங்கள் தேவையைச் சொல்லுங்கள்.', wakeHint: '“Hey Emma” என்று சொல்லுங்கள்…', tapToHear: 'நான் பேச, பக்கத்தில் எங்காவது தட்டுங்கள்.', micOff: 'மைக் நிறுத்தப்பட்டது.',
+            listening: 'கேட்கிறேன்…', thinking: 'யோசிக்கிறேன்…', speaking: 'பேசுகிறேன்…', working: 'பக்கத்தில் வேலை செய்கிறேன்…', ready: 'தயார்',
+            detail: 'விரிவாக', voice: 'குரல்', yes: 'ஆம், செய்', no: 'வேண்டாம்', stop: 'நிறுத்து',
+            stopped: 'சரி, நிறுத்திவிட்டேன்.', cancelled: 'சரி, அதைச் செய்ய மாட்டேன்.', noMic: 'இங்கே உங்கள் உலாவியில் மைக் வேலை செய்யாது. தயவுசெய்து எழுதுங்கள்.',
+            micDenied: 'மைக் அனுமதி இல்லை. அனுமதி கொடுங்கள், அல்லது எழுதுங்கள்.', offline: 'நீங்கள் ஆஃப்லைனில் உள்ளீர்கள். பதில் சொல்ல இணையம் வேண்டும்.',
+            offlineLimited: 'நான் ஆஃப்லைனில் உள்ளேன், அதனால் இப்போது எளிய வேலைகள் மட்டும்: பக்கங்களைத் திறப்பது, படிப்பது, ஸ்க்ரோல் செய்வது, இன்றைய மருந்துகள், அடுத்த பரிசோதனை, உடற்பயிற்சி அல்லது நேரம் சொல்வது. மற்றவற்றுக்கு இணையம் வேண்டும்.',
+            offlineNoMic: 'இணையம் இல்லாமல் இந்த உலாவியில் உங்களைக் கேட்க முடியாது. தயவுசெய்து எழுதுங்கள்.',
+            offlineNoMicApp: 'இணையம் இல்லாமல் இப்போது உங்களைக் கேட்க முடியாது. போனின் Google குரல் அமைப்பில் ஆஃப்லைன் பேச்சு அறிதலைப் பதிவிறக்குங்கள். அதுவரை எழுதுங்கள்.',
+            error: 'மன்னிக்கவும், உதவியாளரை அடைய முடியவில்லை. மீண்டும் முயலுங்கள்.', waking: 'AI சர்வர் எழுகிறது, ஒரு நொடி…', tooMany: 'பல படிகளுக்குப் பிறகு நிறுத்திவிட்டேன். அடுத்து என்ன செய்ய வேண்டும் என்று சொல்லுங்கள்.',
+            chips: ['நீ என்ன செய்ய முடியும்?', 'என் மருந்து அட்டவணையைத் திற', 'இந்தப் பக்கத்தைப் படி', 'எழுத்தைப் பெரிதாக்கு']
+        },
         Malayalam: {
             btn: 'എമ്മ', open: 'എമ്മയെ തുറക്കുക', title: 'എമ്മ · Neutrix അസിസ്റ്റന്റ്', close: 'അടയ്ക്കുക',
             hello: 'നമസ്കാരം! ഞാൻ എമ്മ, നിങ്ങളുടെ Neutrix അസിസ്റ്റന്റ്. സംസാരിക്കുകയോ ടൈപ്പ് ചെയ്യുകയോ ചെയ്യാം. ലളിതമായി വിശദീകരിക്കാം, അല്ലെങ്കിൽ ഈ വെബ്സൈറ്റിൽ കാര്യങ്ങൾ ചെയ്തു തരാം.',
@@ -63,7 +91,7 @@
     // Emma's own language (her മലയാളം / English button), else the website's
     let emmaLang = '';
     try { emmaLang = (JSON.parse(localStorage.getItem('nxAssistantPrefs') || '{}').lang) || ''; } catch (e) {}
-    // English, Malayalam, Hindi or Tamil (Hindi / Tamil: Emma's own text on screen is translated by nx-i18n.js)
+    // English, Malayalam, Hindi or Tamil (each has Emma's own words in T)
     const EL = ['English', 'Malayalam', 'Hindi', 'Tamil'];
     const ECODE = { English: 'en-IN', Malayalam: 'ml-IN', Hindi: 'hi-IN', Tamil: 'ta-IN' };
     const ENAME = { English: 'English', Malayalam: 'മലയാളം', Hindi: 'हिन्दी', Tamil: 'தமிழ்' };
@@ -401,6 +429,12 @@
         dock.querySelectorAll('[data-pref]').forEach(b => b.setAttribute('aria-pressed', String(!!prefs[b.dataset.pref])));
         dock.querySelector('[data-pref="big"]').setAttribute('aria-label', 'Bigger text');
         dock.querySelector('.nxa-stop').textContent = '■ ' + t('stop');
+        // The website's translator must not turn Emma's words into another language: Emma has her own text for each language.
+        // It may only fill in leftover English when Emma speaks the same language as the website (Hindi or Tamil).
+        const siteLang = window.NxLang ? NxLang.current() : (localStorage.getItem('neutrixLang') || 'English');
+        const letTr = (lang() === 'Hindi' || lang() === 'Tamil') && siteLang === lang();
+        if (letTr) dock.removeAttribute('translate'); else dock.setAttribute('translate', 'no');
+        dock.classList.toggle('notranslate', !letTr);
         const lb = dock.querySelector('.nxa-lang');
         lb.setAttribute('translate', 'no');
         lb.textContent = '🌐 ' + ENAME[lang()];

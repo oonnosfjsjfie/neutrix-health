@@ -47,7 +47,8 @@ class EmmaLayer extends StatelessWidget {
         final kb = mq.viewInsets.bottom;
         // just above the tabs on the main screens; at the bottom on other screens
         final tabs = NavDepth.i.depth.value <= 1 && Shell.host != null;
-        final bottom = exp ? kb : (kb > 0 ? kb : (tabs ? 96 + 12 : 8) + mq.padding.bottom);
+        // full screen: stop above the phone's own navigation bar (or the keyboard), so the type box and mic stay visible
+        final bottom = exp ? (kb > 0 ? kb : mq.padding.bottom) : (kb > 0 ? kb : (tabs ? 96 + 12 : 8) + mq.padding.bottom);
         return Stack(children: [
           const EmmaPointer(),
           Positioned(
