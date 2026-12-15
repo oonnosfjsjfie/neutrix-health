@@ -93,6 +93,7 @@
         return kind === 'phone' ? normPhone(val) === v : String(val).trim().toLowerCase() === v;
     }
     function paint(kind) {
+        if (kind === 'phone') return;   // phone codes are off (needs a paid SMS service); email codes only
         const s = slot(kind === 'phone' ? 'patientPhone' : 'patientEmail', kind);
         if (!s) return;
         const val = s.inp.value.trim(), f = flow[kind];
@@ -219,22 +220,22 @@
         if (!b) { b = document.createElement('div'); b.id = 'nxvSteps'; b.className = 'nxv-card'; b.style.borderColor = 'rgba(245,158,11,.5)'; form.insertAdjacentElement('beforebegin', b); }
         const a = !!(st && st.people && st.people.me && st.people.me.aadhaar && st.people.me.aadhaar.verified), c = !!(st && (st.email || st.phone));
         b.innerHTML = `<h3>🛡️ ${esc(L('Verify your identity to use Neutrix', 'ന്യൂട്രിക്സ് ഉപയോഗിക്കാൻ സ്ഥിരീകരിക്കുക'))}</h3>
-            <p class="s" style="margin-bottom:8px">${esc(L('Required for every account: your Aadhaar, and your email or phone.', 'എല്ലാ അക്കൗണ്ടിനും നിർബന്ധം: ആധാർ, കൂടാതെ ഇമെയിൽ അല്ലെങ്കിൽ ഫോൺ.'))}</p>
+            <p class="s" style="margin-bottom:8px">${esc(L('Required for every account: your Aadhaar and your email.', 'എല്ലാ അക്കൗണ്ടിനും നിർബന്ധം: ആധാറും ഇമെയിലും.'))}</p>
             <div style="display:grid;gap:6px;font-weight:700;font-size:14px">
                 <span>${signedIn ? '✅' : '⬜'} ${esc(L('Signed in', 'സൈൻ ഇൻ'))}</span>
                 <a href="#nxvAadhaar" style="color:inherit">${a ? '✅' : '⬜'} ${esc(L('Aadhaar verified', 'ആധാർ സ്ഥിരീകരിച്ചു'))}</a>
-                <a href="#patientPhone" style="color:inherit">${c ? '✅' : '⬜'} ${esc(L('Email or phone verified', 'ഇമെയിൽ അല്ലെങ്കിൽ ഫോൺ സ്ഥിരീകരിച്ചു'))}</a></div>`;
+                <a href="#patientEmail" style="color:inherit">${c ? '✅' : '⬜'} ${esc(L('Email verified', 'ഇമെയിൽ സ്ഥിരീകരിച്ചു'))}</a></div>`;
     }
     // the profile can't be saved until the account holder is verified
     document.addEventListener('submit', async e => {
         if (window.NX_DEMO || person() !== 'me' || !e.target.closest || !e.target.querySelector('#patientName')) return;
         if (fullyVerified()) return;
         e.preventDefault(); e.stopImmediatePropagation();
-        const msg = !signedIn ? L('Please sign in, then verify your Aadhaar and your email or phone before saving.', 'സൈൻ ഇൻ ചെയ്ത് ആധാറും ഇമെയിൽ/ഫോണും സ്ഥിരീകരിക്കുക.')
+        const msg = !signedIn ? L('Please sign in, then verify your Aadhaar and your email before saving.', 'സൈൻ ഇൻ ചെയ്ത് ആധാറും ഇമെയിൽ/ഫോണും സ്ഥിരീകരിക്കുക.')
             : !(st && st.people && st.people.me && st.people.me.aadhaar && st.people.me.aadhaar.verified) ? L('Verify your identity with Aadhaar first (the Aadhaar box on this page).', 'ആദ്യം ആധാർ ഉപയോഗിച്ച് സ്ഥിരീകരിക്കുക.')
-            : L('Verify your email or your phone with a code first.', 'ആദ്യം ഇമെയിൽ അല്ലെങ്കിൽ ഫോൺ കോഡ് ഉപയോഗിച്ച് സ്ഥിരീകരിക്കുക.');
+            : L('Verify your email with a code first.', 'ആദ്യം ഇമെയിൽ കോഡ് ഉപയോഗിച്ച് സ്ഥിരീകരിക്കുക.');
         if (window.NxDialog) NxDialog.alert({ icon: '🛡️', title: L('Verification needed', 'സ്ഥിരീകരണം വേണം'), text: msg }); else alert(msg);
-        const target = !(st && st.people && st.people.me && st.people.me.aadhaar && st.people.me.aadhaar.verified) ? $('nxvAadhaar') : $('patientPhone');
+        const target = !(st && st.people && st.people.me && st.people.me.aadhaar && st.people.me.aadhaar.verified) ? $('nxvAadhaar') : $('patientEmail');
         if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, true);
     document.addEventListener('click', e => {

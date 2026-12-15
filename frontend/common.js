@@ -972,7 +972,7 @@ const NX_LAYOUT = {
         const ex = window.exerciseInfo && exerciseInfo();
         const main = [['dashboard', 'index.html']];
         const extra = hasReport ? [['schedule', 'schedule.html']] : [];
-        if (hasReport) main.push(['report', 'report.html'], ['medplan', 'medplan.html'], ['checkups', 'checkups.html'], ['care', 'care.html'], ['refills', 'refills.html'], ['quest', 'quest.html']);
+        if (hasReport) main.push(['report', 'report.html'], ['medplan', 'medplan.html'], ['checkups', 'checkups.html'], ['care', 'care.html'], ['refills', 'refills.html']);
         else main.push(['upload', 'summary.html']);
         main.push(['tracking', 'tracking.html'], ['briefing', 'briefing.html']);
         const more = [];
@@ -1018,7 +1018,7 @@ const NX_LAYOUT = {
     const SIDE_GROUPS = [
         ['health', ['dashboard', 'report', 'upload', 'body3d', 'improvements', 'progress']],
         ['meds', ['medplan', 'schedule', 'checkups', 'care', 'refills', 'careflow']],
-        ['daily', ['tracking', 'quest', 'foodcheck', 'exercise', 'injury']],
+        ['daily', ['tracking', 'foodcheck', 'exercise', 'injury']],
         ['people', ['emergencycard', 'hospitals', 'briefing', 'doctorcard', 'family']],
         ['app', ['issues', 'website']]
     ];
@@ -1234,15 +1234,11 @@ const NX_LAYOUT = {
     // Safety & easy mode: elder mode, fall detection, one-tap refills (nx-safety.js; switches in Profile)
     function loadGate() {
         if (window.NxGate || window.NX_DEMO || document.querySelector('script[data-nx-gate]')) return;
-        const s = document.createElement('script'); s.src = 'nx-gate.js?v=20261215c'; s.dataset.nxGate = '1'; document.head.appendChild(s);
-    }
-    function loadCall() {
-        if (window.NxCall || document.querySelector('script[data-nx-call-js]')) return;
-        const s = document.createElement('script'); s.src = 'nx-call.js?v=20261215b'; s.dataset.nxCallJs = '1'; document.head.appendChild(s);
+        const s = document.createElement('script'); s.src = 'nx-gate.js?v=20261215d'; s.dataset.nxGate = '1'; document.head.appendChild(s);
     }
     function loadKids() {
         if (window.NxKids || document.querySelector('script[data-nx-kids]')) return;
-        const s = document.createElement('script'); s.src = 'nx-kids.js?v=20261212b'; s.dataset.nxKids = '1'; document.head.appendChild(s);
+        const s = document.createElement('script'); s.src = 'nx-kids.js?v=20261215d'; s.dataset.nxKids = '1'; document.head.appendChild(s);
     }
     function loadSafety() {
         if (window.NxSafety || document.querySelector('script[data-nx-safety]') || page === 'signin') return;
@@ -1250,7 +1246,6 @@ const NX_LAYOUT = {
     }
     function renderLayout() {
         loadKids();
-        loadCall();
         loadGate();
         renderSos();
         loadDistress();

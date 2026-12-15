@@ -16,7 +16,7 @@ import 'kv.dart';
 
 class Kids {
   static const kidPages = {
-    'index.html', 'schedule.html', 'medplan.html', 'checkups.html', 'quest.html', 'tracking.html', 'emergency-card.html', 'distress.html',
+    'index.html', 'schedule.html', 'medplan.html', 'checkups.html', 'tracking.html', 'emergency-card.html', 'distress.html',
     'injury.html', 'issues.html', 'profile.html', 'settings.html', 'parent.html', 'signin.html', 'care.html', 'exercise.html', 'report.html',
     'careflow.html', 'privacy.html', 'privacy-policy.html', 'home.html'
   };

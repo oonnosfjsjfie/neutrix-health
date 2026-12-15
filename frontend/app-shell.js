@@ -72,7 +72,7 @@
         'index.html': 'dashboard', 'summary.html': 'upload', 'report.html': 'report', 'medplan.html': 'medplan',
         'schedule.html': 'schedule', 'checkups.html': 'checkups', 'improvements.html': 'improvements', 'exercise.html': 'exercise',
         'tracking.html': 'tracking', 'briefing.html': 'briefing', 'progress.html': 'progress', 'issues.html': 'issues', 'body3d.html': 'body3d', 'care.html': 'care', 'doctor-card.html': 'doctorcard', 'emergency-card.html': 'emergencycard', 'family.html': 'family', 'privacy.html': 'privacy', 'careflow.html': 'careflow', 'foodcheck.html': 'foodcheck',
-        'profile.html': 'profile', 'admin.html': 'admin', 'signin.html': 'signin', 'settings.html': 'settings', 'trusted.html': 'trusted', 'caregiver.html': 'caregiver', 'refills.html': 'refills', 'injury.html': 'injury', 'quest.html': 'quest', 'parent.html': 'parent'
+        'profile.html': 'profile', 'admin.html': 'admin', 'signin.html': 'signin', 'settings.html': 'settings', 'trusted.html': 'trusted', 'caregiver.html': 'caregiver', 'refills.html': 'refills', 'injury.html': 'injury', 'parent.html': 'parent'
     };
     const page = PAGE_BY_FILE[page0] || 'other';
     const ROOTS = ['dashboard', 'issues', 'signin'];
@@ -476,7 +476,6 @@
             ['✉️', 'briefing', 'briefing.html'],            ['📊', 'progress', 'progress.html'],
             hasReport() && ['🛡️', 'care', 'care.html'],
             hasReport() && ['🛒', 'refills', 'refills.html'],
-            hasReport() && ['🎮', 'quest', 'quest.html'],
             ['🩹', 'injury', 'injury.html'],
             ['🏥', 'hospitals', 'https://www.google.com/maps/search/hospitals+near+me'],
             hasReport() && ['🧭', 'careflow', 'careflow.html'],

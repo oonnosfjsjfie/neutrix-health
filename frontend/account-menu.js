@@ -107,7 +107,6 @@
                     <a class="nx-acct-item" data-a="trust"></a>
                     <a class="nx-acct-item" data-a="par" href="parent.html"></a>
                     <a class="nx-acct-item" data-a="sett" href="settings.html"></a>
-                    <button type="button" class="nx-acct-item" data-a="call" data-nx-call></button>
                     <button type="button" class="nx-acct-item" data-a="rep"></button>
                     <a class="nx-acct-item admin" data-a="admin" href="admin.html" hidden></a>
                     <div class="nx-acct-mz-sep"></div>
@@ -156,7 +155,6 @@
         el.eldT.textContent = tx('elder'); el.eldS.textContent = elderOn() ? tx('elOn') : tx('elOff'); el.eld.setAttribute('aria-checked', elderOn());
         el.sett.textContent = tx('settings');
         el.rep.textContent = tx('report');
-        el.call.textContent = tx('call');
         el.mzT.textContent = tx('monsoon');
         el.mzS.textContent = mz ? tx('mzHintOn') : tx('mzHint');
         el.mz.setAttribute('aria-checked', mz);

@@ -1,7 +1,7 @@
 // Identity verification is required (nx-gate.js): load it on every app page; hide the page before it draws when this device already knows the account isn't verified yet
 (function () { try { if (window.NX_DEMO || window.NX_EMBED || sessionStorage.getItem('nxDemo') === '1') return; const f = location.pathname.split('/').pop() || 'index.html';
     if (',profile.html,signin.html,distress.html,emergency.html,emergency-card.html,privacy.html,privacy-policy.html,settings.html,home.html,demo.html,parent.html,admin.html,get-app.html,offline.html,404.html,'.includes(',' + f + ',')) return;
-    if (!document.querySelector('script[data-nx-gate]')) { const g = document.createElement('script'); g.src = 'nx-gate.js?v=20261215c'; g.dataset.nxGate = '1'; document.head.appendChild(g); }
+    if (!document.querySelector('script[data-nx-gate]')) { const g = document.createElement('script'); g.src = 'nx-gate.js?v=20261215d'; g.dataset.nxGate = '1'; document.head.appendChild(g); }
     if (localStorage.getItem('nxVerified') !== '0') return;
     document.documentElement.classList.add('nxg-locked'); const s = document.createElement('style'); s.textContent = 'html.nxg-locked body > *:not(.nxg):not(.nxk-block){visibility:hidden!important}'; document.head.appendChild(s); } catch (e) {} })();
 // =====================================================
@@ -14,7 +14,7 @@
 // =====================================================
 // Elder mode's design, before the page draws (no flash of the normal design). The rest is in nx-safety.js.
 (function () { try { const st = JSON.parse(localStorage.getItem('neutrixKidStatus') || 'null'); const dev = localStorage.getItem('neutrixDeviceKid'); const young = (st && st.minor && !st.linked) || (dev && !(st && st.linked)); const c = st && st.linked && st.controls; if (!young && (!c || c.full)) return;
-    const f = (location.pathname.split('/').pop() || 'index.html'); const KID = ',index.html,schedule.html,medplan.html,checkups.html,quest.html,tracking.html,emergency-card.html,distress.html,injury.html,issues.html,profile.html,settings.html,parent.html,signin.html,care.html,exercise.html,report.html,careflow.html,privacy.html,privacy-policy.html,home.html,demo.html,';
+    const f = (location.pathname.split('/').pop() || 'index.html'); const KID = ',index.html,schedule.html,medplan.html,checkups.html,tracking.html,emergency-card.html,distress.html,injury.html,issues.html,profile.html,settings.html,parent.html,signin.html,care.html,exercise.html,report.html,careflow.html,privacy.html,privacy-policy.html,home.html,demo.html,';
     const FEAT = { 'briefing.html': 'doctor', 'summary.html': 'upload', 'foodcheck.html': 'food', 'refills.html': 'refills', 'trusted.html': 'sharing', 'family.html': 'sharing', 'caregiver.html': 'sharing', 'body3d.html': 'body3d', 'doctor-card.html': 'doctor', 'improvements.html': 'upload', 'progress.html': 'doctor' };
     const ok = young ? ',parent.html,distress.html,emergency-card.html,signin.html,settings.html,profile.html,privacy.html,privacy-policy.html,home.html,demo.html,'.includes(',' + f + ',') : (KID.includes(',' + f + ',') || (FEAT[f] && c.features && c.features[FEAT[f]]));
     if (!ok) { document.documentElement.classList.add('nxk-locked'); const s = document.createElement('style'); s.id = 'nxkLockCss'; s.textContent = 'html.nxk-locked body > *:not(.nxk-block){display:none!important}html.nxk-locked body{overflow:hidden!important}'; document.head.appendChild(s); } } catch (e) {} })();

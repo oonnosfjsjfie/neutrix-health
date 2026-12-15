@@ -98,7 +98,6 @@ class EmmaApp {
         'trusted.html': ('Trusted people', (c) => openPage(c, 'trusted.html', 'Trusted people')),
         'settings.html': ('Settings', (c) => openPage(c, 'settings.html', 'Settings')),
         'refills.html': ('Refills', (c) => openPage(c, 'refills.html', 'Refills')),
-        'quest.html': ('Medicine Quest', (c) => openPage(c, 'quest.html', 'Medicine Quest')),
         'injury.html': ('Injury check', (c) => openPage(c, 'injury.html', 'Injury check')),
         'parent.html': ('Parental controls', (c) => openPage(c, 'parent.html', 'Parental controls')),
         'ask-doctor.html': ('Ask Doctor', (c) => openAskDoctor(c)),

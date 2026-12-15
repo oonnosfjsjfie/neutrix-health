@@ -67,7 +67,7 @@
             return `<div class="pc-hero"><span class="ic">🛡️</span><div><h2>${esc(L(`${s.parentName || 'Your parent'} is your parent in Neutrix`, `${s.parentName || 'രക്ഷിതാവ്'} ആണ് നിങ്ങളുടെ രക്ഷിതാവ്`))}</h2>
                 <p>${esc(L('They help keep your health safe, and your Distress alerts reach them too.', 'അവർ നിങ്ങളുടെ ആരോഗ്യം സുരക്ഷിതമാക്കാൻ സഹായിക്കും.'))}</p></div></div>
                 <div class="pc-sec"><h3>${esc(L('What you can use', 'നിങ്ങൾക്ക് ഉപയോഗിക്കാവുന്നത്'))}</h3>
-                <p>${esc(c.full ? L('Everything in Neutrix.', 'ന്യൂട്രിക്സിലെ എല്ലാം.') : L('Your medicines, Medicine Quest, tracker, check-ups, emergency card, injury check and help, plus:', 'മരുന്നുകൾ, ക്വസ്റ്റ്, ട്രാക്കർ, എമർജൻസി കാർഡ്, കൂടാതെ:'))}</p>
+                <p>${esc(c.full ? L('Everything in Neutrix.', 'ന്യൂട്രിക്സിലെ എല്ലാം.') : L('Your medicines, tracker, check-ups, emergency card, injury check and help, plus:', 'മരുന്നുകൾ, ക്വസ്റ്റ്, ട്രാക്കർ, എമർജൻസി കാർഡ്, കൂടാതെ:'))}</p>
                 ${c.full ? '' : `<div class="pc-list">${FEAT.map(f => `<div>${(c.features || {})[f[0]] ? '✅' : '🔒'} ${f[1]} ${esc(L(f[2], f[3]))}</div>`).join('')}</div>`}
                 <p style="margin-top:12px">${esc(c.monitor ? L('👀 Your parent can see your medicines, readings and symptoms.', '👀 നിങ്ങളുടെ മരുന്നുകളും റീഡിംഗുകളും രക്ഷിതാവിന് കാണാം.') : L('Your parent is not seeing your activity.', 'രക്ഷിതാവ് നിങ്ങളുടെ പ്രവർത്തനം കാണുന്നില്ല.'))}</p></div>`;
         }

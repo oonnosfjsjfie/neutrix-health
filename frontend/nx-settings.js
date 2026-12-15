@@ -104,7 +104,6 @@
                 </div></section>
 
             <section class="nxst-sec" id="stHelp"><h2><span class="ic" aria-hidden="true">🎧</span>${esc(L('Help', 'സഹായം'))}</h2>
-                ${row(L('Call customer care', 'കസ്റ്റമർ കെയറിനെ വിളിക്കുക'), L('Talk to the Neutrix team through this device. Free, no phone number needed.', 'ഈ ഉപകരണത്തിലൂടെ സംസാരിക്കാം. സൗജന്യം.'), `<button type="button" class="nx-call-btn" data-nx-call><span class="ph">📞</span>${esc(L('Call us', 'വിളിക്കുക'))}</button>`)}
                 ${window.NxFeedback ? row(L('Report a problem', 'പ്രശ്നം അറിയിക്കുക'), L('Something not working? Tell us and add a screenshot.', 'എന്തെങ്കിലും പ്രശ്നം? ഞങ്ങളെ അറിയിക്കുക.'), `<button type="button" class="nxst-btn" onclick="NxFeedback.openReport()">🚩 ${esc(L('Report', 'അറിയിക്കുക'))}</button>`) : ''}
             </section>
 
@@ -168,5 +167,4 @@
         if (location.hash) setTimeout(() => { const t = document.querySelector(location.hash); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 500);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-    if (location.hash === '#call') setTimeout(() => { const go = () => window.NxCall ? NxCall.open() : setTimeout(go, 200); go(); }, 400);
 })();

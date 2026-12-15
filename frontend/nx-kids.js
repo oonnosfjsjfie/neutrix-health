@@ -99,7 +99,7 @@
     function releaseDevice() { try { Storage.prototype.removeItem.call(localStorage, 'neutrixDeviceKid'); } catch (e) {} apply(); }
 
     // ---------- which page needs which switch ----------
-    const KID_PAGES = new Set(['index.html', 'schedule.html', 'medplan.html', 'checkups.html', 'quest.html', 'tracking.html', 'emergency-card.html', 'distress.html',
+    const KID_PAGES = new Set(['index.html', 'schedule.html', 'medplan.html', 'checkups.html', 'tracking.html', 'emergency-card.html', 'distress.html',
         'injury.html', 'issues.html', 'profile.html', 'settings.html', 'parent.html', 'signin.html', 'care.html', 'exercise.html', 'report.html', 'careflow.html', 'privacy.html', 'privacy-policy.html', 'home.html', 'demo.html']);
     const FEATURE_OF = { 'briefing.html': 'doctor', 'summary.html': 'upload', 'foodcheck.html': 'food', 'refills.html': 'refills', 'trusted.html': 'sharing', 'family.html': 'sharing',
         'caregiver.html': 'sharing', 'body3d.html': 'body3d', 'doctor-card.html': 'doctor', 'improvements.html': 'upload', 'progress.html': 'doctor' };
@@ -162,7 +162,7 @@
             const r = document.createElement('div');
             r.className = 'nxk-ribbon';
             r.innerHTML = s && s.linked
-                ? `<span class="m">🦊</span><span class="sp">${esc(L(`Hi! Neutrix is in kids mode. ${s.parentName || 'Your parent'} helps look after your health.`, `ഹായ്! കിഡ്സ് മോഡ്. ${s.parentName || 'രക്ഷിതാവ്'} കൂടെയുണ്ട്.`))}</span><a href="quest.html">🎮 ${esc(L('Medicine Quest', 'മരുന്ന് ക്വസ്റ്റ്'))}</a>`
+                ? `<span class="m">🦊</span><span class="sp">${esc(L(`Hi! Neutrix is in kids mode. ${s.parentName || 'Your parent'} helps look after your health.`, `ഹായ്! കിഡ്സ് മോഡ്. ${s.parentName || 'രക്ഷിതാവ്'} കൂടെയുണ്ട്.`))}</span><a href="schedule.html">💊 ${esc(L('My medicines', 'എന്റെ മരുന്നുകൾ'))}</a>`
                 : `<span class="m">🦊</span><span class="sp">${esc(L('Hi! You\'re under 18, so a parent should link to your account to keep you safe.', 'ഹായ്! 18 വയസ്സിൽ താഴെയായതിനാൽ ഒരു രക്ഷിതാവിനെ ബന്ധിപ്പിക്കുക.'))}</span><a href="parent.html">👨‍👩‍👧 ${esc(L('Link a parent', 'രക്ഷിതാവിനെ ബന്ധിപ്പിക്കുക'))}</a>`;
             hero.insertAdjacentElement('afterend', r);
         }
@@ -231,7 +231,6 @@
             const sy = ((window.storeGet && storeGet('neutrixSymptoms')) || []).filter(x => Date.now() - new Date(x.at).getTime() < 2 * 86400000);
             a.symptoms = [...new Set(sy.flatMap(x => x.symptoms))].slice(0, 6);
             a.issue = (window.neutrixActiveIssue || {}).title || '';
-            a.streak = window.NxQuest ? NxQuest.streak() : 0;
         } catch (e) {}
         try { await api({ action: 'ping', activity: a }); } catch (e) {}
     }
