@@ -8,3 +8,5 @@ pymupdf
 firebase-admin
 google-auth
 requests
+zxing-cpp
+pillow

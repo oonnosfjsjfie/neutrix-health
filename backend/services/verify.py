@@ -120,43 +120,140 @@ def _pdf_password_guess(name, dob):
     return (letters[:4] + yob) if len(letters) >= 1 and yob else ""
 
 
+# ---------- Aadhaar QR code (printed on every card and e-Aadhaar) ----------
+def _qr_fields(img_bytes: bytes) -> dict | None:
+    """Decode the Aadhaar QR code in a picture. → {"name", "dob", "yob", "last4", "kind"} or None if there is none / it can't be read.
+    Secure QR (2019+): a big decimal number → gzip → fields split by byte 255. Old QR: XML with uid/name/dob."""
+    try:
+        import io, zlib, zxingcpp
+        from PIL import Image
+        im = Image.open(io.BytesIO(img_bytes)).convert("L")
+        texts = []
+        for scale in (1, 0.5, 2):
+            pic = im if scale == 1 else im.resize((max(1, int(im.width * scale)), max(1, int(im.height * scale))))
+            for r in zxingcpp.read_barcodes(pic):
+                if r.text and r.text not in texts:
+                    texts.append(r.text)
+            if texts:
+                break
+    except Exception as e:
+        print(f"[verify] qr: {e}")
+        return None
+    for t in texts:
+        t = t.strip()
+        if t.startswith("<") and "uid" in t.lower():   # old XML QR
+            g = lambda k: (re.search(k + r'\s*=\s*"([^"]*)"', t, re.I) or [None, ""])[1]
+            uid = re.sub(r"\D", "", g("uid"))
+            return {"kind": "old", "name": g("name"), "dob": g("dob"), "yob": g("yob"), "last4": uid[-4:] if uid else ""}
+        if t.isdigit() and len(t) > 200:   # secure QR
+            try:
+                n = int(t)
+                raw = n.to_bytes((n.bit_length() + 7) // 8, "big")
+                body = zlib.decompress(raw, 16 + zlib.MAX_WBITS)
+            except Exception:
+                continue
+            parts = [x.decode("iso-8859-1", "ignore").strip() for x in body[:-256].split(b"\xff")]
+            for i, x in enumerate(parts):
+                if re.fullmatch(r"\d{2}[-/]\d{2}[-/]\d{4}", x) and i >= 2:
+                    ref = re.sub(r"\D", "", parts[i - 2])
+                    return {"kind": "secure", "name": parts[i - 1], "dob": x.replace("-", "/"), "yob": x[-4:], "last4": ref[:4] if len(ref) >= 4 else ""}
+    return None
+
+
+def _pdf_signature(data: bytes, doc) -> dict:
+    """The original e-Aadhaar PDF is digitally signed by UIDAI. → {"signed": bool, "changed_after": bool}"""
+    signed = False
+    try:
+        signed = doc.get_sigflags() >= 1
+    except Exception:
+        pass
+    br = re.findall(rb"/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]", data)
+    signed = signed or bool(br)
+    changed = False
+    if br:
+        a, b, c, d = (int(x) for x in br[-1])
+        # a signature covers the whole file; anything added after it means the PDF was changed after UIDAI signed it
+        changed = (c + d) < len(data.rstrip(b"\r\n\x00 ")) - 2
+    return {"signed": signed, "changed_after": changed}
+
+
 def _read_card(data: bytes, filename: str, password: str, typed: dict) -> dict:
-    """→ {"fields": {...}} or {"needs_password": True, "wrong": bool} or {"error": "..."}"""
+    """→ {"fields": {...}} or {"needs_password": True, "wrong": bool} or {"error": "...", "code": "..."}"""
     from services.ai_engine import generate, parse_json, image_mime
     from google.genai import types
 
-    ask = """This should be an Indian Aadhaar card (or e-Aadhaar). Read it and return ONLY JSON:
-{"is_aadhaar": true|false, "name": "name in English as printed", "dob": "DD/MM/YYYY or empty", "yob": "YYYY if only the year is printed, else empty",
- "gender": "Male|Female|Transgender|", "aadhaar_number": "the 12 digits as printed (keep X for masked digits)",
- "looks_edited": true|false (signs the image was digitally changed, or text pasted on), "readable": true|false}
-Never guess digits you cannot read; use X for them."""
+    ask = """This should be an Indian Aadhaar card (or e-Aadhaar). Read it very carefully and return ONLY JSON:
+{"is_aadhaar": true|false, "side": "front|back|both|unknown", "name": "name in English exactly as printed", "dob": "DD/MM/YYYY or empty",
+ "yob": "YYYY if only the year is printed, else empty", "gender": "Male|Female|Transgender|",
+ "aadhaar_number": "the 12 digits as printed (keep X for masked digits)",
+ "unclear": ["any of: name, dob, number - fields you could not read with certainty (blur, glare, cut off, low light)"],
+ "looks_edited": true|false, "edit_signs": "if looks_edited: short reason, e.g. 'name in a different font', 'photo pasted on', 'digits misaligned'",
+ "readable": true|false}
+looks_edited is true only for real signs of tampering: text in a different font/size/colour from the rest, letters not on the same line,
+patches or smudged backgrounds behind text, a photo pasted on, numbers that don't match each other. Glare, blur or a photocopy are NOT edits.
+Never guess letters or digits you cannot read: put the field in "unclear" and use X for unreadable digits."""
     is_pdf = data[:5] == b"%PDF-" or (filename or "").lower().endswith(".pdf")
+    extra = {}
     if is_pdf:
         import pymupdf
         try:
             doc = pymupdf.open(stream=data, filetype="pdf")
         except Exception:
-            return {"error": "This PDF could not be opened."}
+            return {"error": "This PDF could not be opened. Download your e-Aadhaar again from myaadhaar.uidai.gov.in.", "code": "bad_pdf"}
         if doc.needs_pass:
             tried = [p for p in [password, _pdf_password_guess(typed.get("name"), typed.get("dob"))] if p]
             ok = any(doc.authenticate(p) for p in dict.fromkeys(tried))
             if not ok:
                 return {"needs_password": True, "wrong": bool(password)}
         text = "\n".join(p.get_text() for p in doc)[:8000]
+        page_png = doc[0].get_pixmap(dpi=200).tobytes("png")
+        extra["qr"] = _qr_fields(page_png)
         if len(text.strip()) > 80:
+            sig = _pdf_signature(data, doc)
+            extra.update(sig)
+            low = re.sub(r"\s+", " ", text.lower())
+
+            def wrong(r):   # reading check: what was read must really be in the document's text
+                miss = []
+                if r.get("name") and not all(w in low for w in re.findall(r"[a-z]+", (r.get("name") or "").lower())):
+                    miss.append("name")
+                dob = (r.get("dob") or r.get("yob") or "")
+                if dob and dob not in text and dob.replace("/", "-") not in text:
+                    miss.append("dob")
+                num4 = re.sub(r"\D", "", str(r.get("aadhaar_number") or ""))[-4:]
+                if num4 and num4 not in re.sub(r"\D", "", text):
+                    miss.append("number")
+                return miss
             r = parse_json(generate(ask + "\n\nTEXT OF THE DOCUMENT:\n" + text, json_mode=True)) or {}
+            miss = wrong(r)
+            if miss:   # read it again, copying exactly from the text
+                r2 = parse_json(generate(ask + "\nCopy every value letter for letter from the text below; your last reading had mistakes in: "
+                                         + ", ".join(miss) + "\n\nTEXT OF THE DOCUMENT:\n" + text, json_mode=True)) or {}
+                if len(wrong(r2)) < len(miss):
+                    r, miss = r2, wrong(r2)
+            r["unclear"] = list(dict.fromkeys((r.get("unclear") or []) + miss))
             r["source"] = "e-Aadhaar PDF"
+            r.update(extra)
             return {"fields": r}
-        # a scanned PDF: look at the first page as a picture
-        pix = doc[0].get_pixmap(dpi=170)
-        data, mime = pix.tobytes("png"), "image/png"
+        data, mime = page_png, "image/png"   # a scanned PDF: look at the page as a picture
     else:
         mime = image_mime(filename or "card.jpg", data)
         if not mime:
-            return {"error": "That file is not a photo or PDF."}
+            return {"error": "That file isn't a photo or a PDF. Use a JPG/PNG photo of your Aadhaar card, or the e-Aadhaar PDF.", "code": "bad_file"}
+        extra["qr"] = _qr_fields(data)
     r = parse_json(generate([types.Part.from_bytes(data=data, mime_type=mime), ask], json_mode=True)) or {}
     r["source"] = "photo of Aadhaar" if not is_pdf else "scanned e-Aadhaar"
+    r.update(extra)
     return {"fields": r}
+
+
+def _real_date(iso: str) -> bool:
+    import datetime as _dt
+    try:
+        d = _dt.date.fromisoformat(iso)
+        return d <= _dt.date.today()
+    except Exception:
+        return False
 
 
 def _age(dob_iso: str, yob: str = "") -> int | None:
@@ -183,42 +280,98 @@ def aadhaar(id_token: str, data: bytes, filename: str, password: str, typed: dic
         return {"ok": False, "needs_password": True, "wrong": got.get("wrong"),
                 "message": "Wrong password." if got.get("wrong") else "This e-Aadhaar PDF is locked."}
     if got.get("error"):
-        return {"ok": False, "message": got["error"]}
+        return {"ok": False, "code": got.get("code") or "read", "message": got["error"]}
     f = got["fields"]
-    if not f.get("is_aadhaar") or f.get("readable") is False:
-        return {"ok": False, "message": "This doesn't look like a clear Aadhaar card. Try a sharper photo of the front, or your e-Aadhaar PDF."}
+    fail = lambda code, msg, tip="": {"ok": False, "code": code, "message": msg, "tip": tip}
+    RETAKE = "Put the card on a dark table, hold the phone straight above it in good light (no flash glare), and make sure all four corners are in the photo."
+
+    # 1. is it an Aadhaar at all, and the right side?
+    if not f.get("is_aadhaar"):
+        return fail("not_aadhaar", "This doesn't look like an Aadhaar card.", "Upload the front of your Aadhaar card, or your e-Aadhaar PDF from myaadhaar.uidai.gov.in.")
+    if f.get("side") == "back" or (not f.get("name") and not f.get("dob")):
+        return fail("back_side", "This is the back of the card. We need the front, with your name, photo and date of birth.", RETAKE)
+    if f.get("readable") is False:
+        return fail("unreadable", "The card is too blurry or dark to read.", RETAKE)
+
+    # 2. fake or edited?
+    if f.get("source") == "e-Aadhaar PDF":
+        if f.get("changed_after"):
+            return fail("pdf_changed", "This e-Aadhaar PDF was changed after UIDAI signed it, so it can't be used.",
+                        "Download a fresh copy from myaadhaar.uidai.gov.in and upload that file without opening it in an editor.")
+        if not f.get("signed"):
+            return fail("pdf_unsigned", "This PDF isn't the original e-Aadhaar from UIDAI (it has no UIDAI digital signature). It may have been edited or re-saved.",
+                        "Download your e-Aadhaar from myaadhaar.uidai.gov.in and upload that file as it is. Or upload a photo of your physical card.")
+    if f.get("looks_edited"):
+        why = (f.get("edit_signs") or "").strip().rstrip(".")
+        return fail("edited", "This card looks edited" + (f" ({why})" if why else "") + ", so it can't be used.",
+                    "Use a photo of your original card, or the e-Aadhaar PDF from myaadhaar.uidai.gov.in. If your card really is unedited, try a clearer photo.")
+    qr = f.get("qr")
+    if qr:   # the QR code holds UIDAI's own copy of the details: the printed text must agree with it
+        if qr.get("name") and f.get("name") and _name_score(qr["name"], f["name"]) < 0.86:
+            return fail("qr_mismatch", "The name printed on this card doesn't match the name in its QR code. The card may have been edited.",
+                        "Use your original card or the e-Aadhaar PDF from myaadhaar.uidai.gov.in.")
+        qd, qy = _dob(qr.get("dob") or ""); pd, py = _dob(f.get("dob") or "")
+        if (qd and pd and qd != pd) or (qr.get("yob") and (py or f.get("yob")) and str(qr.get("yob")) != (py or str(f.get("yob")))):
+            return fail("qr_mismatch", "The date of birth printed on this card doesn't match its QR code. The card may have been edited.",
+                        "Use your original card or the e-Aadhaar PDF from myaadhaar.uidai.gov.in.")
+        pr4 = re.sub(r"\D", "", str(f.get("aadhaar_number") or ""))[-4:]
+        if qr.get("last4") and pr4 and qr["last4"] != pr4:
+            return fail("qr_mismatch", "The Aadhaar number printed on this card doesn't match its QR code. The card may have been edited.",
+                        "Use your original card or the e-Aadhaar PDF from myaadhaar.uidai.gov.in.")
+        # trust the QR's copy over the photo for anything the photo couldn't read
+        f["name"] = f.get("name") or qr.get("name")
+        f["dob"] = f.get("dob") or qr.get("dob")
+        f["unclear"] = [u for u in (f.get("unclear") or []) if not ((u == "name" and qr.get("name")) or (u == "dob" and (qr.get("dob") or qr.get("yob"))))]
+
+    # 3. reading mistakes
+    unclear = [u for u in (f.get("unclear") or []) if u in ("name", "dob", "number")]
+    if unclear:
+        what = {"name": "your name", "dob": "your date of birth", "number": "the Aadhaar number"}
+        lst = [what[u] for u in unclear]
+        return fail("unclear", "We couldn't read " + (", ".join(lst[:-1]) + " and " + lst[-1] if len(lst) > 1 else lst[0]) + " clearly on the card.",
+                    RETAKE if f.get("source") != "e-Aadhaar PDF" else "Download your e-Aadhaar again from myaadhaar.uidai.gov.in and upload that file.")
+    cdob, cyob = _dob(f.get("dob") or "")
+    cyob = cyob or (f.get("yob") or "")
+    c_age = _age(cdob, cyob)
+    if c_age is None or c_age < 0 or c_age > 120 or (cdob and not _real_date(cdob)):
+        return fail("unclear", "We couldn't read a proper date of birth on the card.", RETAKE)
+    if f.get("name") and not re.fullmatch(r"[A-Za-z .'\-]{2,80}", f["name"].strip()):
+        return fail("unclear", "We couldn't read the name on the card properly.", RETAKE)
 
     # the number, as printed on the card (masked digits stay X)
     card_digits = re.sub(r"[^\dX]", "", str(f.get("aadhaar_number") or "").upper())[:12]
     full = card_digits if re.fullmatch(r"\d{12}", card_digits) else ""
     if full and not aadhaar_valid(full):
-        return {"ok": False, "message": "The Aadhaar number on this card couldn't be read correctly. Try a sharper photo, or your e-Aadhaar PDF."}
+        return fail("bad_number", "The Aadhaar number we read from the card isn't a valid Aadhaar number, so a digit was probably misread (or the card is not genuine).", RETAKE)
     if len(card_digits) != 12 or not re.fullmatch(r"\d{4}", card_digits[-4:]):
-        return {"ok": False, "message": "Couldn't read the Aadhaar number on this card. Try a sharper photo of the front, or your e-Aadhaar PDF."}
+        return fail("unclear", "We couldn't read the Aadhaar number on the card.", RETAKE)
     shown = " ".join(card_digits[i:i + 4] for i in (0, 4, 8))
 
     checks = []
     ns = _name_score(typed["name"], f.get("name"))
-    checks.append({"field": "name", "typed": typed["name"], "card": f.get("name") or "", "ok": ns >= 0.86, "close": 0.7 <= ns < 0.86})
+    checks.append({"field": "name", "typed": typed["name"], "card": f.get("name") or "", "ok": ns >= 0.86, "close": 0.7 <= ns < 0.86,
+                   "tip": "" if ns >= 0.86 else "Type your full name in the profile exactly as it is on the card: " + (f.get("name") or "").title()})
     tdob, tyob = _dob(typed["dob"])
-    cdob, cyob = _dob(f.get("dob") or "")
-    cyob = cyob or (f.get("yob") or "")
-    t_age, c_age = _age(tdob, tyob), _age(cdob, cyob)
+    t_age = _age(tdob, tyob)
     if cdob:
         age_ok = t_age is not None and t_age == c_age
     else:   # only the birth year is printed: allow the birthday not having come yet this year
         age_ok = t_age is not None and c_age is not None and c_age - 1 <= t_age <= c_age
-    checks.append({"field": "age", "typed": "" if t_age is None else str(t_age), "card": "" if c_age is None else str(c_age), "ok": age_ok})
+    checks.append({"field": "age", "typed": "" if t_age is None else str(t_age), "card": "" if c_age is None else str(c_age), "ok": age_ok,
+                   "tip": "" if age_ok else "Check the date of birth in your profile. The card says " + (f.get("dob") or f.get("yob") or "") + "."})
 
-    verified = all(c["ok"] for c in checks) and not f.get("looks_edited")
+    verified = all(c["ok"] for c in checks)
     if verified:
         person = re.sub(r"[^\w-]", "", person or "me")[:40] or "me"
         _vref(me["uid"]).set({"people": {person: {"aadhaar": {"verified": True, "name": f.get("name") or "", "dob": f.get("dob") or f.get("yob") or "",
                                                               "last4": card_digits[-4:], "source": f.get("source"), "at": _now()}}}}, merge=True)
-    return {"ok": True, "verified": verified, "checks": checks, "number": shown, "edited": bool(f.get("looks_edited")), "source": f.get("source"),
+    bad = [c["field"] for c in checks if not c["ok"]]
+    return {"ok": True, "verified": verified, "checks": checks, "number": shown, "source": f.get("source"),
+            "qr": bool(qr), "signed": bool(f.get("signed")),
             "message": "Verified: your name and age match your Aadhaar." if verified else
-            ("This card looks edited, so it can't be used." if f.get("looks_edited") else
-             "Your name or age doesn't match your Aadhaar. Fix them in your profile and check again.")}
+            ("Your name and age don't match your Aadhaar." if len(bad) == 2 else
+             "Your name doesn't match your Aadhaar." if bad == ["name"] else "Your age doesn't match your Aadhaar.")
+            + ("" if verified else " Fix it in your profile above, then check again.")}
 
 
 # =====================================================================================================================
