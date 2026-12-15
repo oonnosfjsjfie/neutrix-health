@@ -199,14 +199,44 @@
     }
 
     // ---------- wiring ----------
+    const fullyVerified = () => !!(st && st.people && st.people.me && st.people.me.aadhaar && st.people.me.aadhaar.verified && (st.email || st.phone));
     async function load() {
         try {
             const t = await token();
             signedIn = !!t;
             if (t) { const j = await api('/api/verify/status', {}); if (j.ok) st = j; }
         } catch (e) {}
-        paint('phone'); paint('email'); paintAadhaar();
+        if (st) try { Storage.prototype.setItem.call(localStorage, 'nxVerified', fullyVerified() ? '1' : '0'); } catch (e) {}
+        paint('phone'); paint('email'); paintAadhaar(); banner();
     }
+    // the steps still to do, at the top of the profile
+    function banner() {
+        if (window.NX_DEMO || person() !== 'me') return;
+        const form = document.querySelector('form') || document.querySelector('.ehr-card');
+        if (!form) return;
+        let b = $('nxvSteps');
+        if (fullyVerified()) { if (b) b.remove(); return; }
+        if (!b) { b = document.createElement('div'); b.id = 'nxvSteps'; b.className = 'nxv-card'; b.style.borderColor = 'rgba(245,158,11,.5)'; form.insertAdjacentElement('beforebegin', b); }
+        const a = !!(st && st.people && st.people.me && st.people.me.aadhaar && st.people.me.aadhaar.verified), c = !!(st && (st.email || st.phone));
+        b.innerHTML = `<h3>🛡️ ${esc(L('Verify your identity to use Neutrix', 'ന്യൂട്രിക്സ് ഉപയോഗിക്കാൻ സ്ഥിരീകരിക്കുക'))}</h3>
+            <p class="s" style="margin-bottom:8px">${esc(L('Required for every account: your Aadhaar, and your email or phone.', 'എല്ലാ അക്കൗണ്ടിനും നിർബന്ധം: ആധാർ, കൂടാതെ ഇമെയിൽ അല്ലെങ്കിൽ ഫോൺ.'))}</p>
+            <div style="display:grid;gap:6px;font-weight:700;font-size:14px">
+                <span>${signedIn ? '✅' : '⬜'} ${esc(L('Signed in', 'സൈൻ ഇൻ'))}</span>
+                <a href="#nxvAadhaar" style="color:inherit">${a ? '✅' : '⬜'} ${esc(L('Aadhaar verified', 'ആധാർ സ്ഥിരീകരിച്ചു'))}</a>
+                <a href="#patientPhone" style="color:inherit">${c ? '✅' : '⬜'} ${esc(L('Email or phone verified', 'ഇമെയിൽ അല്ലെങ്കിൽ ഫോൺ സ്ഥിരീകരിച്ചു'))}</a></div>`;
+    }
+    // the profile can't be saved until the account holder is verified
+    document.addEventListener('submit', async e => {
+        if (window.NX_DEMO || person() !== 'me' || !e.target.closest || !e.target.querySelector('#patientName')) return;
+        if (fullyVerified()) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        const msg = !signedIn ? L('Please sign in, then verify your Aadhaar and your email or phone before saving.', 'സൈൻ ഇൻ ചെയ്ത് ആധാറും ഇമെയിൽ/ഫോണും സ്ഥിരീകരിക്കുക.')
+            : !(st && st.people && st.people.me && st.people.me.aadhaar && st.people.me.aadhaar.verified) ? L('Verify your identity with Aadhaar first (the Aadhaar box on this page).', 'ആദ്യം ആധാർ ഉപയോഗിച്ച് സ്ഥിരീകരിക്കുക.')
+            : L('Verify your email or your phone with a code first.', 'ആദ്യം ഇമെയിൽ അല്ലെങ്കിൽ ഫോൺ കോഡ് ഉപയോഗിച്ച് സ്ഥിരീകരിക്കുക.');
+        if (window.NxDialog) NxDialog.alert({ icon: '🛡️', title: L('Verification needed', 'സ്ഥിരീകരണം വേണം'), text: msg }); else alert(msg);
+        const target = !(st && st.people && st.people.me && st.people.me.aadhaar && st.people.me.aadhaar.verified) ? $('nxvAadhaar') : $('patientPhone');
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, true);
     document.addEventListener('click', e => {
         const b = e.target.closest('[data-v],[data-a]');
         if (!b || !b.closest('.nxv-act,.nxv-card')) return;
@@ -219,7 +249,8 @@
     });
     document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.nxv-drop')) $('nxvFile').click(); if (e.key === 'Enter' && e.target.id === 'nxvPw') { e.preventDefault(); checkAadhaar(); } if (e.key === 'Enter' && e.target.dataset && e.target.dataset.v === 'code') { e.preventDefault(); act(e.target.dataset.k, 'check'); } });
     ['patientPhone', 'patientEmail'].forEach(id => { const i = $(id); if (i) i.addEventListener('input', () => { const k = id === 'patientPhone' ? 'phone' : 'email'; flow[k].step = 'idle'; flow[k].msg = ''; paint(k); }); });
-    function start() { paint('phone'); paint('email'); paintAadhaar(); load(); setTimeout(() => { paint('phone'); paint('email'); }, 1500); }
+    function start() { paint('phone'); paint('email'); paintAadhaar(); load(); setTimeout(() => { paint('phone'); paint('email'); }, 1500);
+        if (location.hash === '#verify') setTimeout(() => { const t = $('nxvSteps') || $('nxvAadhaar'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 1200); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(start, 300)); else setTimeout(start, 300);
     document.addEventListener('neutrix:langchange', () => { paint('phone'); paint('email'); paintAadhaar(); });
     window.NxVerify = { load, aadhaarOk };
