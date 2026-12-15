@@ -66,6 +66,8 @@
         let user = null;
         try { if (window.NeutrixCloud) { const { auth } = await NeutrixCloud.init(); user = auth.currentUser || (await NeutrixCloud.currentUser()); } } catch (e) {}
         if (!user) { state = { signedIn: false, aadhaar: false, contact: false }; set('nxVerified', '0'); return render(); }
+        // admins don't need to verify
+        try { if (NeutrixCloud.isAdmin && NeutrixCloud.isAdmin(user)) { state = { signedIn: true, aadhaar: true, contact: true }; set('nxVerified', '1'); return render(); } } catch (e) {}
         // a recent "yes" on this device for this account: no need to ask the server again
         try { const c = JSON.parse(get('nxVerifiedOk') || 'null'); if (c && c.uid === user.uid && Date.now() - c.at < 6 * 3600000) { state = { signedIn: true, aadhaar: true, contact: true }; return render(); } } catch (e) {}
         try {

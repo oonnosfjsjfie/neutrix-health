@@ -16,7 +16,7 @@
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const $ = id => document.getElementById(id);
     const base = () => window.API_BASE || '';
-    let st = null, signedIn = null, aFile = null, needPw = false, aBusy = false, aResult = null, aErr = '', aTip = '', aCode = '', aQr = null;
+    let st = null, signedIn = null, aFile = null, needPw = false, aBusy = false, aResult = null, aErr = '', aTip = '', aCode = '', aQr = null, admin = false;
     const person = () => { try { return Storage.prototype.getItem.call(localStorage, 'neutrixActivePerson') || 'me'; } catch (e) { return 'me'; } };
     const normPhone = p => { const d = String(p || '').replace(/[^\d+]/g, ''); if (d.startsWith('+')) return d; const x = d.replace(/^0+/, ''); return x.length === 10 ? '+91' + x : x.length === 12 && x.startsWith('91') ? '+' + x : d; };
 
@@ -250,13 +250,14 @@
             const t = await token();
             signedIn = !!t;
             if (t) { const j = await api('/api/verify/status', {}); if (j.ok) st = j; }
+            try { const u = await NeutrixCloud.currentUser(); admin = !!(u && NeutrixCloud.isAdmin && NeutrixCloud.isAdmin(u)); } catch (e) {}
         } catch (e) {}
-        if (st) try { Storage.prototype.setItem.call(localStorage, 'nxVerified', fullyVerified() ? '1' : '0'); } catch (e) {}
+        if (st) try { Storage.prototype.setItem.call(localStorage, 'nxVerified', admin || fullyVerified() ? '1' : '0'); } catch (e) {}
         paint('phone'); paint('email'); paintAadhaar(); banner();
     }
     // the steps still to do, at the top of the profile
     function banner() {
-        if (window.NX_DEMO || person() !== 'me') return;
+        if (window.NX_DEMO || admin || person() !== 'me') { const b = $('nxvSteps'); if (b) b.remove(); return; }
         const form = document.querySelector('form') || document.querySelector('.ehr-card');
         if (!form) return;
         let b = $('nxvSteps');
@@ -272,7 +273,7 @@
     }
     // the profile can't be saved until the account holder is verified
     document.addEventListener('submit', async e => {
-        if (window.NX_DEMO || person() !== 'me' || !e.target.closest || !e.target.querySelector('#patientName')) return;
+        if (window.NX_DEMO || admin || person() !== 'me' || !e.target.closest || !e.target.querySelector('#patientName')) return;
         if (fullyVerified()) return;
         e.preventDefault(); e.stopImmediatePropagation();
         const msg = !signedIn ? L('Please sign in, then verify your Aadhaar and your email before saving.', 'സൈൻ ഇൻ ചെയ്ത് ആധാറും ഇമെയിൽ/ഫോണും സ്ഥിരീകരിക്കുക.')
