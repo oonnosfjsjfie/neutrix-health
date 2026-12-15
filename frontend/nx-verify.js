@@ -1,0 +1,226 @@
+// =====================================================
+// nx-verify.js: identity checks on the Patient profile.
+//  • Phone: "Verify" → a 6-digit code by SMS (or a voice call) → type it → ✅ Verified.
+//  • Email: "Verify" → a 6-digit code by email (your Google email is verified already) → ✅ Verified.
+//    Changing a verified number or email asks to verify it again.
+//  • Aadhaar: what you typed (name, date of birth, gender, Aadhaar number) is matched with a photo of your Aadhaar card
+//    or your e-Aadhaar PDF. Locked PDFs: we try the usual password (first 4 letters of the name in CAPITALS + year of
+//    birth); if that isn't it, we ask. Each detail shows ✓ or ✗ side by side. The document is not kept: only
+//    "verified", the name and date on the card, and the last 4 digits.
+// Results are stored by the server (verified/{uid}); this page only shows them.
+// =====================================================
+(function () {
+    if (window.NxVerify) return;
+    const ml = () => window.neutrixLang === 'Malayalam';
+    const L = (en, m) => (ml() && m ? m : en);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const $ = id => document.getElementById(id);
+    const base = () => window.API_BASE || '';
+    let st = null, signedIn = null, aFile = null, needPw = false, aBusy = false, aResult = null, aErr = '';
+    const person = () => { try { return Storage.prototype.getItem.call(localStorage, 'neutrixActivePerson') || 'me'; } catch (e) { return 'me'; } };
+    const normPhone = p => { const d = String(p || '').replace(/[^\d+]/g, ''); if (d.startsWith('+')) return d; const x = d.replace(/^0+/, ''); return x.length === 10 ? '+91' + x : x.length === 12 && x.startsWith('91') ? '+' + x : d; };
+
+    // Verhoeff check digit (a real Aadhaar number passes it)
+    const VD = [[0,1,2,3,4,5,6,7,8,9],[1,2,3,4,0,6,7,8,9,5],[2,3,4,0,1,7,8,9,5,6],[3,4,0,1,2,8,9,5,6,7],[4,0,1,2,3,9,5,6,7,8],[5,9,8,7,6,0,4,3,2,1],[6,5,9,8,7,1,0,4,3,2],[7,6,5,9,8,2,1,0,4,3],[8,7,6,5,9,3,2,1,0,4],[9,8,7,6,5,4,3,2,1,0]];
+    const VP = [[0,1,2,3,4,5,6,7,8,9],[1,5,7,6,2,8,3,0,9,4],[5,8,0,3,7,9,6,1,4,2],[8,9,1,6,0,4,3,5,2,7],[9,4,5,3,1,2,6,8,7,0],[4,2,8,6,5,7,3,9,0,1],[2,7,9,3,8,0,6,4,1,5],[7,0,4,6,9,1,3,2,5,8]];
+    function aadhaarOk(n) { const d = String(n || '').replace(/\D/g, ''); if (d.length !== 12 || /^[01]/.test(d)) return false; let c = 0; [...d].reverse().forEach((ch, i) => { c = VD[c][VP[i % 8][+ch]]; }); return c === 0; }
+
+    async function token() {
+        if (!window.NeutrixCloud) return null;
+        try { const { auth } = await NeutrixCloud.init(); const u = auth.currentUser || (await NeutrixCloud.currentUser()); return u ? await u.getIdToken() : null; } catch (e) { return null; }
+    }
+    async function api(path, body, form) {
+        const t = await token();
+        if (!t) throw new Error(L('Please sign in first.', 'ആദ്യം സൈൻ ഇൻ ചെയ്യുക.'));
+        const r = await fetch(base() + path, form ? { method: 'POST', headers: { Authorization: 'Bearer ' + t }, body: form }
+            : { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify(body || {}) });
+        return r.json();
+    }
+
+    const css = `
+    .nxv-pill { display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; padding: 2px 9px; border-radius: 99px; font: 800 11.5px Inter, sans-serif; vertical-align: middle; }
+    .nxv-pill.ok { background: rgba(34, 197, 94, .14); color: #15803d; } [data-theme="dark"] .nxv-pill.ok { color: #86efac; }
+    .nxv-pill.no { background: rgba(245, 158, 11, .14); color: #b45309; } [data-theme="dark"] .nxv-pill.no { color: #fcd34d; }
+    .nxv-act { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+    .nxv-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border-radius: 12px; cursor: pointer; border: 1.5px solid #0d9488; background: rgba(13, 148, 136, .08); color: #0f766e; font: 800 13px Inter, sans-serif; }
+    [data-theme="dark"] .nxv-btn { color: #5eead4; border-color: #2dd4bf; }
+    .nxv-btn.solid { background: linear-gradient(135deg, #14b8a6, #0f766e); color: #fff; border: 0; }
+    .nxv-btn:disabled { opacity: .55; cursor: wait; }
+    .nxv-code { width: 150px; min-height: 40px; text-align: center; letter-spacing: .4em; font: 800 18px Inter, monospace; border-radius: 12px; border: 1.5px solid var(--border-color, rgba(127,127,127,.35)); background: transparent; color: var(--text-primary); }
+    .nxv-msg { font-size: 12.5px; font-weight: 600; } .nxv-msg.err { color: #dc2626; } .nxv-msg.ok { color: #15803d; }
+    [data-theme="dark"] .nxv-msg.err { color: #fca5a5; } [data-theme="dark"] .nxv-msg.ok { color: #86efac; }
+    .nxv-card { margin: 18px 0; padding: 18px; border-radius: 22px; border: 1.5px solid rgba(99, 102, 241, .3); background: linear-gradient(180deg, rgba(99, 102, 241, .06), transparent); }
+    .nxv-card h3 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 4px; font: 800 17px Inter, system-ui, sans-serif; color: var(--text-primary); }
+    .nxv-card p.s { margin: 0 0 14px; font-size: 13.5px; color: var(--text-secondary); line-height: 1.5; }
+    .nxv-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+    .nxv-grid label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; color: var(--text-secondary); }
+    .nxv-drop { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; border: 2px dashed rgba(99, 102, 241, .35); cursor: pointer; color: var(--text-primary); font-size: 14px; }
+    .nxv-drop b { display: block; } .nxv-drop small { color: var(--text-secondary); }
+    .nxv-drop .ic { font-size: 30px; }
+    .nxv-pw { margin-top: 12px; padding: 14px; border-radius: 16px; background: rgba(245, 158, 11, .08); border: 1px solid rgba(245, 158, 11, .3); }
+    .nxv-pw b { display: block; margin-bottom: 4px; color: var(--text-primary); } .nxv-pw small { display: block; color: var(--text-secondary); margin-bottom: 8px; line-height: 1.45; }
+    .nxv-pw .r { display: flex; gap: 8px; flex-wrap: wrap; } .nxv-pw input { flex: 1 1 180px; min-height: 42px; padding: 0 12px; border-radius: 12px; border: 1.5px solid var(--border-color, rgba(127,127,127,.35)); background: transparent; color: var(--text-primary); font: 700 15px Inter, monospace; letter-spacing: .06em; }
+    .nxv-res { margin-top: 14px; border-radius: 16px; overflow: hidden; border: 1px solid var(--border-color, rgba(127,127,127,.22)); }
+    .nxv-res .hd { padding: 12px 14px; font-weight: 800; color: #fff; } .nxv-res .hd.ok { background: #16a34a; } .nxv-res .hd.no { background: #dc2626; }
+    .nxv-res table { width: 100%; border-collapse: collapse; font-size: 13.5px; color: var(--text-primary); }
+    .nxv-res td, .nxv-res th { padding: 9px 12px; border-top: 1px solid var(--border-color, rgba(127,127,127,.18)); text-align: left; }
+    .nxv-res th { font-size: 12px; color: var(--text-secondary); font-weight: 700; }
+    .nxv-done { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; background: rgba(34, 197, 94, .1); border: 1px solid rgba(34, 197, 94, .3); color: var(--text-primary); font-size: 14px; }
+    .nxv-done .ic { font-size: 30px; }
+    .nxv-spin { width: 16px; height: 16px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .4); border-top-color: #fff; animation: nxvS .8s linear infinite; display: inline-block; }
+    @keyframes nxvS { to { transform: rotate(360deg); } }`;
+    const s0 = document.createElement('style'); s0.textContent = css; document.head.appendChild(s0);
+
+    // ---------- phone / email ----------
+    function slot(inputId, kind) {
+        const inp = $(inputId);
+        if (!inp) return null;
+        const grp = inp.closest('.form-group') || inp.parentElement;
+        let box = grp.querySelector('.nxv-act[data-k="' + kind + '"]');
+        if (!box) { box = document.createElement('div'); box.className = 'nxv-act'; box.dataset.k = kind; grp.appendChild(box); }
+        let pill = grp.querySelector('label .nxv-pill');
+        if (!pill) { pill = document.createElement('span'); pill.className = 'nxv-pill'; const lab = grp.querySelector('label'); if (lab) lab.appendChild(pill); }
+        return { inp, box, pill };
+    }
+    const flow = { phone: { step: 'idle', msg: '', cls: '' }, email: { step: 'idle', msg: '', cls: '' } };
+    function verifiedValue(kind) {
+        if (!st) return '';
+        return kind === 'phone' ? (st.phone && st.phone.number) || '' : (st.email && st.email.address) || '';
+    }
+    function isVerified(kind, val) {
+        const v = verifiedValue(kind);
+        if (!v || !val) return false;
+        return kind === 'phone' ? normPhone(val) === v : String(val).trim().toLowerCase() === v;
+    }
+    function paint(kind) {
+        const s = slot(kind === 'phone' ? 'patientPhone' : 'patientEmail', kind);
+        if (!s) return;
+        const val = s.inp.value.trim(), f = flow[kind];
+        const ok = isVerified(kind, val);
+        s.pill.className = 'nxv-pill ' + (ok ? 'ok' : 'no');
+        s.pill.textContent = ok ? '✓ ' + L('Verified', 'സ്ഥിരീകരിച്ചു') : val ? L('Not verified', 'സ്ഥിരീകരിച്ചിട്ടില്ല') : '';
+        s.pill.hidden = !val || signedIn === false;
+        if (ok || !val || signedIn === false) { s.box.innerHTML = signedIn === false && val ? `<span class="nxv-msg">${esc(L('Sign in to verify.', 'സ്ഥിരീകരിക്കാൻ സൈൻ ഇൻ ചെയ്യുക.'))}</span>` : ''; return; }
+        if (kind === 'phone' && st && !st.phoneReady) { s.box.innerHTML = `<span class="nxv-msg">${esc(L('Phone verification is coming soon.', 'ഫോൺ സ്ഥിരീകരണം ഉടൻ വരുന്നു.'))}</span>`; return; }
+        s.box.innerHTML = f.step === 'code'
+            ? `<input class="nxv-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••" data-v="code" data-k="${kind}" aria-label="${esc(L('Code', 'കോഡ്'))}">
+               <button type="button" class="nxv-btn solid" data-v="check" data-k="${kind}">${esc(L('Confirm', 'ഉറപ്പിക്കുക'))}</button>
+               <button type="button" class="nxv-btn" data-v="send" data-k="${kind}">${esc(L('Send again', 'വീണ്ടും അയയ്ക്കുക'))}</button>
+               ${kind === 'phone' ? `<button type="button" class="nxv-btn" data-v="call" data-k="phone">📞 ${esc(L('Call me instead', 'പകരം വിളിക്കുക'))}</button>` : ''}
+               <span class="nxv-msg ${f.cls}">${esc(f.msg)}</span>`
+            : `<button type="button" class="nxv-btn" data-v="send" data-k="${kind}">${kind === 'phone' ? '📱 ' + esc(L('Verify with SMS code', 'SMS കോഡ് വഴി സ്ഥിരീകരിക്കുക')) : '✉️ ' + esc(L('Verify with email code', 'ഇമെയിൽ കോഡ് വഴി സ്ഥിരീകരിക്കുക'))}</button><span class="nxv-msg ${f.cls}">${esc(f.msg)}</span>`;
+    }
+    async function act(kind, what, btn) {
+        const s = slot(kind === 'phone' ? 'patientPhone' : 'patientEmail', kind);
+        const f = flow[kind];
+        if (btn) btn.disabled = true;
+        try {
+            if (what === 'send' || what === 'call') {
+                const j = kind === 'phone' ? await api('/api/verify/phone/start', { phone: s.inp.value, channel: what === 'call' ? 'call' : 'sms' }) : await api('/api/verify/email/start', { email: s.inp.value });
+                if (j.verified) { await load(); f.step = 'idle'; f.msg = ''; }
+                else if (j.ok) { f.step = 'code'; f.cls = 'ok'; f.msg = kind === 'phone' ? L(what === 'call' ? `Calling ${j.to} with the code…` : `Code sent to ${j.to}.`, `${j.to}-ലേക്ക് കോഡ് അയച്ചു.`) : (j.message || ''); }
+                else { f.cls = 'err'; f.msg = j.message || L('Could not send.', 'അയയ്ക്കാനായില്ല.'); }
+            } else {
+                const code = (s.box.querySelector('[data-v="code"]') || {}).value || '';
+                const j = kind === 'phone' ? await api('/api/verify/phone/check', { phone: s.inp.value, code }) : await api('/api/verify/email/check', { code });
+                if (j.ok) { f.step = 'idle'; f.msg = ''; await load(); if (window.showToast) showToast('✅ ' + j.message, 'success'); }
+                else { f.cls = 'err'; f.msg = j.message || ''; }
+            }
+        } catch (e) { f.cls = 'err'; f.msg = e.message; }
+        paint(kind);
+        const c = s.box.querySelector('[data-v="code"]'); if (c) c.focus();
+    }
+
+    // ---------- Aadhaar ----------
+    function aadhaarCard() {
+        const anchor = $('abha') && ($('abha').closest('.form-grid-2') || $('abha').closest('.form-group'));
+        if (!anchor) return null;
+        let card = $('nxvAadhaar');
+        if (!card) { card = document.createElement('div'); card.id = 'nxvAadhaar'; card.className = 'nxv-card'; anchor.insertAdjacentElement('afterend', card); }
+        return card;
+    }
+    function paintAadhaar() {
+        const card = aadhaarCard();
+        if (!card) return;
+        const v = st && st.people && st.people[person()] && st.people[person()].aadhaar;
+        const head = `<h3>🪪 ${esc(L('Verify your identity with Aadhaar', 'ആധാർ ഉപയോഗിച്ച് സ്ഥിരീകരിക്കുക'))}${v && v.verified ? `<span class="nxv-pill ok">✓ ${esc(L('Verified', 'സ്ഥിരീകരിച്ചു'))}</span>` : ''}</h3>`;
+        if (signedIn === false) { card.innerHTML = head + `<p class="s">${esc(L('Sign in to verify your identity.', 'സ്ഥിരീകരിക്കാൻ സൈൻ ഇൻ ചെയ്യുക.'))}</p>`; return; }
+        if (v && v.verified && !card.dataset.redo) {
+            card.innerHTML = head + `<div class="nxv-done"><span class="ic">✅</span><div><b>${esc(v.name || '')}</b><br>${esc(L('Date of birth', 'ജനനത്തീയതി'))}: ${esc(v.dob || '–')}${v.last4 ? ` · Aadhaar XXXX XXXX ${esc(v.last4)}` : ''}<br><small>${esc(L('Matched with your', 'ഒത്തുനോക്കിയത്'))} ${esc(v.source || 'Aadhaar')} · ${esc(new Date(v.at).toLocaleDateString())}</small></div></div>
+                <div class="nxv-act"><button type="button" class="nxv-btn" data-a="redo">🔄 ${esc(L('Check again', 'വീണ്ടും പരിശോധിക്കുക'))}</button></div>`;
+            return;
+        }
+        const r = aResult;
+        const name = ($('patientName') || {}).value || '', dob = ($('dob') || {}).value || '';
+        card.innerHTML = head + `<p class="s">${esc(L('We compare the details above (name, date of birth, gender) and your Aadhaar number with your Aadhaar card. Use a clear photo of the front, or the e-Aadhaar PDF from the UIDAI website. Your document is not kept; only the last 4 digits are saved.', 'മുകളിലെ വിവരങ്ങൾ ആധാർ കാർഡുമായി ഒത്തുനോക്കുന്നു. രേഖ സൂക്ഷിക്കില്ല; അവസാന 4 അക്കങ്ങൾ മാത്രം.'))}</p>
+            <div class="nxv-grid">
+                <label>${esc(L('Aadhaar number (12 digits)', 'ആധാർ നമ്പർ (12 അക്കം)'))}<input id="nxvNum" class="modern-input" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="XXXX XXXX XXXX" value="${esc(card.dataset.num || '')}"><span class="nxv-msg" id="nxvNumMsg"></span></label>
+                <label>${esc(L('Aadhaar card photo or e-Aadhaar PDF', 'ആധാർ ഫോട്ടോ അല്ലെങ്കിൽ e-Aadhaar PDF'))}
+                    <span class="nxv-drop" role="button" tabindex="0" data-a="pick"><span class="ic">${aFile ? (/pdf$/i.test(aFile.name) ? '📄' : '🖼️') : '📎'}</span><span><b>${esc(aFile ? aFile.name : L('Choose a photo or PDF', 'ഫോട്ടോ അല്ലെങ്കിൽ PDF തിരഞ്ഞെടുക്കുക'))}</b><small>${esc(aFile ? L('Tap to change', 'മാറ്റാൻ തൊടുക') : L('JPG, PNG or PDF · up to 10 MB', 'JPG, PNG, PDF · 10 MB വരെ'))}</small></span></span>
+                    <input type="file" id="nxvFile" accept="image/*,application/pdf" hidden></label>
+            </div>
+            ${needPw ? `<div class="nxv-pw"><b>🔒 ${esc(L('This e-Aadhaar PDF is locked', 'ഈ e-Aadhaar PDF ലോക്ക് ആണ്'))}</b>
+                <small>${esc(L('The password is the first 4 letters of your name in CAPITALS and your year of birth.', 'പാസ്‌വേഡ്: പേരിന്റെ ആദ്യ 4 അക്ഷരം (CAPITAL) + ജനന വർഷം.'))} ${esc(L('Example:', 'ഉദാഹരണം:'))} <b style="display:inline">${esc((name.replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 4) || 'ASHA') + ((dob.match(/\d{4}/) || ['1962'])[0]))}</b></small>
+                <div class="r"><input id="nxvPw" type="password" autocomplete="off" placeholder="${esc(L('PDF password', 'PDF പാസ്‌വേഡ്'))}"><button type="button" class="nxv-btn" data-a="showpw">👁</button><button type="button" class="nxv-btn solid" data-a="check">${esc(L('Unlock and check', 'തുറന്ന് പരിശോധിക്കുക'))}</button></div></div>` : ''}
+            ${aErr ? `<p class="nxv-msg err" style="margin-top:10px">⚠️ ${esc(aErr)}</p>` : ''}
+            ${r && r.checks ? `<div class="nxv-res"><div class="hd ${r.verified ? 'ok' : 'no'}">${r.verified ? '✅' : '❌'} ${esc(r.message || '')}</div>
+                <table><tr><th></th><th>${esc(L('You typed', 'നിങ്ങൾ നൽകിയത്'))}</th><th>${esc(L('On the card', 'കാർഡിൽ'))}</th><th></th></tr>
+                ${r.checks.map(c => `<tr><td><b>${esc({ name: L('Name', 'പേര്'), dob: L('Date of birth', 'ജനനത്തീയതി'), gender: L('Gender', 'ലിംഗം'), number: 'Aadhaar' }[c.field] || c.field)}</b></td><td>${esc(c.typed || '–')}</td><td>${esc(c.card || '–')}</td><td>${c.ok ? '✅' : c.close ? '🟡' : '❌'}</td></tr>`).join('')}</table></div>` : ''}
+            ${needPw ? '' : `<div class="nxv-act"><button type="button" class="nxv-btn solid" data-a="check"${aBusy ? ' disabled' : ''}>${aBusy ? '<span class="nxv-spin"></span> ' + esc(L('Checking…', 'പരിശോധിക്കുന്നു…')) : '🔍 ' + esc(L('Check with Aadhaar', 'ആധാറുമായി പരിശോധിക്കുക'))}</button></div>`}`;
+        const f = $('nxvFile'); if (f) f.addEventListener('change', e => { aFile = e.target.files[0] || null; needPw = false; aResult = null; aErr = ''; paintAadhaar(); });
+        const n = $('nxvNum'); if (n) n.addEventListener('input', () => {
+            const d = n.value.replace(/\D/g, '').slice(0, 12); n.value = d.replace(/(\d{4})(?=\d)/g, '$1 '); card.dataset.num = n.value;
+            const m = $('nxvNumMsg'); m.className = 'nxv-msg ' + (d.length === 12 ? (aadhaarOk(d) ? 'ok' : 'err') : '');
+            m.textContent = d.length === 12 ? (aadhaarOk(d) ? '✓ ' + L('Looks like a real Aadhaar number', 'ശരിയായ ആധാർ നമ്പർ') : L('This isn\'t a valid Aadhaar number', 'ഇത് ശരിയായ ആധാർ നമ്പർ അല്ല')) : '';
+        });
+    }
+    async function checkAadhaar() {
+        const num = (($('nxvNum') || {}).value || '').replace(/\D/g, '');
+        aErr = '';
+        if (!aFile) { aErr = L('Choose your Aadhaar photo or e-Aadhaar PDF first.', 'ആദ്യം ആധാർ ഫോട്ടോ അല്ലെങ്കിൽ PDF തിരഞ്ഞെടുക്കുക.'); return paintAadhaar(); }
+        if (num && !aadhaarOk(num)) { aErr = L('Check the Aadhaar number: it isn\'t valid.', 'ആധാർ നമ്പർ ശരിയല്ല.'); return paintAadhaar(); }
+        const name = ($('patientName') || {}).value || '', dob = ($('dob') || {}).value || '';
+        if (!name.trim() || !dob) { aErr = L('Fill in your full name and date of birth above first.', 'ആദ്യം മുകളിൽ പേരും ജനനത്തീയതിയും നൽകുക.'); return paintAadhaar(); }
+        const fd = new FormData();
+        let f = aFile;
+        if (!/pdf$/i.test(f.name) && window.NxCamera && NxCamera.shrink) try { f = await NxCamera.shrink(f, 2000); } catch (e) {}
+        fd.append('file', f, f.name || 'aadhaar.jpg');
+        fd.append('name', name); fd.append('dob', dob); fd.append('gender', ($('gender') || {}).value || ''); fd.append('number', num); fd.append('person', person());
+        fd.append('password', needPw ? (($('nxvPw') || {}).value || '') : '');
+        aBusy = true; paintAadhaar();
+        try {
+            const j = await api('/api/verify/aadhaar', null, fd);
+            if (j.needs_password) { needPw = true; aErr = j.wrong ? L('That password didn\'t work. Check the capitals and the year.', 'പാസ്‌വേഡ് ശരിയല്ല.') : ''; aResult = null; }
+            else if (!j.ok) { aErr = j.message; aResult = null; }
+            else { needPw = false; aResult = j; if (j.verified) { delete aadhaarCard().dataset.redo; await load(); if (window.showToast) showToast('✅ ' + L('Identity verified with Aadhaar', 'ആധാർ ഉപയോഗിച്ച് സ്ഥിരീകരിച്ചു'), 'success'); } }
+        } catch (e) { aErr = e.message; }
+        aBusy = false; paintAadhaar();
+        if (needPw) { const p = $('nxvPw'); if (p) p.focus(); }
+    }
+
+    // ---------- wiring ----------
+    async function load() {
+        try {
+            const t = await token();
+            signedIn = !!t;
+            if (t) { const j = await api('/api/verify/status', {}); if (j.ok) st = j; }
+        } catch (e) {}
+        paint('phone'); paint('email'); paintAadhaar();
+    }
+    document.addEventListener('click', e => {
+        const b = e.target.closest('[data-v],[data-a]');
+        if (!b || !b.closest('.nxv-act,.nxv-card')) return;
+        if (b.dataset.v) { e.preventDefault(); act(b.dataset.k, b.dataset.v, b); return; }
+        const a = b.dataset.a;
+        if (a === 'pick') $('nxvFile').click();
+        if (a === 'check') { e.preventDefault(); checkAadhaar(); }
+        if (a === 'redo') { aadhaarCard().dataset.redo = '1'; paintAadhaar(); }
+        if (a === 'showpw') { const p = $('nxvPw'); p.type = p.type === 'password' ? 'text' : 'password'; }
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.nxv-drop')) $('nxvFile').click(); if (e.key === 'Enter' && e.target.id === 'nxvPw') { e.preventDefault(); checkAadhaar(); } if (e.key === 'Enter' && e.target.dataset && e.target.dataset.v === 'code') { e.preventDefault(); act(e.target.dataset.k, 'check'); } });
+    ['patientPhone', 'patientEmail'].forEach(id => { const i = $(id); if (i) i.addEventListener('input', () => { const k = id === 'patientPhone' ? 'phone' : 'email'; flow[k].step = 'idle'; flow[k].msg = ''; paint(k); }); });
+    function start() { paint('phone'); paint('email'); paintAadhaar(); load(); setTimeout(() => { paint('phone'); paint('email'); }, 1500); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(start, 300)); else setTimeout(start, 300);
+    document.addEventListener('neutrix:langchange', () => { paint('phone'); paint('email'); paintAadhaar(); });
+    window.NxVerify = { load, aadhaarOk };
+})();

@@ -129,7 +129,7 @@
     </style>
     <link rel="stylesheet" href="monsoon.css?v=20261202b">
     <script src="monsoon.js?v=20261202b"></script>
-    <script src="nx-i18n.js?v=20261212c"></script>
+    <script src="nx-i18n.js?v=20261215b"></script>
 </head>
 <body data-page="admin" data-title-key="pageTitle">
 
@@ -168,6 +168,7 @@
                     <button type="button" class="ad-tab active" data-tab="people">👥 People</button>
                     <button type="button" class="ad-tab" data-tab="feedback">⭐ Ratings &amp; reports <span id="adFbCount" class="ad-count"></span></button>
                     <button type="button" class="ad-tab" data-tab="email">✉ Send email <span id="adToCount" class="ad-count"></span></button>
+                    <button type="button" class="ad-tab" data-tab="call">📞 Customer care</button>
                 </div>
 
                 <!-- People: contact details only -->
@@ -224,12 +225,35 @@
                         <div id="adSendResult" class="ad-send-result"></div>
                     </div>
                 </div>
+
+                <!-- Customer care calls: which phone rings (never shown to callers) -->
+                <div id="tabCall" class="hidden">
+                    <div class="ad-call">
+                        <h3 style="margin:0 0 4px">📞 Customer care calls</h3>
+                        <p class="hint" style="margin:0 0 14px">People tap <b>Call customer care</b> on the website or app and talk through their device. Your phone rings from the Neutrix number and you hear who is calling before you're connected. Callers never see this number.</p>
+                        <div id="adCallReady" class="hint" style="margin-bottom:12px"></div>
+                        <div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+                            <label class="hint" style="display:grid;gap:6px;font-weight:700">Phone number that should ring
+                                <input id="adCallNum" class="modern-input" type="tel" placeholder="+91 98765 43210" autocomplete="off"></label>
+                            <label class="hint" style="display:grid;gap:6px;font-weight:700">Hours shown to callers (optional)
+                                <input id="adCallHours" class="modern-input" type="text" placeholder="Mon–Sat, 9 AM – 7 PM" maxlength="80"></label>
+                        </div>
+                        <label style="display:flex;align-items:center;gap:10px;margin:14px 0;font-weight:700"><input id="adCallOn" type="checkbox" style="width:20px;height:20px"> Calls switched on</label>
+                        <div style="display:flex;gap:10px;flex-wrap:wrap">
+                            <button class="btn-primary" type="button" id="adCallSave">Save</button>
+                            <button class="btn-secondary" type="button" data-nx-call>📞 Test a call</button>
+                        </div>
+                        <p id="adCallMsg" class="hint" style="margin-top:10px"></p>
+                        <h4 style="margin:22px 0 8px">Recent calls</h4>
+                        <div id="adCalls" class="hint">–</div>
+                    </div>
+                </div>
             </div>
         </section>
     </main>
 
-    <script src="common.js?v=20261211b"></script>
-    <script src="account-menu.js?v=20261211b"></script>
+    <script src="common.js?v=20261215b"></script>
+    <script src="account-menu.js?v=20261215b"></script>
     <script>
     (function () {
         const $ = id => document.getElementById(id);
@@ -243,6 +267,37 @@
         let filter = 'all';
         const selected = new Set();
         let recipients = [];
+
+        // ---------- Customer care calls ----------
+        async function callApi(body) {
+            const me = await NeutrixCloud.currentUser();
+            const token = await me.getIdToken(true);
+            const r = await fetch(`${API_BASE}/api/admin/support`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: body ? JSON.stringify(body) : undefined });
+            return r.json();
+        }
+        function paintCall(j) {
+            const msg = document.getElementById('adCallMsg');
+            if (!j.ok) { msg.textContent = '⚠️ ' + (j.message || 'Could not load.'); return; }
+            document.getElementById('adCallNum').value = j.number || '';
+            document.getElementById('adCallHours').value = j.hours || '';
+            document.getElementById('adCallOn').checked = j.enabled !== false;
+            const r = j.ready || {};
+            document.getElementById('adCallReady').innerHTML = r.missing && r.missing.length
+                ? `⚠️ Calling needs Twilio set up on the server. Missing on Render: <b>${r.missing.join(', ')}</b>`
+                : r.enabled ? '✅ Calls are live.' : (r.hasNumber ? '⏸ Calls are switched off.' : '➕ Add the number that should ring.');
+            const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            document.getElementById('adCalls').innerHTML = (j.calls || []).length ? (j.calls || []).map(c => `<div style="padding:6px 0;border-bottom:1px solid var(--border-color)">📞 <b>${esc(c.name || 'Someone')}</b> ${c.email ? '· ' + esc(c.email) : ''} · ${new Date(c.at).toLocaleString()}</div>`).join('') : 'No calls yet.';
+        }
+        async function loadCall() { try { paintCall(await callApi(null)); } catch (e) { document.getElementById('adCallMsg').textContent = '⚠️ ' + e.message; } }
+        document.addEventListener('click', async e => {
+            if (e.target.id !== 'adCallSave') return;
+            const msg = document.getElementById('adCallMsg');
+            msg.textContent = 'Saving…';
+            try {
+                const j = await callApi({ number: document.getElementById('adCallNum').value.trim(), hours: document.getElementById('adCallHours').value.trim(), enabled: document.getElementById('adCallOn').checked });
+                paintCall(j); if (j.ok) msg.textContent = '✅ Saved.';
+            } catch (x) { msg.textContent = '⚠️ ' + x.message; }
+        });
 
         async function start() {
             if (!NeutrixCloud.configured) return deny('Accounts are not set up on this copy of Neutrix.');
@@ -416,6 +471,8 @@
             show('tabPeople', name === 'people');
             show('tabFeedback', name === 'feedback');
             show('tabEmail', name === 'email');
+            show('tabCall', name === 'call');
+            if (name === 'call') loadCall();
         }
         document.querySelectorAll('.ad-tab').forEach(b => b.addEventListener('click', () => openTab(b.dataset.tab)));
 
@@ -560,5 +617,6 @@
     })();
     </script>
     <script src="nx-notify.js?v=20261209r"></script>
+    <script src="nx-call.js?v=20261215b"></script>
 </body>
 </html>

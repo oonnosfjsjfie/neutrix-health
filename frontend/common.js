@@ -1232,6 +1232,10 @@ const NX_LAYOUT = {
         const s = document.createElement('script'); s.src = 'distress.js?v=20261210a'; s.dataset.nxDistress = '1'; document.head.appendChild(s);
     }
     // Safety & easy mode: elder mode, fall detection, one-tap refills (nx-safety.js; switches in Profile)
+    function loadCall() {
+        if (window.NxCall || document.querySelector('script[data-nx-call-js]')) return;
+        const s = document.createElement('script'); s.src = 'nx-call.js?v=20261215b'; s.dataset.nxCallJs = '1'; document.head.appendChild(s);
+    }
     function loadKids() {
         if (window.NxKids || document.querySelector('script[data-nx-kids]')) return;
         const s = document.createElement('script'); s.src = 'nx-kids.js?v=20261212b'; s.dataset.nxKids = '1'; document.head.appendChild(s);
@@ -1242,6 +1246,7 @@ const NX_LAYOUT = {
     }
     function renderLayout() {
         loadKids();
+        loadCall();
         renderSos();
         loadDistress();
         loadSafety();

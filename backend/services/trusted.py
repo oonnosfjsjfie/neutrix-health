@@ -32,7 +32,7 @@ def _user(id_token: str) -> dict:
     uid = d.get("user_id") or d.get("sub")
     if not uid:
         raise PermissionError("Please sign in again.")
-    return {"uid": uid, "email": str(d.get("email") or "").lower()}
+    return {"uid": uid, "email": str(d.get("email") or "").lower(), "email_verified": bool(d.get("email_verified"))}
 
 
 def _clean_name(n, email: str) -> str:

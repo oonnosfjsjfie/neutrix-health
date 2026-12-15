@@ -125,6 +125,7 @@ class _MoreScreenState extends State<MoreScreen> {
             ('🩹', Data.L('Injury check', 'പരിക്ക് പരിശോധന'), (c) => openPage(c, 'injury.html', Data.L('Injury check', 'പരിക്ക് പരിശോധന'))),
             ('🏥', Data.L('Hospitals near me', 'അടുത്തുള്ള ആശുപത്രി'), (c) => launchUrl(Uri.parse('https://www.google.com/maps/search/hospitals+near+me'), mode: LaunchMode.externalApplication)),
             ('🤝', Data.L('Trusted people', 'വിശ്വസ്തർ'), (c) => openPage(c, 'trusted.html', Data.L('Trusted people', 'വിശ്വസ്തർ'))),
+            ('📞', Data.L('Call customer care', 'കസ്റ്റമർ കെയർ'), (c) => openPage(c, 'settings.html#call', Data.L('Customer care', 'കസ്റ്റമർ കെയർ'))),
             ('👨‍👩‍👧', Data.L('Parental controls', 'രക്ഷാകർതൃ നിയന്ത്രണം'), (c) => openPage(c, 'parent.html', Data.L('Parental controls', 'രക്ഷാകർതൃ നിയന്ത്രണം'))),
             ('⚙️', Data.L('Settings', 'ക്രമീകരണങ്ങൾ'), (c) => openPage(c, 'settings.html', Data.L('Settings', 'ക്രമീകരണങ്ങൾ'))),
             ('💬', Data.L('AI chat', 'AI ചാറ്റ്'), (c) => Shell.emma(c)),

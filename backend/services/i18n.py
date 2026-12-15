@@ -23,7 +23,7 @@ SHORT = 160
 
 def _key(lang: str, text: str) -> str:
     # "v2": entries saved before translations were matched by number (some were paired with the wrong text) are skipped
-    return hashlib.sha1(f"v5|{lang}|{text}".encode()).hexdigest()[:32]
+    return hashlib.sha1(f"v6|{lang}|{text}".encode()).hexdigest()[:32]
 
 
 def _db():
@@ -85,6 +85,10 @@ Rules:
 - Keep the meaning exactly; do not add or drop information. Keep Markdown (#, **, -, |) as it is.
 - If a text is already in {lang}, or is only a name or code, return it unchanged.
 - Translate each numbered text on its own. Never merge, split or move text between numbers.
+- BUTTONS, tabs, menu items, chips and labels (texts of 1-4 words) must be SHORT: at most as many words as the
+  English (or the Malayalam "ml" version, if shorter), never a full sentence, no "please", no polite verb endings.
+  Use the English word written in the script when that is what people say and it is shorter (as the Malayalam does:
+  "Refills" → "റീഫിൽ", "Pulse" → "പൾസ്").
 - Many texts come with "ml": the approved Malayalam version, written by hand for the same patients. Use it as your
   guide: say the same thing, in the same simple tone and about the same length, in {LANGS[lang]}. (Do not copy Malayalam words.)
 - GLOSSARY: always use these exact words for these terms: {json.dumps(_glossary(lang, texts), ensure_ascii=False)}

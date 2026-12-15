@@ -62,7 +62,7 @@
             <nav class="nxst-jump" aria-label="${esc(L('Sections', 'ഭാഗങ്ങൾ'))}">
                 <a href="#stLook">🎨 ${esc(L('Look & language', 'രൂപവും ഭാഷയും'))}</a><a href="#stSafe">🛟 ${esc(L('Safety & easy mode', 'സുരക്ഷ'))}</a>
                 <a href="#stAlerts">🔔 ${esc(L('Reminders & alerts', 'ഓർമ്മപ്പെടുത്തലുകൾ'))}</a><a href="#stPeople">🤝 ${esc(L('People & sharing', 'ആളുകൾ'))}</a>
-                <a href="#stPrivacy">🔒 ${esc(L('Privacy & data', 'സ്വകാര്യത'))}</a><a href="#stAbout">ℹ️ ${esc(L('About', 'വിവരം'))}</a></nav>
+                <a href="#stPrivacy">🔒 ${esc(L('Privacy & data', 'സ്വകാര്യത'))}</a><a href="#stHelp">🎧 ${esc(L('Help', 'സഹായം'))}</a><a href="#stAbout">ℹ️ ${esc(L('About', 'വിവരം'))}</a></nav>
 
             <section class="nxst-sec" id="stLook"><h2><span class="ic" aria-hidden="true">🎨</span>${esc(L('Look & language', 'രൂപവും ഭാഷയും'))}</h2>
                 ${row(L('Language', 'ഭാഷ'), L('The whole app, Emma and spoken reminders.', 'മുഴുവൻ ആപ്പും എമ്മയും.'),
@@ -102,6 +102,11 @@
                     ${link('privacy-policy.html', '📜', L('Privacy policy', 'സ്വകാര്യതാ നയം'), L('How Neutrix keeps your data safe', 'ഡാറ്റ എങ്ങനെ സുരക്ഷിതം'))}
                     ${link('profile.html', '🩺', L('My patient profile', 'എന്റെ പ്രൊഫൈൽ'), L('Name, allergies, emergency contact', 'പേര്, അലർജി, അടിയന്തര ബന്ധം'))}
                 </div></section>
+
+            <section class="nxst-sec" id="stHelp"><h2><span class="ic" aria-hidden="true">🎧</span>${esc(L('Help', 'സഹായം'))}</h2>
+                ${row(L('Call customer care', 'കസ്റ്റമർ കെയറിനെ വിളിക്കുക'), L('Talk to the Neutrix team through this device. Free, no phone number needed.', 'ഈ ഉപകരണത്തിലൂടെ സംസാരിക്കാം. സൗജന്യം.'), `<button type="button" class="nx-call-btn" data-nx-call><span class="ph">📞</span>${esc(L('Call us', 'വിളിക്കുക'))}</button>`)}
+                ${window.NxFeedback ? row(L('Report a problem', 'പ്രശ്നം അറിയിക്കുക'), L('Something not working? Tell us and add a screenshot.', 'എന്തെങ്കിലും പ്രശ്നം? ഞങ്ങളെ അറിയിക്കുക.'), `<button type="button" class="nxst-btn" onclick="NxFeedback.openReport()">🚩 ${esc(L('Report', 'അറിയിക്കുക'))}</button>`) : ''}
+            </section>
 
             <section class="nxst-sec" id="stAbout"><h2><span class="ic" aria-hidden="true">ℹ️</span>${esc(L('About', 'വിവരം'))}</h2>
                 ${row('Neutrix Health', L('Explains your medical reports and helps you follow your care. Not a doctor.', 'റിപ്പോർട്ടുകൾ വിശദീകരിക്കുന്നു. ഡോക്ടർ അല്ല.'), `<span id="nxstVer" translate="no" style="opacity:.7;font-weight:700"></span>`)}
@@ -163,4 +168,5 @@
         if (location.hash) setTimeout(() => { const t = document.querySelector(location.hash); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 500);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+    if (location.hash === '#call') setTimeout(() => { const go = () => window.NxCall ? NxCall.open() : setTimeout(go, 200); go(); }, 400);
 })();

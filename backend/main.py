@@ -1,4 +1,5 @@
 import os
+import time
 import re
 import json
 import uvicorn
@@ -348,6 +349,173 @@ def trusted_people(req: TrustedRequest, authorization: str = Header("")):
         return {"ok": False, "message": str(e)}
     except Exception as e:
         print(f"[trusted] {e}")
+        return {"ok": False, "message": "Could not save. Try again."}
+
+
+# ---------- Identity checks (Aadhaar match, phone and email codes) and customer-care calls: services/verify.py ----------
+def _verify_call(fn, *a):
+    try:
+        return fn(*a)
+    except (PermissionError, ValueError) as e:
+        return {"ok": False, "message": str(e)}
+    except Exception as e:
+        print(f"[verify] {fn.__name__}: {e}")
+        return {"ok": False, "message": "Something went wrong. Please try again."}
+
+
+@app.post("/api/verify/status")
+def verify_status(authorization: str = Header("")):
+    from services import verify
+    return _verify_call(lambda: {"ok": True, **verify.status(_bearer(authorization))})
+
+
+@app.post("/api/verify/aadhaar")
+def verify_aadhaar(file: UploadFile = File(...), password: str = Form(""), name: str = Form(""), dob: str = Form(""), gender: str = Form(""),
+                   number: str = Form(""), person: str = Form("me"), authorization: str = Header("")):
+    from services import verify
+    data = file.file.read()
+    if len(data) > 10 * 1024 * 1024:
+        return {"ok": False, "message": "That file is too big (10 MB at most)."}
+    return _verify_call(verify.aadhaar, _bearer(authorization), data, file.filename or "", password[:40],
+                        {"name": name, "dob": dob, "gender": gender, "number": number}, person)
+
+
+class CodeRequest(BaseModel):
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    code: Optional[str] = None
+    channel: Optional[str] = "sms"
+
+
+@app.post("/api/verify/phone/start")
+def verify_phone_start(req: CodeRequest, authorization: str = Header("")):
+    from services import verify
+    return _verify_call(verify.phone_start, _bearer(authorization), req.phone or "", req.channel or "sms")
+
+
+@app.post("/api/verify/phone/check")
+def verify_phone_check(req: CodeRequest, authorization: str = Header("")):
+    from services import verify
+    return _verify_call(verify.phone_check, _bearer(authorization), req.phone or "", req.code or "")
+
+
+@app.post("/api/verify/email/start")
+def verify_email_start(req: CodeRequest, authorization: str = Header("")):
+    from services import verify
+    return _verify_call(verify.email_start, _bearer(authorization), req.email or "")
+
+
+@app.post("/api/verify/email/check")
+def verify_email_check(req: CodeRequest, authorization: str = Header("")):
+    from services import verify
+    return _verify_call(verify.email_check, _bearer(authorization), req.code or "")
+
+
+# Customer care: the browser calls, the support phone rings (it sees the Neutrix number; the caller never sees the support number)
+_call_rate = {}
+
+
+@app.get("/api/call/status")
+def call_status():
+    from services import verify
+    try:
+        r = verify.call_ready()
+        return {"ok": True, "enabled": r["enabled"], "hours": r["hours"]}
+    except Exception as e:
+        print(f"[call] status: {e}")
+        return {"ok": True, "enabled": False}
+
+
+class CallTokenRequest(BaseModel):
+    name: Optional[str] = ""
+    email: Optional[str] = ""
+
+
+@app.post("/api/call/token")
+def call_token(req: CallTokenRequest, request: Request, authorization: str = Header("")):
+    from services import verify
+    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "")).split(",")[0].strip()
+    now = time.time()
+    hits = [t for t in _call_rate.get(ip, []) if now - t < 3600]
+    if len(hits) >= 10:
+        return {"ok": False, "message": "Too many calls from here. Please try again later."}
+    _call_rate[ip] = hits + [now]
+    who, email = (req.name or "")[:40], (req.email or "")[:80]
+    if authorization:
+        try:
+            u = __import__("services.trusted", fromlist=["_user"])._user(_bearer(authorization))
+            email = email or u.get("email", "")
+        except Exception:
+            pass
+    import secrets
+    return _verify_call(verify.call_token, "web-" + secrets.token_hex(6), {"name": who or "a Neutrix user", "email": email})
+
+
+def _public_url(request: Request) -> str:
+    proto = request.headers.get("x-forwarded-proto", request.url.scheme)
+    host = request.headers.get("x-forwarded-host", request.headers.get("host", request.url.netloc))
+    return f"{proto}://{host}"
+
+
+async def _twilio_form(request: Request):
+    from services import verify
+    form = dict((await request.form()).items())
+    url = _public_url(request) + request.url.path + (("?" + request.url.query) if request.url.query else "")
+    if not verify.twilio_signature_ok(url, form, request.headers.get("x-twilio-signature", "")):
+        print(f"[call] bad Twilio signature for {url}")
+        return None
+    return form
+
+
+@app.post("/api/call/voice")
+async def call_voice(request: Request):
+    from services import verify
+    form = await _twilio_form(request)
+    if form is None:
+        return Response("Forbidden", status_code=403)
+    return Response(verify.voice_twiml(form, _public_url(request)), media_type="application/xml")
+
+
+@app.post("/api/call/whisper")
+async def call_whisper(request: Request):
+    from services import verify
+    form = await _twilio_form(request)
+    if form is None:
+        return Response("Forbidden", status_code=403)
+    return Response(verify.whisper_twiml(request.query_params.get("name", "")), media_type="application/xml")
+
+
+@app.post("/api/call/done")
+async def call_done(request: Request):
+    from services import verify
+    form = await _twilio_form(request)
+    if form is None:
+        return Response("Forbidden", status_code=403)
+    return Response(verify.done_twiml(form.get("DialCallStatus", "")), media_type="application/xml")
+
+
+class SupportRequest(BaseModel):
+    number: Optional[str] = ""
+    enabled: bool = True
+    hours: Optional[str] = ""
+
+
+@app.post("/api/admin/support")
+def admin_support(req: Optional[SupportRequest] = None, authorization: str = Header("")):
+    """Admin: the phone number customer-care calls ring (never shown to callers). Empty body = just read."""
+    from services import verify
+    token = authorization.split(" ", 1)[1] if authorization.lower().startswith("bearer ") else ""
+    try:
+        admin_tools.verify_admin(token)
+        if req is not None and (req.number is not None):
+            verify.set_support(req.number or "", req.enabled, req.hours or "")
+        return {"ok": True, **verify.admin_support()}
+    except admin_tools.AdminNotConfigured as e:
+        return {"ok": False, "message": str(e)}
+    except (PermissionError, ValueError) as e:
+        return {"ok": False, "message": str(e)}
+    except Exception as e:
+        print(f"[admin] support: {e}")
         return {"ok": False, "message": "Could not save. Try again."}
 
 

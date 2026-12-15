@@ -320,11 +320,11 @@
     // ---------- translating the page (Hindi / Tamil only) ----------
     // Hindi / Tamil everywhere; Malayalam too on pages written only in English (the home page sets NX_TR_ALL)
     const LANG = ui() || (window.NX_TR_ALL && current() === 'Malayalam' ? 'Malayalam' : null);
-    const CK = 'nxTr5_' + LANG; put('nxTr_' + LANG, null); put('nxTr2_' + LANG, null); put('nxTr3_' + LANG, null); put('nxTr4_' + LANG, null);   // v2: older saved translations could be paired with the wrong text
+    const CK = 'nxTr6_' + LANG; put('nxTr_' + LANG, null); put('nxTr2_' + LANG, null); put('nxTr3_' + LANG, null); put('nxTr4_' + LANG, null); put('nxTr5_' + LANG, null);   // v2: older saved translations could be paired with the wrong text
     let dict = {};
     if (LANG) { try { dict = JSON.parse(get(CK) || '{}') || {}; } catch (e) { dict = {}; } }
     // Hand-made Hindi / Tamil for the menus, titles and buttons (like the Malayalam): always wins over the AI
-    const FIXV = '20261212a', FIX_FILE = { Hindi: 'hi', Tamil: 'ta' }[LANG], FK = 'nxTrFix_' + LANG;
+    const FIXV = '20261215a', FIX_FILE = { Hindi: 'hi', Tamil: 'ta' }[LANG], FK = 'nxTrFix_' + LANG;
     let fixed = null;
     if (FIX_FILE) { try { const f = JSON.parse(get(FK) || 'null'); if (f && f.v === FIXV) fixed = f.d; } catch (e) {} }
     if (fixed) Object.assign(dict, fixed);
