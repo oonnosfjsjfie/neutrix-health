@@ -687,6 +687,11 @@
             this.centers.blood_vessels = V(lh[0]).lerp(V(lh[1]), 0.55).add(new THREE.Vector3(0.01, 0, 0.05));
             this.centers.skin = new THREE.Vector3(-0.11, 1.05, 0.12);
             this.centers.bones_joints = V(L.left_femur[1]).add(new THREE.Vector3(0, 0, 0.05));     // the knee
+            this.joint = (part, side) => {                                // a joint on the patient's right or left side
+                const bone = { knee: ['femur', 1], hip: ['femur', 0], shoulder: ['humerus', 0], elbow: ['humerus', 1], wrist: ['radius', 1], ankle: ['tibia', 1] }[part];
+                const b = bone && (L[side + '_' + bone[0]] || (bone[0] === 'radius' ? L[side + '_ulna'] : null));
+                return b ? V(b[bone[1]]).add(new THREE.Vector3(0, 0, 0.05)) : null;
+            };
             this.credit = meta.credit;
 
             // nerves: spinal cord inside the spine, nerves to arms, legs and ribs along the real bones
@@ -780,6 +785,8 @@
                 else if (a.key === 'blood_vessels') center.set(0.22, 1.23, 0.045);   // upper-arm artery (where blood pressure is measured)
                 else if (a.key === 'thyroid') center.set(0, 1.5, 0.05);
                 else center.set(-0.12, 1.02, 0.1);                                     // skin of the belly
+                const exact = this.placeFor(a);                                        // "right knee", "wound on the chest"…
+                if (exact) center.copy(exact);
                 const glows = meshes.slice(0, 8).filter(m => !m.userData.quietPart).map(m => {                    const g = new THREE.Mesh(m.geometry, holoMaterial(areaColor(a), a.gone ? 0.8 : a.severity === 'high' ? 1.6 : 1.35));
                     g.position.copy(m.position); g.rotation.copy(m.rotation); g.scale.copy(m.userData.baseScale).multiplyScalar(1.45);
                     g.userData.area = a.key; this.glowGroup.add(g); return g;
@@ -794,6 +801,28 @@
                 this.labelBox.appendChild(el);
                 this.labels.push({ el, pos: center.clone().add(new THREE.Vector3(0, 0, 0.12)), key: a.key, glows, ring });
             }
+        }
+        // Put a marker where the report says: the right or left side, and the joint or body part it names.
+        placeFor(a) {
+            const words = a2 => `${a2.label || ''} ${a2.what_happened || ''} ${a2.cause || ''}`.toLowerCase();
+            const sideOf = t => /\bright\b|വലത്|दाहिन|दायाँ|வலது/.test(t) ? 'right' : /\bleft\b|ഇടത്|बाया|बायाँ|இடது/.test(t) ? 'left' : null;
+            const partOf = t => (t.match(/\b(knee|hip|shoulder|elbow|wrist|hand|ankle|foot)/) || [])[1];
+            const fix = p => ({ hand: 'wrist', foot: 'ankle' }[p] || p);
+            const t = words(a);
+            if (a.key === 'bones_joints' && this.joint) {
+                const part = fix(partOf(t) || 'knee');
+                return this.joint(part, sideOf(t) || 'left');
+            }
+            if (a.key === 'skin') {
+                let part = partOf(t), side = sideOf(t);
+                if (!part) {                                                      // a surgical wound goes where the operation was
+                    const op = (this.areas || []).find(x => x.key === 'bones_joints');
+                    if (op) { const ot = words(op); part = partOf(ot) || 'knee'; side = side || sideOf(ot); }
+                }
+                if (part && this.joint) { const j = this.joint(fix(part), side || 'left'); if (j) return j.add(new THREE.Vector3(0, 0.08, 0.02)); }
+                if (/chest|sternum|breast/.test(t)) return new THREE.Vector3(0, 1.3, 0.13);
+            }
+            return null;
         }
         setLayer(name, on) { this.layers[name] = on; }
         showAreas(on) { this.areasOn = on; if (!on) this.selected = null; }
