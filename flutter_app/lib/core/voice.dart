@@ -21,6 +21,7 @@ class Voice {
   static final _player = AudioPlayer();
   static final _stt = SpeechToText();
   static bool _sttReady = false;
+  static void Function()? _onEnd;   // the current listen ended (silence, nothing heard, an error, or stopped)
   static int _n = 0;
 
   static bool get emmaVoiceOn => KV.i.get('nxEmmaVoice') != '0';
@@ -81,12 +82,20 @@ class Voice {
     await say(t, lang: Tr.ui != null ? Tr.speech[Tr.ui]! : malayalam ? 'ml-IN' : 'en-GB');
   }
 
-  /// Listens once; calls [onText] with the words as they come, [onDone] at the end.
-  static Future<bool> listen({required void Function(String words, bool done) onText, String locale = 'en_IN'}) async {
+  /// Listens once; calls [onText] with the words as they come, and [onEnd] when listening stops for any reason
+  /// (Android ends a listen without a final result when it hears nothing it can recognise).
+  static Future<bool> listen({required void Function(String words, bool done) onText, void Function()? onEnd, String locale = 'en_IN'}) async {
     try {
-      if (!_sttReady) _sttReady = await _stt.initialize();
+      if (!_sttReady) {
+        _sttReady = await _stt.initialize(
+          onStatus: (st) { if (st == 'done') { final f = _onEnd; _onEnd = null; f?.call(); } },
+          onError: (_) { final f = _onEnd; _onEnd = null; f?.call(); },
+        );
+      }
       if (!_sttReady) return false;
       await stop();
+      final old = _onEnd; _onEnd = null; old?.call();
+      _onEnd = onEnd;
       await _stt.listen(
         onResult: (r) => onText(r.recognizedWords, r.finalResult),
         localeId: locale,

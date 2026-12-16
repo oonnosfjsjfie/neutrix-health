@@ -59,6 +59,7 @@ class WebBridge {
               last = w;
               if (fin && !done.isCompleted) done.complete(w);
             },
+            onEnd: () { if (!done.isCompleted) done.complete(last); },
           );
           if (!ok) throw Exception('no speech recognition');
           return await done.future.timeout(const Duration(seconds: 35), onTimeout: () => last);

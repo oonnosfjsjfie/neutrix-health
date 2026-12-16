@@ -778,7 +778,8 @@
 
     // ---------- wake word: with the mic on, only speech that starts with "Hey Emma" / "Emma" is for me ----------
     // (After the name, or right after I answer, there are a few seconds to talk without saying it again.)
-    const WAKE = /^(?:.{0,12}?\b)?(?:hey|hi|hello|ok|okay|yo|a)?[\s,]*(emma|emmah|ema|emmaa|എമ്മ|एम्मा)\b[\s,.!?:-]*/i;
+    // "Hey Emma" / "Emma" as the phone hears it in English, Malayalam, Hindi or Tamil (no \b: it only knows English letters)
+    const WAKE = /^(?:.{0,12}?[\s,]|)(?:(?:hey|hi|hello|ok|okay|yo|a|ഹേ|ഹായ്|ഹലോ|हे|हाय|अरे|ஹே|ஹாய்|ஏய்)[\s,]*)?(emma|emmah|ema|emmaa|എമ്മ|എമ്മാ|എമ|एम्मा|एमा|ऐमा|इमा|எம்மா|எமா|எம்மா|இம்மா)(?=$|[\s,.!?:।-])[\s,.!?:।-]*/i;
     let wakeUntil = 0;
     const awake = () => Date.now() < wakeUntil || !!askBox;
     function wakeFilter(text) {
@@ -799,7 +800,7 @@
     let listening = false, recog = null, discard = false, failCount = 0, restartTimer = null;
     function toggleMic() {
         prefs.mic = !prefs.mic;
-        savePrefs();        if (prefs.mic) { failCount = 0; offlineMicSaid = false; prepareOfflineHearing(); liveStart().then(ok => { if (!ok) listen(); }); }
+        savePrefs();        if (prefs.mic) { failCount = 0; offlineMicSaid = false; wakeUntil = Date.now() + 15000; LV.justOn = true; prepareOfflineHearing(); liveStart().then(ok => { if (!ok) listen(); }); }
         else { liveStop(); discard = true; stopListening(); input.value = ''; }
         paint();
         live.textContent = prefs.mic ? t('micOn') : t('micOff');
@@ -1674,7 +1675,7 @@
                 const setup = {
                     model: 'models/' + model,
                     generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: pass.voice || 'Leda' } } } },
-                    systemInstruction: { parts: [{ text: pass.instructions + `\nNow: the user is on ${here()} ("${document.title}"). Website language: ${lang()}.${lang() !== 'English' ? ` SPEAK ONLY ${lang().toUpperCase()} (the user chose ${lang()} for Emma); understand ${lang()} and English. Keep medicine names in English.` : ' Speak English unless the user speaks Malayalam, Hindi or Tamil: then answer in their language.'} Signed in: ${localStorage.getItem('neutrix_authenticated') === 'true'}. User's first name: ${firstName() || '(not known: use no name)'}. Device: ${isApp ? 'Android app' : (innerWidth <= 720 ? 'phone' : 'computer')}.` }] },
+                    systemInstruction: { parts: [{ text: pass.instructions + `\nNow: the user is on ${here()} ("${document.title}"). Website language: ${lang()}.${lang() !== 'English' ? ` SPEAK ONLY ${lang().toUpperCase()} (the user chose ${lang()} for Emma); understand ${lang()} and English. Keep medicine names in English.` : ' Speak English unless the user speaks Malayalam, Hindi or Tamil: then answer in their language.'} ${LV.justOn ? ' The user has just switched the microphone on to talk to you: answer what they say next even if they do not say your name.' : ''} Signed in: ${localStorage.getItem('neutrix_authenticated') === 'true'}. User's first name: ${firstName() || '(not known: use no name)'}. Device: ${isApp ? 'Android app' : (innerWidth <= 720 ? 'phone' : 'computer')}.` }] },
                     tools: LIVE_TOOLS,
                     inputAudioTranscription: {},
                     outputAudioTranscription: {},
@@ -1688,7 +1689,7 @@
                 let msg;
                 try { msg = JSON.parse(typeof ev.data === 'string' ? ev.data : await ev.data.text()); } catch (e) { return; }
                 if (msg.setupComplete) {
-                    LV.on = true; LV.ready = true; LV.retries = 0;
+                    LV.on = true; LV.ready = true; LV.retries = 0; LV.justOn = false;
                     done(true);
                     liveReady();
                     return;
