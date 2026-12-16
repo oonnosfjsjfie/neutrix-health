@@ -83,6 +83,13 @@
             #pane.on { border-top: 3px solid #dc2626; }
             .pane-handle { display: block; width: 100%; height: 22px; border: 0; background: none; cursor: pointer; padding: 0; margin-bottom: 2px; }
             .pane-handle::before { content: ""; display: block; width: 44px; height: 5px; border-radius: 3px; background: #4a3437; margin: 8px auto 0; }
+            /* pulled all the way down: only the name stays, so the whole map is visible; pull up or tap to bring it back */
+            #pane { will-change: transform; }
+            #pane.drag { transition: none; }
+            #pane:not(.drag) { transition: box-shadow .2s, transform .25s ease; }
+            #pane.mini #actions, #pane.mini #near, #pane.mini .top .sub, #pane.mini .top .chips, #pane.mini .top .med, #pane.mini .top .addr, #pane.mini .top .layers { display: none !important; }
+            #pane.mini { padding-bottom: calc(8px + var(--safe-b)); }
+            #pane.mini .pane-handle::after { content: attr(data-up); display: block; text-align: center; font: 700 11px Inter, system-ui, sans-serif; color: #a8999b; margin-top: 3px; }
             #pane .top { position: static; max-width: none; margin: 0; padding: 0 2px; background: none !important; border: 0; box-shadow: none; backdrop-filter: none; border-radius: 0; }
             #pane .top.on h1 { color: #fca5a5; }
             h1 { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -236,19 +243,35 @@
             }
         };
         placeCards();
-        handle.onclick = () => $('moreBtn').click();
-        // swipe the sheet up / down
-        let y0 = null;
-        pane.addEventListener('touchstart', e => { y0 = pane.scrollTop === 0 ? e.touches[0].clientY : null; }, { passive: true });
-        pane.addEventListener('touchend', e => {
-            if (y0 == null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null;
-            const open = $('top').classList.contains('open');
-            if ((dy < -40 && !open) || (dy > 40 && open)) $('moreBtn').click();
+        // Three heights, like a maps app: mini (just the name, the whole map shows), normal, and open (all details)
+        handle.dataset.up = T('Pull up for buttons', 'ബട്ടണുകൾക്ക് മുകളിലേക്ക് വലിക്കുക');
+        const setMini = on => { pane.classList.toggle('mini', on); if (on) { $('top').classList.remove('open'); $('moreBtn').setAttribute('aria-expanded', false); } setTimeout(sizes, 30); };
+        handle.onclick = () => { if (pane.classList.contains('mini')) setMini(false); else $('moreBtn').click(); };
+        // drag the sheet with a finger: it follows the finger, then settles at the nearest height
+        let y0 = null, dragging = false;
+        pane.addEventListener('touchstart', e => {
+            const onHandle = e.target.closest('.pane-handle, .top');
+            y0 = pane.scrollTop === 0 || onHandle ? e.touches[0].clientY : null; dragging = false;
         }, { passive: true });
+        pane.addEventListener('touchmove', e => {
+            if (y0 == null) return;
+            const dy = e.touches[0].clientY - y0;
+            if (!dragging && Math.abs(dy) > 8) { dragging = true; pane.classList.add('drag'); }
+            if (dragging) pane.style.transform = `translateY(${dy > 0 ? dy : Math.max(dy / 3, -40)}px)`;
+        }, { passive: true });
+        const settle = dy => {
+            pane.classList.remove('drag'); pane.style.transform = '';
+            if (dy == null) return;
+            const open = $('top').classList.contains('open'), mini = pane.classList.contains('mini');
+            if (dy > 40) { if (open) $('moreBtn').click(); else if (!mini) setMini(true); }
+            else if (dy < -40) { if (mini) setMini(false); else if (!open) $('moreBtn').click(); }
+        };
+        pane.addEventListener('touchend', e => { if (y0 == null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null; settle(dragging || Math.abs(dy) > 40 ? dy : null); dragging = false; }, { passive: true });
+        pane.addEventListener('touchcancel', () => { y0 = null; dragging = false; settle(null); }, { passive: true });
         new MutationObserver(() => { const on = $('top').classList.contains('on'); if (pane.classList.contains('on') !== on) pane.classList.toggle('on', on); if (side.classList.contains('on') !== on) side.classList.toggle('on', on); }).observe($('top'), { attributes: true, attributeFilter: ['class'] });
 
         // ---------- ▾ opens the details; keep the map controls clear; short button words on phones ----------
-        $('moreBtn').onclick = () => { const o = $('top').classList.toggle('open'); $('moreBtn').setAttribute('aria-expanded', o); sizes(); };
+        $('moreBtn').onclick = () => { pane.classList.remove('mini'); const o = $('top').classList.toggle('open'); $('moreBtn').setAttribute('aria-expanded', o); sizes(); };
         const sizes = () => {
             document.documentElement.style.setProperty('--topH', $('top').offsetHeight + 'px');
             document.documentElement.style.setProperty('--botH', (pane.isConnected ? pane.offsetHeight : $('actions').offsetHeight) + 'px');
