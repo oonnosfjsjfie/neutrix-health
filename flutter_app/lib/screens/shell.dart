@@ -11,6 +11,7 @@ import '../core/cloud.dart';
 import '../core/data.dart';
 import '../core/remind.dart';
 import '../core/updater.dart';
+import '../core/web_pages.dart';
 import '../core/alerts.dart';
 import '../core/voice.dart';
 import '../ui/ml.dart';
@@ -67,6 +68,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       Future.delayed(const Duration(milliseconds: 1200), () async {
         if (mounted) await maybeAskPermissions(context);
         if (mounted) Updater.check(context);
+        WebPages.check();                                       // the newest website pages (fixes arrive without an app update)
       });
     });
   }
@@ -100,6 +102,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
     if (s == AppLifecycleState.resumed) {
+      WebPages.check();
       Cloud.i.pull();
       Updater.check(context);
       Alerts.check(fresh: true);   // back in the app: fresh weather and air

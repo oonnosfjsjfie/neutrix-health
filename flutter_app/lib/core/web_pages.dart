@@ -65,7 +65,7 @@ class WebPages {
   /// 'ready' | 'none' | 'error' | 'skip'
   static Future<String> check({bool force = false}) async {
     if (_busy) return 'skip';
-    if (ready.value != null) return 'ready';
+    if (ready.value != null) { await apply(); return 'ready'; }
     if (!force && _last != null && DateTime.now().difference(_last!).inMinutes < 2) return 'skip';
     _last = DateTime.now();
     _busy = true;
@@ -97,6 +97,7 @@ class WebPages {
       if (!await File('${dir.path}/index.html').exists()) throw Exception('bad web.zip');
       await File('${base.path}/pending').writeAsString(sha);
       ready.value = sha;
+      await apply();                    // use them now: the next page opened is the new version
       return 'ready';
     } catch (e) {
       debugPrint('[web pages] $e');

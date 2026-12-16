@@ -11,6 +11,7 @@ import '../core/remind.dart';
 import '../core/tr.dart';
 import '../core/voice.dart';
 import '../core/updater.dart';
+import '../core/web_pages.dart';
 import '../ui/chrome.dart';
 import '../ui/ml.dart';
 import 'more_features.dart';
@@ -61,9 +62,13 @@ class _MoreScreenState extends State<MoreScreen> {
 
   Future<void> _checkUpdate() async {
     setState(() => updateMsg = T('Checking…'));
+    final pages = WebPages.check(force: true);               // the website pages too
     final r = await Updater.check(widget.host ?? context, force: true);
+    final w = await pages;
     if (!mounted) return;
-    setState(() => updateMsg = r == 'none' ? T('You have the latest version ✓') : r == 'new' ? T('New version found') : T('Could not check. Try again'));
+    setState(() => updateMsg = r == 'new' ? T('New version found')
+        : w == 'ready' ? T('Pages updated ✓')
+        : r == 'none' ? T('You have the latest version ✓') : T('Could not check. Try again'));
   }
 
   /// Closes the sheet, then opens the tool from the screen underneath.
