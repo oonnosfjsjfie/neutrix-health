@@ -548,6 +548,9 @@
         } else if (prefs.mic) setTimeout(() => liveStart().then(ok => { if (!ok) maybeListen(300); }), 300);
     }
 
+    let pausedMic = false;
+    { const st = document.createElement('style'); st.textContent = 'html.nxa-paused #nxa-dock, html.nxa-paused #nxa-btn, html.nxa-paused .nxa-btn, html.nxa-paused [data-nxa-launch] { display: none !important; }'; document.head.appendChild(st); }
+
     // ---------- open / close ----------
     function open(fromClick) {
         state.open = true;
@@ -1948,7 +1951,20 @@
         setPref: (k, v) => { if (!['voice', 'detail', 'big'].includes(k)) return; prefs[k] = !!v; savePrefs(); if (k === 'voice' && !v) stopSpeaking(); paint(); },
         setLang: l => { if (EL.includes(l)) setEmmaLang(l, false); },
         languages: () => EL.slice(),
-        run: a => run(a || []), open: () => open(true), openFull: () => { open(true); setExpanded(true); }, close, isOpen: () => !!state.open, toggle: () => (state.open ? close() : open(true)), say: userSays, snapshot, speak: (t, code) => voiceSpeak(String(t || ''), code || 'en-IN'), stopSpeak: () => voiceStop() };
+        run: a => run(a || []),
+        // Stand aside while something else uses the camera and voice (the exercise coach): close, go quiet, hide.
+        pause: on => {
+            if (on) {
+                pausedMic = !!prefs.mic;
+                try { stopSpeaking(); } catch (e) {}
+                if (prefs.mic) micOffQuiet();
+                if (state.open) close();
+                document.documentElement.classList.add('nxa-paused');
+            } else {
+                document.documentElement.classList.remove('nxa-paused');
+                if (pausedMic) { pausedMic = false; toggleMic(); }
+            }
+        }, open: () => open(true), openFull: () => { open(true); setExpanded(true); }, close, isOpen: () => !!state.open, toggle: () => (state.open ? close() : open(true)), say: userSays, snapshot, speak: (t, code) => voiceSpeak(String(t || ''), code || 'en-IN'), stopSpeak: () => voiceStop() };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
     else start();
 })();

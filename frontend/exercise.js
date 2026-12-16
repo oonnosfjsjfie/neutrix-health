@@ -710,6 +710,8 @@
                 return;
             }
             video.srcObject = stream;
+            // Emma steps aside while the coach uses the camera and talks (she comes back when it stops)
+            if (window.NxAssistant && NxAssistant.pause) NxAssistant.pause(true);
             video.classList.toggle('mirror', facing === 'user');
             await video.play();
             await new Promise(r => (video.videoWidth ? r() : video.addEventListener('loadedmetadata', r, { once: true })));
@@ -731,6 +733,7 @@
 
     function stopCamera() {
         window.neutrixBusy = false;
+        if (window.NxAssistant && NxAssistant.pause) NxAssistant.pause(false);
         running = false;
         clearInterval(restTimer);
         resting = false;
