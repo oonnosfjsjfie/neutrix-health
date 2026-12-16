@@ -324,6 +324,8 @@
         const first = w.querySelector('[data-go], [data-add]'); if (first) first.focus();
     }
     el.sw.addEventListener('click', () => { if (cloud && cloud.configured && cloud.switchTo) openSwitcher(); });
+    // for the Settings page
+    window.NxAccountMenu = { switchAccount: () => { if (cloud && cloud.configured && cloud.switchTo) openSwitcher(); }, signOut: () => el.out.click() };
 
     document.addEventListener('neutrix:langchange', texts);
 })();

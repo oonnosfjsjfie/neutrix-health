@@ -60,9 +60,11 @@
             <section class="nxst-hero"><span class="gear" aria-hidden="true">⚙️</span><h1>${esc(L('Settings', 'ക്രമീകരണങ്ങൾ'))}</h1>
                 <p>${esc(L('Everything about how Neutrix looks, keeps you safe and reminds you, in one place.', 'Neutrix എങ്ങനെ കാണണം, സുരക്ഷ, ഓർമ്മപ്പെടുത്തലുകൾ: എല്ലാം ഒരിടത്ത്.'))}</p></section>
             <nav class="nxst-jump" aria-label="${esc(L('Sections', 'ഭാഗങ്ങൾ'))}">
-                <a href="#stLook">🎨 ${esc(L('Look & language', 'രൂപവും ഭാഷയും'))}</a><a href="#stSafe">🛟 ${esc(L('Safety & easy mode', 'സുരക്ഷ'))}</a>
+                <a href="#stAcct">👤 ${esc(L('Account', 'അക്കൗണ്ട്'))}</a><a href="#stLook">🎨 ${esc(L('Look & language', 'രൂപവും ഭാഷയും'))}</a>${window.NxAssistant && NxAssistant.prefs ? `<a href="#stEmma">✨ Emma</a>` : ''}<a href="#stSafe">🛟 ${esc(L('Safety & easy mode', 'സുരക്ഷ'))}</a>
                 <a href="#stAlerts">🔔 ${esc(L('Reminders & alerts', 'ഓർമ്മപ്പെടുത്തലുകൾ'))}</a><a href="#stPeople">🤝 ${esc(L('People & sharing', 'ആളുകൾ'))}</a>
                 <a href="#stPrivacy">🔒 ${esc(L('Privacy & data', 'സ്വകാര്യത'))}</a><a href="#stHelp">🎧 ${esc(L('Help', 'സഹായം'))}</a><a href="#stAbout">ℹ️ ${esc(L('About', 'വിവരം'))}</a></nav>
+
+            <section class="nxst-sec" id="stAcct"><h2><span class="ic" aria-hidden="true">👤</span>${esc(L('Account', 'അക്കൗണ്ട്'))}</h2><div id="nxstAcct"><div class="nxst-row"><div><small>${esc(L('Loading…', 'ലോഡ് ചെയ്യുന്നു…'))}</small></div></div></div></section>
 
             <section class="nxst-sec" id="stLook"><h2><span class="ic" aria-hidden="true">🎨</span>${esc(L('Look & language', 'രൂപവും ഭാഷയും'))}</h2>
                 ${row(L('Language', 'ഭാഷ'), L('The whole app, Emma and spoken reminders.', 'മുഴുവൻ ആപ്പും എമ്മയും.'),
@@ -72,6 +74,16 @@
                 ${window.NxExtras ? row(L('🔤 Easy reading', '🔤 എളുപ്പത്തിൽ വായിക്കാൻ'), L('Bigger text, more space between lines, a dyslexia-friendly font (English).', 'വലിയ അക്ഷരം, കൂടുതൽ ഇടം.'), sw('easy', easy, 'Easy reading')) : ''}
                 ${row(L('🎨 Dashboard design', '🎨 ഡാഷ്ബോർഡ് ഡിസൈൻ'), L('Standard, Today first, Today + tools, Grouped.', 'ഡാഷ്ബോർഡിന്റെ രൂപം.'), `<a class="nxst-btn" href="index.html#designs">${esc(L('Choose', 'തിരഞ്ഞെടുക്കുക'))} →</a>`)}
             </section>
+
+            ${window.NxAssistant && NxAssistant.prefs ? (() => { const ep = NxAssistant.prefs(); const EN = { English: 'English', Malayalam: 'മലയാളം', Hindi: 'हिन्दी', Tamil: 'தமிழ்' };
+              return `<section class="nxst-sec" id="stEmma"><h2><span class="ic" aria-hidden="true">✨</span>${esc(L('Emma, your assistant', 'എമ്മ, നിങ്ങളുടെ സഹായി'))}</h2>
+                ${row(L('Emma’s language', 'എമ്മയുടെ ഭാഷ'), L('What Emma listens for and speaks. The rest of Neutrix keeps its own language.', 'എമ്മ കേൾക്കുന്നതും സംസാരിക്കുന്നതുമായ ഭാഷ.'),
+                    `<div class="nxst-chips" translate="no">${NxAssistant.languages().map(l => `<button type="button" class="nxst-chip${l === ep.lang ? ' on' : ''}" data-emma-lang="${l}" aria-pressed="${l === ep.lang}">${EN[l] || l}</button>`).join('')}</div>`)}
+                ${row(L('🔊 Speak answers out loud', '🔊 ഉത്തരങ്ങൾ ഉറക്കെ'), L('Emma reads her answers to you.', 'എമ്മ ഉത്തരം വായിച്ചുതരും.'), sw('emma-voice', ep.voice, 'Speak answers'))}
+                ${row(L('📖 Detailed answers', '📖 വിശദമായ ഉത്തരങ്ങൾ'), L('Longer explanations instead of one or two sentences.', 'ഒന്നോ രണ്ടോ വാക്യത്തിന് പകരം വിശദമായി.'), sw('emma-detail', ep.detail, 'Detailed answers'))}
+                ${row(L('🔠 Bigger text in Emma', '🔠 എമ്മയിൽ വലിയ അക്ഷരം'), '', sw('emma-big', ep.big, 'Bigger text'))}
+                ${row(L('🎙️ Talk to Emma', '🎙️ എമ്മയോട് സംസാരിക്കുക'), L('Tap the mic, then say “Hey Emma” before what you need. It works in all four languages.', 'മൈക്ക് അമർത്തി “ഹേ എമ്മ” എന്ന് പറയുക.'), `<button type="button" class="nxst-btn pri" data-st-act="emma">✨ ${esc(L('Open Emma', 'എമ്മ തുറക്കുക'))}</button>`)}
+              </section>`; })() : ''}
 
             <section class="nxst-sec" id="stSafe"><h2><span class="ic" aria-hidden="true">🛟</span>${esc(L('Safety & easy mode', 'സുരക്ഷയും എളുപ്പ മോഡും'))}</h2><div id="nxstSafety"></div></section>
 
@@ -104,6 +116,8 @@
                 </div></section>
 
             <section class="nxst-sec" id="stHelp"><h2><span class="ic" aria-hidden="true">🎧</span>${esc(L('Help', 'സഹായം'))}</h2>
+                ${row(L('🧭 How Neutrix works', '🧭 Neutrix എങ്ങനെ'), L('A short guided tour with a sample patient.', 'ഒരു ചെറിയ ടൂർ.'), `<a class="nxst-btn" href="demo.html">▶️ ${esc(L('Take the tour', 'ടൂർ കാണുക'))}</a>`)}
+                ${row(L('🆘 In an emergency', '🆘 അടിയന്തരാവസ്ഥയിൽ'), L('Distress alerts your trusted people; call 108 for an ambulance.', 'വിശ്വസ്തരെ അറിയിക്കും; ആംബുലൻസിന് 108.'), `<div class="nxst-chips"><a class="nxst-btn" href="distress.html">🆘 Distress</a><a class="nxst-btn" href="tel:108">📞 108</a></div>`)}
                 ${window.NxFeedback ? row(L('Report a problem', 'പ്രശ്നം അറിയിക്കുക'), L('Something not working? Tell us and add a screenshot.', 'എന്തെങ്കിലും പ്രശ്നം? ഞങ്ങളെ അറിയിക്കുക.'), `<button type="button" class="nxst-btn" onclick="NxFeedback.openReport()">🚩 ${esc(L('Report', 'അറിയിക്കുക'))}</button>`) : ''}
             </section>
 
@@ -112,10 +126,53 @@
                 ${row(L('Get the newest version', 'പുതിയ പതിപ്പ്'), L('Neutrix updates by itself; this checks now.', 'ഇപ്പോൾ പരിശോധിക്കുക.'), `<button type="button" class="nxst-btn" data-st-act="update">🔄 ${esc(L('Check for updates', 'അപ്ഡേറ്റ് നോക്കുക'))}</button>`)}
                 ${window.NxFeedback ? row(L('Tell us what you think', 'അഭിപ്രായം അറിയിക്കുക'), '', `<div class="nxst-chips"><button type="button" class="nxst-btn" data-st-act="rate">⭐ ${esc(L('Rate', 'റേറ്റ്'))}</button><button type="button" class="nxst-btn" data-st-act="report">🐞 ${esc(L('Report a problem', 'പ്രശ്നം അറിയിക്കുക'))}</button></div>`) : ''}
             </section></div>`;
+        fillAccount();
         const safe = box.querySelector('#nxstSafety');
         if (safe && window.NxSafety) NxSafety.card(safe);
         // version: the service worker's cache name (changes with every release)
         try { caches.keys().then(k => { const v = k.find(x => /^neutrix-v/.test(x)); const el = document.getElementById('nxstVer'); if (el && v) el.textContent = v.replace('neutrix-', ''); }); } catch (e) {}
+    }
+
+    // ---------- Account: who is signed in, verification, switch / sign out ----------
+    async function fillAccount() {
+        const box = document.getElementById('nxstAcct');
+        if (!box) return;
+        const cloud = window.NeutrixCloud;
+        let user = null;
+        try { if (cloud && cloud.configured) { await cloud.init(); user = await cloud.currentUser(); } } catch (e) {}
+        const row = (title, sub, ctrl) => `<div class="nxst-row"><div><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div><div>${ctrl}</div></div>`;
+        if (!user) {
+            box.innerHTML = row(L('Not signed in', 'സൈൻ ഇൻ ചെയ്തിട്ടില്ല'), L('Sign in to keep your health safe in your account and use it on any device.', 'സൈൻ ഇൻ ചെയ്യുക.'),
+                `<a class="nxst-btn pri" href="signin.html?next=settings.html">🔑 ${esc(L('Sign in', 'സൈൻ ഇൻ'))}</a>`);
+            return;
+        }
+        const p = (cloud.cachedProfile && cloud.cachedProfile()) || {};
+        const name = p.name || user.displayName || (user.email || '').split('@')[0];
+        const admin = !!(cloud.isAdmin && cloud.isAdmin(user));
+        const others = (cloud.accounts ? cloud.accounts() : []).filter(a => a.uid !== user.uid).length;
+        const av = user.photoURL ? `<img src="${esc(user.photoURL)}" alt="" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover">` : esc((name || '?').trim()[0].toUpperCase());
+        box.innerHTML = `<div class="nxst-row"><div style="display:flex;align-items:center;gap:12px"><span style="width:48px;height:48px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;overflow:hidden;font-weight:800;color:#fff;background:linear-gradient(135deg,#14b8a6,#6366f1)">${av}</span>
+                <span style="min-width:0"><b>${esc(name)}</b><small style="overflow-wrap:anywhere">${esc(user.email || '')}${admin ? ' · Admin' : ''}</small></span></div>
+                <div class="nxst-chips"><a class="nxst-btn" href="profile.html">🩺 ${esc(L('Profile', 'പ്രൊഫൈൽ'))}</a></div></div>
+            <div id="nxstVerify">${row(L('Identity check', 'ഐഡന്റിറ്റി പരിശോധന'), L('Checking…', 'പരിശോധിക്കുന്നു…'), '')}</div>
+            ${row(L('🔄 Switch account', '🔄 അക്കൗണ്ട് മാറുക'), others ? L(`${others} other account${others > 1 ? 's' : ''} on this device.`, `ഈ ഉപകരണത്തിൽ ${others} മറ്റ് അക്കൗണ്ട്.`) : L('Use another account on this device. Each account’s health stays separate.', 'മറ്റൊരു അക്കൗണ്ട് ഉപയോഗിക്കുക.'),
+                `<button type="button" class="nxst-btn" data-st-act="switch">${esc(L('Switch', 'മാറുക'))}</button>`)}
+            ${row(L('🚪 Sign out', '🚪 സൈൻ ഔട്ട്'), L('Your data is saved to your account first.', 'ഡാറ്റ ആദ്യം അക്കൗണ്ടിൽ സേവ് ചെയ്യും.'), `<button type="button" class="nxst-btn" data-st-act="signout">${esc(L('Sign out', 'സൈൻ ഔട്ട്'))}</button>`)}
+            ${row(L('🗑️ Delete account', '🗑️ അക്കൗണ്ട് ഡിലീറ്റ്'), L('Download or delete everything Neutrix keeps about you.', 'എല്ലാം ഡൗൺലോഡ് / ഡിലീറ്റ്.'), `<a class="nxst-btn" href="privacy.html">${esc(L('Your data', 'നിങ്ങളുടെ ഡാറ്റ'))} →</a>`)}`;
+        // identity check (Aadhaar + email)
+        const vb = document.getElementById('nxstVerify');
+        try {
+            const r = await fetch((window.API_BASE || '') + '/api/verify/status', { method: 'POST', headers: { Authorization: 'Bearer ' + await user.getIdToken() } });
+            const j = await r.json();
+            if (!j.ok) throw new Error();
+            const a = !!(j.people && j.people.me && j.people.me.aadhaar && j.people.me.aadhaar.verified), em = !!(j.email || j.phone);
+            const tick = (ok, t) => `<span class="${ok ? 'nxst-ok' : 'nxst-no'}">${ok ? '✓' : '✗'} ${esc(t)}</span>`;
+            vb.innerHTML = row(L('Identity check', 'ഐഡന്റിറ്റി പരിശോധന'),
+                admin ? L('Admins don’t need to verify.', 'അഡ്മിന് ആവശ്യമില്ല.') : a && em ? L('Done. Your account is verified.', 'പൂർത്തിയായി.') : L('Needed to use Neutrix: Aadhaar and your email.', 'ആധാറും ഇമെയിലും ആവശ്യമാണ്.'),
+                `<div class="nxst-chips">${tick(a, 'Aadhaar')} ${tick(em, L('Email', 'ഇമെയിൽ'))}${a && em ? '' : ` <a class="nxst-btn pri" href="profile.html#verify">${esc(L('Verify', 'സ്ഥിരീകരിക്കുക'))} →</a>`}</div>`);
+        } catch (e) {
+            vb.innerHTML = row(L('Identity check', 'ഐഡന്റിറ്റി പരിശോധന'), L('Couldn’t check right now (offline?).', 'ഇപ്പോൾ പരിശോധിക്കാനായില്ല.'), `<a class="nxst-btn" href="profile.html#verify">${esc(L('Open', 'തുറക്കുക'))} →</a>`);
+        }
     }
 
     function toast(t) {
@@ -130,6 +187,8 @@
         if (!document.getElementById('nxstCss')) { const s = document.createElement('style'); s.id = 'nxstCss'; s.textContent = css; document.head.appendChild(s); }
         draw(box);
         box.addEventListener('click', async e => {
+            const el = e.target.closest('[data-emma-lang]');
+            if (el && window.NxAssistant) { NxAssistant.setLang(el.dataset.emmaLang); draw(box); return; }
             const l = e.target.closest('[data-lang]');
             if (l) { if (window.NxLang && l.dataset.lang !== NxLang.current()) NxLang.set(l.dataset.lang); return; }
             const th = e.target.closest('[data-theme-set]');
@@ -140,6 +199,7 @@
                 if (s.dataset.st === 'monsoon' && window.NxLook) NxLook.set(on ? 'monsoon' : 'standard');
                 if (s.dataset.st === 'easy' && window.NxExtras) NxExtras.readable.set(on);
                 if (s.dataset.st === 'speak' && window.NxNative && NxNative.speak) NxNative.speak.set(on);
+                if (s.dataset.st.startsWith('emma-') && window.NxAssistant) NxAssistant.setPref(s.dataset.st.slice(5), on);
                 draw(box);
                 return;
             }
@@ -159,7 +219,10 @@
                 toast(L('Checking…', 'പരിശോധിക്കുന്നു…'));
                 try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (x) {}
                 setTimeout(() => location.reload(), 900);
-            } else if (act === 'rate' && window.NxFeedback) NxFeedback.openRating();
+            } else if (act === 'switch') { if (window.NxAccountMenu) NxAccountMenu.switchAccount(); }
+            else if (act === 'signout') { if (window.NxAccountMenu) NxAccountMenu.signOut(); }
+            else if (act === 'emma') { if (window.NxAssistant) NxAssistant.open(); }
+            else if (act === 'rate' && window.NxFeedback) NxFeedback.openRating();
             else if (act === 'report' && window.NxFeedback) NxFeedback.openReport();
         });
         document.addEventListener('neutrix:look', () => draw(box));
