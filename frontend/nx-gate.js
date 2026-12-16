@@ -52,7 +52,7 @@
         const steps = [
             [state.signedIn, L('Sign in', 'സൈൻ ഇൻ ചെയ്യുക'), L('With Google or your email', 'Google അല്ലെങ്കിൽ ഇമെയിൽ ഉപയോഗിച്ച്')],
             [state.aadhaar, L('Verify with Aadhaar', 'ആധാർ ഉപയോഗിച്ച് സ്ഥിരീകരിക്കുക'), L('A photo of your Aadhaar card or your e-Aadhaar PDF', 'ആധാർ കാർഡ് ഫോട്ടോ അല്ലെങ്കിൽ e-Aadhaar PDF')],
-            [state.contact, L('Verify your email', 'ഇമെയിൽ സ്ഥിരീകരിക്കുക'), L('A 6-digit code (automatic with Google sign-in)', '6 അക്ക കോഡ് (Google സൈൻ ഇന്നിൽ സ്വയം)')]
+            [state.contact, L('Verify your email', 'ഇമെയിൽ സ്ഥിരീകരിക്കുക'), L('A 6-digit code from Neutrix, sent to your email (works for 2 minutes)', 'ഇമെയിലിൽ വരുന്ന 6 അക്ക കോഡ് (2 മിനിറ്റ്)')]
         ];
         const first = steps.findIndex(s => !s[0]);
         g.innerHTML = `<div class="box"><div class="shield">🛡️</div><h2>${esc(L('Verify your identity to continue', 'തുടരാൻ നിങ്ങളെ സ്ഥിരീകരിക്കുക'))}</h2>

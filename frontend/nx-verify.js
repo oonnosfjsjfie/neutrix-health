@@ -119,7 +119,7 @@
                <button type="button" class="nxv-btn solid" data-v="check" data-k="${kind}">${esc(L('Confirm', 'ഉറപ്പിക്കുക'))}</button>
                <button type="button" class="nxv-btn" data-v="send" data-k="${kind}">${esc(L('Send again', 'വീണ്ടും അയയ്ക്കുക'))}</button>
                ${kind === 'phone' ? `<button type="button" class="nxv-btn" data-v="call" data-k="phone">📞 ${esc(L('Call me instead', 'പകരം വിളിക്കുക'))}</button>` : ''}
-               <span class="nxv-msg ${f.cls}">${esc(f.msg)}</span>`
+               <span class="nxv-msg ${f.cls}">${esc(f.msg)}</span>${f.expires ? `<span class="nxv-msg" data-timer="${kind}"></span>` : ''}`
             : `<button type="button" class="nxv-btn" data-v="send" data-k="${kind}">${kind === 'phone' ? '📱 ' + esc(L('Verify with SMS code', 'SMS കോഡ് വഴി സ്ഥിരീകരിക്കുക')) : '✉️ ' + esc(L('Verify with email code', 'ഇമെയിൽ കോഡ് വഴി സ്ഥിരീകരിക്കുക'))}</button><span class="nxv-msg ${f.cls}">${esc(f.msg)}</span>`;
     }
     async function act(kind, what, btn) {
@@ -130,18 +130,34 @@
             if (what === 'send' || what === 'call') {
                 const j = kind === 'phone' ? await api('/api/verify/phone/start', { phone: s.inp.value, channel: what === 'call' ? 'call' : 'sms' }) : await api('/api/verify/email/start', { email: s.inp.value });
                 if (j.verified) { await load(); f.step = 'idle'; f.msg = ''; }
-                else if (j.ok) { f.step = 'code'; f.cls = 'ok'; f.msg = kind === 'phone' ? L(what === 'call' ? `Calling ${j.to} with the code…` : `Code sent to ${j.to}.`, `${j.to}-ലേക്ക് കോഡ് അയച്ചു.`) : (j.message || ''); }
+                else if (j.ok) { f.step = 'code'; f.cls = 'ok'; f.expires = j.expires_in ? Date.now() + j.expires_in * 1000 : 0; f.msg = kind === 'phone' ? L(what === 'call' ? `Calling ${j.to} with the code…` : `Code sent to ${j.to}.`, `${j.to}-ലേക്ക് കോഡ് അയച്ചു.`) : (j.message || ''); }
                 else { f.cls = 'err'; f.msg = j.message || L('Could not send.', 'അയയ്ക്കാനായില്ല.'); }
             } else {
                 const code = (s.box.querySelector('[data-v="code"]') || {}).value || '';
                 const j = kind === 'phone' ? await api('/api/verify/phone/check', { phone: s.inp.value, code }) : await api('/api/verify/email/check', { code });
-                if (j.ok) { f.step = 'idle'; f.msg = ''; await load(); if (window.showToast) showToast('✅ ' + j.message, 'success'); }
+                if (j.ok) { f.step = 'idle'; f.msg = ''; f.expires = 0; await load(); if (window.showToast) showToast('✅ ' + j.message, 'success'); }
                 else { f.cls = 'err'; f.msg = j.message || ''; }
             }
         } catch (e) { f.cls = 'err'; f.msg = e.message; }
         paint(kind);
         const c = s.box.querySelector('[data-v="code"]'); if (c) c.focus();
     }
+
+    // the email code works for 2 minutes: show the time left, then say it has expired
+    setInterval(() => {
+        document.querySelectorAll('[data-timer]').forEach(el => {
+            const f = flow[el.dataset.timer];
+            if (!f || !f.expires) return;
+            const left = Math.max(0, Math.round((f.expires - Date.now()) / 1000));
+            if (left > 0) { el.className = 'nxv-msg'; el.textContent = '⏱ ' + L('Code works for', 'കോഡ് സാധുത') + ' ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'); }
+            else { el.className = 'nxv-msg err'; el.textContent = L('The code has expired. Tap Send again.', 'കോഡ് കാലഹരണപ്പെട്ടു. വീണ്ടും അയയ്ക്കുക.'); }
+        });
+    }, 1000);
+    // typing all 6 digits confirms by itself
+    document.addEventListener('input', e => {
+        const c = e.target.closest && e.target.closest('.nxv-code');
+        if (c && c.value.replace(/\D/g, '').length === 6) { const b = c.parentElement.querySelector('[data-v="check"]'); if (b && !b.disabled) b.click(); }
+    });
 
     // ---------- Aadhaar ----------
     function qrLib() {

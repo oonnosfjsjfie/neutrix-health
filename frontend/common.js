@@ -1234,7 +1234,7 @@ const NX_LAYOUT = {
     // Safety & easy mode: elder mode, fall detection, one-tap refills (nx-safety.js; switches in Profile)
     function loadGate() {
         if (window.NxGate || window.NX_DEMO || document.querySelector('script[data-nx-gate]')) return;
-        const s = document.createElement('script'); s.src = 'nx-gate.js?v=20261216a'; s.dataset.nxGate = '1'; document.head.appendChild(s);
+        const s = document.createElement('script'); s.src = 'nx-gate.js?v=20261216e'; s.dataset.nxGate = '1'; document.head.appendChild(s);
     }
     function loadKids() {
         if (window.NxKids || document.querySelector('script[data-nx-kids]')) return;

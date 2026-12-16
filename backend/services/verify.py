@@ -467,26 +467,29 @@ def phone_check(id_token: str, phone: str, code: str) -> dict:
     return {"ok": ok, "message": "Phone number verified." if ok else "That code is wrong or has expired."}
 
 
+CODE_MS = 2 * 60 * 1000      # an email code works for 2 minutes
+
+
 def email_start(id_token: str, email: str) -> dict:
     from services.email_sender import send_team_email, EMAIL_RE
     me = _user(id_token)
     email = (email or "").strip().lower()
     if not EMAIL_RE.match(email):
         return {"ok": False, "message": "That email address doesn't look right."}
-    # the account's own Google email is already verified by Google
-    if email == (me.get("email") or "").lower() and me.get("email_verified"):
-        _vref(me["uid"]).set({"email": {"address": email, "at": _now(), "by": "google"}}, merge=True)
-        return {"ok": True, "verified": True, "message": "Already verified by your Google sign-in."}
-    _limit(me["uid"], "email")
+    # every email is checked with a code from Neutrix (also Google accounts)
+    _limit(me["uid"], "email", per_hour=8)
     code = f"{random.SystemRandom().randint(0, 999999):06d}"
     _db().collection("verifyCodes").document(f"{me['uid']}_email").set({
-        "email": email, "hash": hashlib.sha256((code + me["uid"]).encode()).hexdigest(), "exp": _now() + 600000, "tries": 0})
-    ok, msg = send_team_email(email, f"Your Neutrix code: {code}",
-                              f"Your Neutrix Health verification code is:\n\n    {code}\n\nIt works for 10 minutes. If you didn't ask for it, you can ignore this email.")
+        "email": email, "hash": hashlib.sha256((code + me["uid"]).encode()).hexdigest(), "exp": _now() + CODE_MS, "tries": 0})
+    ok, msg = send_team_email(email, f"{code} is your Neutrix verification code",
+                              f"Hello,\n\nYour Neutrix Health verification code is:\n\n        {code}\n\n"
+                              f"Type it in Neutrix to verify your email. It works for 2 minutes only.\n\n"
+                              f"Never share this code with anyone. Neutrix will never ask you for it by phone.\n"
+                              f"If you didn't ask for this code, you can ignore this email.")
     if not ok:
         print(f"[verify] email: {msg}")
         return {"ok": False, "message": "Could not send the email. Try again in a moment."}
-    return {"ok": True, "message": f"We sent a 6-digit code to {email}."}
+    return {"ok": True, "expires_in": CODE_MS // 1000, "message": f"We sent a 6-digit code to {email}. It works for 2 minutes."}
 
 
 def email_check(id_token: str, code: str) -> dict:
@@ -495,7 +498,7 @@ def email_check(id_token: str, code: str) -> dict:
     d = ref.get()
     d = (d.to_dict() if d.exists else {}) or {}
     if not d or d.get("exp", 0) < _now():
-        return {"ok": False, "message": "That code has expired. Ask for a new one."}
+        return {"ok": False, "expired": True, "message": "That code has expired (codes work for 2 minutes). Tap Send again for a new one."}
     if d.get("tries", 0) >= 5:
         return {"ok": False, "message": "Too many tries. Ask for a new code."}
     good = hmac.compare_digest(d.get("hash", ""), hashlib.sha256((re.sub(r"\D", "", code or "") + me["uid"]).encode()).hexdigest())

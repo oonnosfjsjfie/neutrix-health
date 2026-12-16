@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show SemanticsAction, SemanticsFlag;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -136,6 +137,36 @@ class EmmaScreen {
     return true;
   }
 
+  /// Drag a finger across [area] (above Emma's bar at the bottom): up the screen shows what is further down.
+  static int _dragId = 900;
+  static Future<void> _drag(Rect area, bool towardsTop) async {
+    final top = math.max(area.top + 40, _screen.height * .22), bottom = math.min(area.bottom - 40, _screen.height * .66);
+    if (bottom - top < 80) return;
+    final x = area.center.dx;
+    final from = Offset(x, towardsTop ? top : bottom), to = Offset(x, towardsTop ? bottom : top);
+    final id = ++_dragId;
+    final g = GestureBinding.instance;
+    var t = Duration(milliseconds: DateTime.now().millisecondsSinceEpoch % 100000000);
+    g.handlePointerEvent(PointerAddedEvent(pointer: id, position: from, kind: PointerDeviceKind.touch, timeStamp: t));
+    g.handlePointerEvent(PointerDownEvent(pointer: id, position: from, kind: PointerDeviceKind.touch, timeStamp: t));
+    const steps = 14;
+    var last = from;
+    for (var i = 1; i <= steps; i++) {
+      await Future.delayed(const Duration(milliseconds: 16));
+      t += const Duration(milliseconds: 16);
+      final p = Offset.lerp(from, to, i / steps)!;
+      g.handlePointerEvent(PointerMoveEvent(pointer: id, position: p, delta: p - last, kind: PointerDeviceKind.touch, timeStamp: t));
+      last = p;
+    }
+    // hold still a moment before lifting, so it moves by the drag only (no long fling)
+    await Future.delayed(const Duration(milliseconds: 60));
+    t += const Duration(milliseconds: 60);
+    g.handlePointerEvent(PointerMoveEvent(pointer: id, position: to, kind: PointerDeviceKind.touch, timeStamp: t));
+    g.handlePointerEvent(PointerUpEvent(pointer: id, position: to, kind: PointerDeviceKind.touch, timeStamp: t));
+    g.handlePointerEvent(PointerRemovedEvent(pointer: id, position: to, kind: PointerDeviceKind.touch, timeStamp: t));
+    await Future.delayed(const Duration(milliseconds: 220));
+  }
+
   /// The main scrolling area on screen (the biggest one that scrolls up and down).
   static int? _mainScroller() {
     (int, Rect)? best;
@@ -193,18 +224,15 @@ class EmmaScreen {
             await _point(it.rect);
             out.add('scrolled to $name');
           } else {
-            final s = _mainScroller();
-            if (s == null) {
-              out.add('nothing to scroll on this screen');
-              break;
-            }
+            // A finger drag on the screen, like a person: works on every screen (lists, pages, web pages inside the app)
             final dir = '${a['dir'] ?? 'down'}';
-            // (in Flutter, "scroll up" moves the list on to what is further down)
-            final act = dir == 'up' || dir == 'top' ? SemanticsAction.scrollDown : SemanticsAction.scrollUp;
-            final times = dir == 'top' || dir == 'bottom' ? 12 : math.max(1, ((a['screens'] as num?) ?? 1).round());
+            await snapshot('scroll');                           // the screen as it is now (it may have changed)
+            final s = _mainScroller();
+            Rect area = Offset.zero & _screen;
+            if (s != null) for (final x in _scrollers) { if (x.$1 == s) area = x.$2.intersect(Offset.zero & _screen); }
+            final times = dir == 'top' || dir == 'bottom' ? 8 : math.max(1, ((a['screens'] as num?) ?? 1).round());
             for (var i = 0; i < times; i++) {
-              _act(s, act);
-              await Future.delayed(const Duration(milliseconds: 260));
+              await _drag(area, dir == 'up' || dir == 'top');
             }
             await _settle();
             out.add('scrolled $dir');
