@@ -85,6 +85,9 @@
             .pane-handle::before { content: ""; display: block; width: 44px; height: 5px; border-radius: 3px; background: #4a3437; margin: 8px auto 0; }
             /* pulled all the way down: only the name stays, so the whole map is visible; pull up or tap to bring it back */
             #pane { will-change: transform; }
+            /* the handle and the name row are "grab" areas: the browser never turns a drag there into scrolling */
+            #pane .pane-handle, #pane .top .row { touch-action: none; }
+            #pane .pane-handle { height: 30px; }
             #pane.drag { transition: none; }
             #pane:not(.drag) { transition: box-shadow .2s, transform .25s ease; }
             #pane.mini #actions, #pane.mini #near, #pane.mini .top .sub, #pane.mini .top .chips, #pane.mini .top .med, #pane.mini .top .addr, #pane.mini .top .layers { display: none !important; }
@@ -246,12 +249,35 @@
         // Three heights, like a maps app: mini (just the name, the whole map shows), normal, and open (all details)
         handle.dataset.up = T('Pull up for buttons', 'ബട്ടണുകൾക്ക് മുകളിലേക്ക് വലിക്കുക');
         const setMini = on => { pane.classList.toggle('mini', on); if (on) { $('top').classList.remove('open'); $('moreBtn').setAttribute('aria-expanded', false); } setTimeout(sizes, 30); };
-        handle.onclick = () => { if (pane.classList.contains('mini')) setMini(false); else $('moreBtn').click(); };
+        // tap the handle: normal → small (map only) → normal; open details → normal
+        handle.onclick = () => {
+            if (justDragged) return;
+            if (pane.classList.contains('mini')) setMini(false);
+            else if ($('top').classList.contains('open')) $('moreBtn').click();
+            else setMini(true);
+        };
+        handle.setAttribute('aria-label', T('Make the panel smaller or bigger', 'പാനൽ ചെറുതാക്കുക / വലുതാക്കുക'));
         // drag the sheet with a finger: it follows the finger, then settles at the nearest height
-        let y0 = null, dragging = false;
+        let y0 = null, dragging = false, justDragged = false;
+        const grab = e => e.target.closest && e.target.closest('.pane-handle, .top .row') && !e.target.closest('button.more, a');
+        let py = null, pid = null;
+        pane.addEventListener('pointerdown', e => { if (!grab(e)) return; py = e.clientY; pid = e.pointerId; dragging = false; try { e.target.setPointerCapture(pid); } catch (er) {} });
+        pane.addEventListener('pointermove', e => {
+            if (py == null || e.pointerId !== pid) return;
+            const dy = e.clientY - py;
+            if (!dragging && Math.abs(dy) > 6) { dragging = true; pane.classList.add('drag'); }
+            if (dragging) pane.style.transform = `translateY(${dy > 0 ? dy : Math.max(dy / 3, -40)}px)`;
+        });
+        const pend = e => {
+            if (py == null || e.pointerId !== pid) return;
+            const dy = e.clientY - py; py = null;
+            if (dragging) { justDragged = true; setTimeout(() => { justDragged = false; }, 350); }
+            settle(dragging ? dy : null); dragging = false;
+        };
+        pane.addEventListener('pointerup', pend); pane.addEventListener('pointercancel', e => { if (e.pointerId === pid) { py = null; dragging = false; settle(null); } });
         pane.addEventListener('touchstart', e => {
-            const onHandle = e.target.closest('.pane-handle, .top');
-            y0 = pane.scrollTop === 0 || onHandle ? e.touches[0].clientY : null; dragging = false;
+            // the grab areas are handled by the pointer code above; elsewhere, drag down from the top of the panel
+            y0 = !grab(e) && pane.scrollTop === 0 ? e.touches[0].clientY : null; if (y0 != null) dragging = false;
         }, { passive: true });
         pane.addEventListener('touchmove', e => {
             if (y0 == null) return;
@@ -267,7 +293,7 @@
             else if (dy < -40) { if (mini) setMini(false); else if (!open) $('moreBtn').click(); }
         };
         pane.addEventListener('touchend', e => { if (y0 == null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null; settle(dragging || Math.abs(dy) > 40 ? dy : null); dragging = false; }, { passive: true });
-        pane.addEventListener('touchcancel', () => { y0 = null; dragging = false; settle(null); }, { passive: true });
+        pane.addEventListener('touchcancel', () => { if (y0 == null) return; y0 = null; dragging = false; settle(null); }, { passive: true });
         new MutationObserver(() => { const on = $('top').classList.contains('on'); if (pane.classList.contains('on') !== on) pane.classList.toggle('on', on); if (side.classList.contains('on') !== on) side.classList.toggle('on', on); }).observe($('top'), { attributes: true, attributeFilter: ['class'] });
 
         // ---------- ▾ opens the details; keep the map controls clear; short button words on phones ----------
