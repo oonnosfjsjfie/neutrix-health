@@ -464,7 +464,7 @@
         h.setAttribute('aria-expanded', String(!!on));
         h.setAttribute('aria-label', on ? t('collapse') : t('expand'));
         h.title = h.getAttribute('aria-label');
-        if (on) { h.classList.remove('new'); log.scrollTop = log.scrollHeight; }
+        if (on) { h.classList.remove('new'); toBottom(); }
         paintPlaceholder();
     }
     function paintPlaceholder() {
@@ -502,8 +502,24 @@
             : m.role === 'note' ? `<div class="nxa-msg note">${esc(m.text)}</div>`
             : `<div class="nxa-msg ai">${md(m.text)}${m.show ? `<div class="nxa-more">${md(m.show)}</div>` : ''}</div>`).join('');
         if (askBox) log.appendChild(askBox);
-        log.scrollTop = log.scrollHeight;
+        toBottom();
         paint();
+    }
+    // Show the newest message. Inside the phone app's window a jump made by script can move the scroll bar without
+    // redrawing the messages (until a finger touches it), so jump straight there and make the window redraw.
+    function toBottom() {
+        if (!log) return;
+        const go = () => {
+            log.style.scrollBehavior = isApp ? 'auto' : '';
+            log.scrollTop = log.scrollHeight;
+            if (isApp) {
+                log.style.transform = 'translateZ(0)';
+                requestAnimationFrame(() => { log.style.transform = ''; log.scrollTop = log.scrollHeight; });
+            }
+        };
+        go();
+        requestAnimationFrame(go);                     // again once the new message has its size
+        setTimeout(go, 160);
     }
     function add(role, text, show) {
         state.history.push({ role, text, show: show || '' });
