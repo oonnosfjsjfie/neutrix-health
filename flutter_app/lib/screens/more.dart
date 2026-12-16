@@ -85,16 +85,21 @@ class _MoreScreenState extends State<MoreScreen> {
       builder: (context, _) {
         final theme = KV.i.get('neutrixTheme') ?? 'system';
         final c = Cloud.i;
-        Widget row(String icon, String label, VoidCallback onTap, {String? trailing}) => Column(mainAxisSize: MainAxisSize.min, children: [
+        // one setting: a toggle shows a switch, a link shows an arrow, a value shows the value
+        Widget row(String icon, String label, VoidCallback onTap, {String? trailing, bool? toggle, String? sub, bool last = false}) => Column(mainAxisSize: MainAxisSize.min, children: [
               ListTile(
-                leading: Text(icon, style: const TextStyle(fontSize: 18)),
+                leading: Text(icon, style: const TextStyle(fontSize: 20)),
                 title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
-                trailing: trailing == null || trailing.isEmpty ? Icon(Icons.chevron_right, color: m.muted) : Text(trailing, style: TextStyle(color: m.muted)),
+                subtitle: sub == null ? null : Text(sub, style: TextStyle(color: m.muted, fontSize: 12.5)),
+                trailing: toggle != null
+                    ? Switch.adaptive(value: toggle, onChanged: (_) => onTap())
+                    : trailing == null || trailing.isEmpty ? Icon(Icons.chevron_right, color: m.muted) : Text(trailing, style: TextStyle(color: m.muted)),
                 onTap: onTap,
-                minTileHeight: 52,
+                minTileHeight: 54,
               ),
-              Divider(height: 1, color: m.line.withValues(alpha: .6)),
+              if (!last) Divider(height: 1, indent: 56, color: m.line.withValues(alpha: .6)),
             ]);
+        Widget card(List<Widget> rows) => Material(color: m.surface2, borderRadius: BorderRadius.circular(20), clipBehavior: Clip.antiAlias, child: Column(children: rows));
         Widget eyebrow(String t) => Padding(
               padding: const EdgeInsets.fromLTRB(4, 14, 4, 10),
               child: Text(t.toUpperCase(), style: TextStyle(color: m.muted, fontWeight: FontWeight.w800, fontSize: 11.5, letterSpacing: 1.2)),
@@ -125,7 +130,6 @@ class _MoreScreenState extends State<MoreScreen> {
             ('🏥', Data.L('Hospitals near me', 'അടുത്തുള്ള ആശുപത്രി'), (c) => launchUrl(Uri.parse('https://www.google.com/maps/search/hospitals+near+me'), mode: LaunchMode.externalApplication)),
             ('🤝', Data.L('Trusted people', 'വിശ്വസ്തർ'), (c) => openPage(c, 'trusted.html', Data.L('Trusted people', 'വിശ്വസ്തർ'))),
             ('👨‍👩‍👧', Data.L('Parental controls', 'രക്ഷാകർതൃ നിയന്ത്രണം'), (c) => openPage(c, 'parent.html', Data.L('Parental controls', 'രക്ഷാകർതൃ നിയന്ത്രണം'))),
-            ('⚙️', Data.L('Settings', 'ക്രമീകരണങ്ങൾ'), (c) => openPage(c, 'settings.html', Data.L('Settings', 'ക്രമീകരണങ്ങൾ'))),
             ('💬', Data.L('AI chat', 'AI ചാറ്റ്'), (c) => Shell.emma(c)),
           ]),
         ];
@@ -146,61 +150,104 @@ class _MoreScreenState extends State<MoreScreen> {
           child: ListView(controller: widget.scroll, padding: const EdgeInsets.fromLTRB(16, 10, 16, 40), children: [
             Center(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: m.line, borderRadius: BorderRadius.circular(3)))),
             for (final g in groups) ...[eyebrow(g.$1), grid(g.$2)],
-            eyebrow(Data.L('Account & settings', 'അക്കൗണ്ടും ക്രമീകരണങ്ങളും')),
-            Material(
-              color: m.surface2,
-              borderRadius: BorderRadius.circular(20),
-              clipBehavior: Clip.antiAlias,
-              child: Column(children: [
-                row('👨‍👩‍👧‍👦', Data.L('Family hub: whose health', 'കുടുംബം: ആരുടെ ആരോഗ്യം'), () => go((c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const IssuesScreen()))), trailing: '${Data.currentPerson()['name']}'),
-                row('🗂', T('My issues'), () => go((c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const IssuesScreen())))),
-                row('👤', Data.L('My profile', 'എന്റെ പ്രൊഫൈൽ'), () => go(openProfile)),
-                row('🔒', Data.L('Privacy & data', 'സ്വകാര്യതയും ഡാറ്റയും'), () => go(openPrivacy)),
-                row('🌐', '${Data.L('Language', 'ഭാഷ')} · ${Tr.names[Tr.current]}', () => go(openLanguage)),
-                row(dark ? '☀️' : '🌙', dark ? Data.L('Light mode', 'ലൈറ്റ് മോഡ്') : Data.L('Dark mode', 'ഡാർക്ക് മോഡ്'), () => KV.i.set('neutrixTheme', dark ? 'light' : 'dark')),
-                row('🔤', Data.L('Easy reading', 'എളുപ്പത്തിൽ വായിക്കാൻ'), () => KV.i.set('nxReadable', readableMode ? '0' : '1'), trailing: readableMode ? T('On') : T('Off')),
-                row('⏰', T('Medicine reminders'), () => Remind.setOn(!Remind.on), trailing: Remind.on ? T('On') : T('Off')),
-                row('🔊', Data.L('Speak reminders aloud', 'ഓർമ്മപ്പെടുത്തൽ ഉറക്കെ പറയുക'), () {
-                  Native.setSpeak(!Native.speakOn);
-                  Remind.sync();
-                  if (Native.speakOn) Native.test();
-                }, trailing: Native.speakOn ? T('On') : T('Off')),
-                row('🔊', T('Emma’s voice'), () => setState(() => Voice.setEmmaVoice(!Voice.emmaVoiceOn)), trailing: Voice.emmaVoiceOn ? T('On') : T('Off')),
-                FutureBuilder<bool>(
-                  future: Lock.available(),
-                  builder: (context, s) => s.data != true
-                      ? const SizedBox.shrink()
-                      : row('🔐', T('Fingerprint lock'), () async {
-                          final ok = await Lock.set(!Lock.on);
-                          if (mounted) setState(() {});
-                          if (!ok && context.mounted) toast(context, 'Not changed: the fingerprint check did not pass.');
-                        }, trailing: Lock.on ? T('On') : T('Off')),
-                ),
-                row('🔄', T('Sync now'), () async {
-                  final n = await Cloud.i.pull();
-                  if (context.mounted) toast(context, n == 0 ? T('Up to date') : '$n updates downloaded');
-                }, trailing: c.syncing ? T('Syncing…') : c.lastSync == null ? '' : T('Synced')),
-                ListTile(
-                  leading: const Text('⬆️', style: TextStyle(fontSize: 22)),
-                  title: Text(T('Check for updates'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 17)),
-                  subtitle: Text(updateMsg ?? 'Version ${Updater.name}${Updater.build > 0 ? ' (${Updater.build})' : ''}', style: TextStyle(color: m.muted)),
-                  trailing: Icon(Icons.chevron_right, color: m.muted),
-                  minTileHeight: 60,
-                  onTap: _checkUpdate,
-                ),
-                row('🛂', Data.L('App permissions', 'ആപ്പ് അനുമതികൾ'), () => go((c) => openPermissions(c))),
-                row('📜', T('Privacy policy'), () => launchUrl(Uri.parse('$kServer/privacy-policy.html'), mode: LaunchMode.externalApplication)),
-                row('🌍', T('Open the website'), () => launchUrl(Uri.parse(kServer), mode: LaunchMode.externalApplication)),
-                row('🔄', Data.L('Switch account', 'അക്കൗണ്ട് മാറുക'), () => go((c) => openSwitchAccount(c))),
-                row('🚪', T('Sign out'), () {
-                  Navigator.pop(context);
-                  Cloud.i.signOut();
-                }),
-              ]),
-            ),
-            const SizedBox(height: 14),
-            Center(child: Text('${c.user?.email ?? ''}  ·  ${T('Same account as the website')}', textAlign: TextAlign.center, style: TextStyle(color: m.muted, fontSize: 12))),
-            const SizedBox(height: 4),
+            // ---------- Account ----------
+            eyebrow(Data.L('Account', 'അക്കൗണ്ട്')),
+            card([
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                child: Row(children: [
+                  CircleAvatar(
+                    radius: 26,
+                    backgroundColor: const Color(0xFF14B8A6),
+                    backgroundImage: (c.user?.photoURL ?? '').isNotEmpty ? NetworkImage(c.user!.photoURL!) : null,
+                    child: (c.user?.photoURL ?? '').isNotEmpty ? null : Text(((c.user?.displayName ?? c.user?.email ?? '?').trim().isEmpty ? '?' : (c.user?.displayName ?? c.user?.email ?? '?').trim()[0]).toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 20)),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${Data.currentPerson()['name'] ?? c.user?.displayName ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+                    Text(c.user?.email ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: m.muted, fontSize: 13)),
+                    Text(T('Same account as the website'), style: TextStyle(color: m.muted, fontSize: 11.5)),
+                  ])),
+                ]),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Row(children: [
+                  Expanded(child: OutlinedButton.icon(
+                    onPressed: () => go((c) => openSwitchAccount(c)),
+                    icon: const Text('🔄'),
+                    label: Text(Data.L('Switch account', 'അക്കൗണ്ട് മാറുക'), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                  )),
+                  const SizedBox(width: 10),
+                  Expanded(child: OutlinedButton.icon(
+                    onPressed: () { Navigator.pop(context); Cloud.i.signOut(); },
+                    icon: const Text('🚪'),
+                    label: Text(T('Sign out'), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46), foregroundColor: const Color(0xFFDC2626), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                  )),
+                ]),
+              ),
+            ]),
+
+            // ---------- Health & family ----------
+            eyebrow(Data.L('Health & family', 'ആരോഗ്യവും കുടുംബവും')),
+            card([
+              row('👨‍👩‍👧‍👦', Data.L('Whose health', 'ആരുടെ ആരോഗ്യം'), () => go((c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const IssuesScreen()))), trailing: '${Data.currentPerson()['name']}'),
+              row('🗂', T('My issues'), () => go((c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const IssuesScreen())))),
+              row('👤', Data.L('My profile', 'എന്റെ പ്രൊഫൈൽ'), () => go(openProfile), sub: Data.L('Details, allergies, Aadhaar check', 'വിവരങ്ങൾ, അലർജി, ആധാർ'), last: true),
+            ]),
+
+            // ---------- Look & language ----------
+            eyebrow(Data.L('Look & language', 'രൂപവും ഭാഷയും')),
+            card([
+              row('🌐', Data.L('Language', 'ഭാഷ'), () => go(openLanguage), trailing: Tr.names[Tr.current]),
+              row('🌙', Data.L('Dark mode', 'ഡാർക്ക് മോഡ്'), () => KV.i.set('neutrixTheme', dark ? 'light' : 'dark'), toggle: dark),
+              row('🔤', Data.L('Easy reading', 'എളുപ്പത്തിൽ വായിക്കാൻ'), () => KV.i.set('nxReadable', readableMode ? '0' : '1'), toggle: readableMode, sub: Data.L('Bigger, clearer text', 'വലിയ, വ്യക്തമായ അക്ഷരം'), last: true),
+            ]),
+
+            // ---------- Reminders & voice ----------
+            eyebrow(Data.L('Reminders & voice', 'ഓർമ്മപ്പെടുത്തലും ശബ്ദവും')),
+            card([
+              row('⏰', T('Medicine reminders'), () => Remind.setOn(!Remind.on), toggle: Remind.on),
+              row('🗣️', Data.L('Speak reminders aloud', 'ഓർമ്മപ്പെടുത്തൽ ഉറക്കെ പറയുക'), () {
+                Native.setSpeak(!Native.speakOn);
+                Remind.sync();
+                if (Native.speakOn) Native.test();
+              }, toggle: Native.speakOn),
+              row('✨', T('Emma’s voice'), () => setState(() => Voice.setEmmaVoice(!Voice.emmaVoiceOn)), toggle: Voice.emmaVoiceOn, sub: Data.L('Emma reads her answers aloud', 'എമ്മ ഉത്തരം ഉറക്കെ വായിക്കും'), last: true),
+            ]),
+
+            // ---------- Privacy & security ----------
+            eyebrow(Data.L('Privacy & security', 'സ്വകാര്യതയും സുരക്ഷയും')),
+            card([
+              FutureBuilder<bool>(
+                future: Lock.available(),
+                builder: (context, s) => s.data != true
+                    ? const SizedBox.shrink()
+                    : row('🔐', T('Fingerprint lock'), () async {
+                        final ok = await Lock.set(!Lock.on);
+                        if (mounted) setState(() {});
+                        if (!ok && context.mounted) toast(context, 'Not changed: the fingerprint check did not pass.');
+                      }, toggle: Lock.on),
+              ),
+              row('🔒', Data.L('Privacy & data', 'സ്വകാര്യതയും ഡാറ്റയും'), () => go(openPrivacy), sub: Data.L('See, download or delete your data', 'കാണുക, ഡൗൺലോഡ്, ഡിലീറ്റ്')),
+              row('🛂', Data.L('App permissions', 'ആപ്പ് അനുമതികൾ'), () => go((c) => openPermissions(c))),
+              row('📜', T('Privacy policy'), () => launchUrl(Uri.parse('$kServer/privacy-policy.html'), mode: LaunchMode.externalApplication), last: true),
+            ]),
+
+            // ---------- App ----------
+            eyebrow(Data.L('App', 'ആപ്പ്')),
+            card([
+              row('🔄', T('Sync now'), () async {
+                final n = await Cloud.i.pull();
+                if (context.mounted) toast(context, n == 0 ? T('Up to date') : '$n updates downloaded');
+              }, trailing: c.syncing ? T('Syncing…') : c.lastSync == null ? '' : '✓ ${T('Synced')}'),
+              row('⬆️', T('Check for updates'), _checkUpdate, sub: updateMsg ?? 'Version ${Updater.name}${Updater.build > 0 ? ' (${Updater.build})' : ''}'),
+              row('⚙️', Data.L('All settings', 'എല്ലാ ക്രമീകരണങ്ങളും'), () => go((c) => openPage(c, 'settings.html', Data.L('Settings', 'ക്രമീകരണങ്ങൾ'))), sub: Data.L('Emma, safety, Elder mode, sharing and more', 'എമ്മ, സുരക്ഷ, എൽഡർ മോഡ്…')),
+              row('🌍', T('Open the website'), () => launchUrl(Uri.parse(kServer), mode: LaunchMode.externalApplication), last: true),
+            ]),
+            const SizedBox(height: 16),
             Center(child: Text('Neutrix Flutter · v${Updater.name}', style: TextStyle(color: m.muted, fontSize: 12))),
           ]),
         );
