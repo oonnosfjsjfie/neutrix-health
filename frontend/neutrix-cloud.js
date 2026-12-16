@@ -560,7 +560,7 @@
 
     // ---------- Admins (the Admin page) ----------
     // Only shows the button. The real protection is in firestore.rules (same list there).
-    const ADMIN_EMAILS = ['altlol2102@gmail.com', 'ajay21022010@gmail.com', 'lingesh.ganesh2@gmail.com', 'adamspencer.miranda2010@gmail.com', 'abcd6162@gmail.com'];
+    const ADMIN_EMAILS = ['altlol2102@gmail.com', 'ajay21022010@gmail.com', 'lingesh.ganesh2@gmail.com', 'adamspencer.miranda2010@gmail.com', 'abcd6162@gmail.com', 'ajuajuiscool@gmail.com'];
     function isAdminEmail(email) { return ADMIN_EMAILS.includes(String(email || '').toLowerCase()); }
     function isAdmin(user) { return !!user && user.emailVerified !== false && isAdminEmail(user.email); }
 
