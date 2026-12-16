@@ -5,8 +5,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -272,8 +270,5 @@ class _EmmaWebState extends State<EmmaWeb> {
   }
 
   @override
-  // Emma's window takes every touch inside it (so her conversation scrolls with a finger, instead of the app underneath catching the drag)
-  Widget build(BuildContext context) => on
-      ? WebViewWidget(controller: c, gestureRecognizers: {Factory<OneSequenceGestureRecognizer>(() => EagerGestureRecognizer())})
-      : const SizedBox.shrink();
+  Widget build(BuildContext context) => on ? WebViewWidget(controller: c) : const SizedBox.shrink();
 }
