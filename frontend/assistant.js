@@ -775,7 +775,15 @@
         })();
     }
     // Other parts of the site speak through this too, so it is always the same voice
-    window.NxVoice = { speak: voiceSpeak, stop: voiceStop, pick: pickVoice };
+    // Other pages speaking (family briefing, 3D View, teach-back, safety): Emma steps aside so she doesn't hear
+    // that voice and answer it. Her mic goes off quietly while it plays, then comes back on quietly as it was.
+    let outDepth = 0, outMic = false;
+    async function outsideSpeak(text, code) {
+        if (outDepth++ === 0) { outMic = !!prefs.mic; if (outMic) micOffQuiet(); else pauseForSpeech(); }
+        try { return await voiceSpeak(text, code); }
+        finally { if (--outDepth === 0 && outMic && !prefs.mic) { outMic = false; prefs.mic = true; savePrefs(); discard = false; liveStart().then(ok => { if (!ok) maybeListen(300); }); paint(); } }
+    }
+    window.NxVoice = { speak: outsideSpeak, stop: voiceStop, pick: pickVoice };
 
     let speaking = false;
     function cleanForSpeech(s) { return String(s || '').replace(/[*#_`>✓⚠️]/g, '').replace(/\[(.*?)\]\(.*?\)/g, '$1').trim().slice(0, 1500); }
@@ -1964,7 +1972,7 @@
                 document.documentElement.classList.remove('nxa-paused');
                 if (pausedMic) { pausedMic = false; toggleMic(); }
             }
-        }, open: () => open(true), openFull: () => { open(true); setExpanded(true); }, close, isOpen: () => !!state.open, toggle: () => (state.open ? close() : open(true)), say: userSays, snapshot, speak: (t, code) => voiceSpeak(String(t || ''), code || 'en-IN'), stopSpeak: () => voiceStop() };
+        }, open: () => open(true), openFull: () => { open(true); setExpanded(true); }, close, isOpen: () => !!state.open, toggle: () => (state.open ? close() : open(true)), say: userSays, snapshot, speak: (t, code) => outsideSpeak(String(t || ''), code || 'en-IN'), stopSpeak: () => voiceStop() };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
     else start();
 })();
