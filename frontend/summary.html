@@ -36,6 +36,19 @@
         [data-theme="dark"] .ph-status.unclear, [data-theme="dark"] .ph-status.error { color: #fbbf24; }
         [data-theme="dark"] .ph-status.unreadable { color: #f87171; }
         .ph-tip { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+        .hw-q { margin-top: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(245, 158, 11, .45); background: rgba(245, 158, 11, .08); }
+        .hw-q + .hw-q { margin-top: 8px; }
+        .hw-q-top { font-size: 12px; font-weight: 700; color: #b45309; text-transform: uppercase; letter-spacing: .04em; }
+        html.dark .hw-q-top, body.dark .hw-q-top { color: #fbbf24; }
+        .hw-q-crop { display: block; max-width: 100%; max-height: 90px; margin: 8px 0; border-radius: 8px; border: 1px solid var(--border, #ddd); background: #fff; }
+        .hw-q-text { font-weight: 600; margin: 6px 0 8px; white-space: normal; }
+        .hw-q-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+        .hw-q-opts button { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border, #ccc); background: var(--card, #fff); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+        .hw-q-opts button:hover { border-color: #f59e0b; }
+        .hw-q-opts input { flex: 1 1 160px; min-width: 0; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border, #ccc); background: var(--card, #fff); color: inherit; font: inherit; font-size: 13px; }
+        .hw-q.done { border-color: rgba(34, 197, 94, .45); background: rgba(34, 197, 94, .07); }
+        .hw-q-done { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; white-space: normal; }
+        .hw-q-done button { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border, #ccc); background: transparent; color: inherit; font-size: 12px; cursor: pointer; }
         .ph-spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--border-color); border-top-color: #a855f7; animation: phSpin 0.8s linear infinite; }
         @keyframes phSpin { to { transform: rotate(360deg); } }
         .file-chip.ph-unclear, .file-chip.ph-error { border-color: rgba(245, 158, 11, 0.6) !important; background: rgba(245, 158, 11, 0.06) !important; }
@@ -238,7 +251,10 @@
                        problems: { blurry: 'blurry', too_dark: 'too dark', glare: 'light glare', cut_off: 'page edges cut off', too_far: 'too far away',
                                    tilted: 'page tilted', not_a_document: 'not a document page', handwriting_unclear: 'handwriting hard to read',
                                    not_a_photo: 'not a photo', too_big: 'file too big' },
-                       tip: 'Tip: hold the phone straight above the page, fill the frame, use good light and keep still.' },
+                       tip: 'Tip: hold the phone straight above the page, fill the frame, use good light and keep still.',
+                       hwTitle: '✍ Help us read the handwriting', hwOther: 'Something else…', hwOk: 'OK', hwNotSure: 'Not sure',
+                       hwYou: '✓ You said: {a}', hwUnsure: '✓ Not sure: Neutrix will mark it to check with your doctor or pharmacist',
+                       hwChange: 'Change', hwAnswer: 'Please answer the question about the doctor\'s handwriting on your photo (or tap "Not sure"), then try again.' },
             Malayalam: { checking: 'ഈ ഫോട്ടോ AI-ക്ക് വായിക്കാനാകുമോ എന്ന് പരിശോധിക്കുന്നു…', clear: '✓ വ്യക്തം: AI-ക്ക് ഈ പേജ് വായിക്കാം',
                        unclear: '⚠ വേണ്ടത്ര വ്യക്തമല്ല: ഫോട്ടോ വീണ്ടും എടുക്കുകയോ മാറ്റുകയോ ചെയ്യുക', unreadable: '✕ AI-ക്ക് ഈ ഫോട്ടോ വായിക്കാൻ കഴിയില്ല: വീണ്ടും എടുക്കുക അല്ലെങ്കിൽ മാറ്റുക',
                        error: '⚠ ഈ ഫോട്ടോ പരിശോധിക്കാൻ കഴിഞ്ഞില്ല', retake: '📷 വീണ്ടും എടുക്കുക', replace: '🔁 മാറ്റുക', again: '↻ വീണ്ടും പരിശോധിക്കുക',
@@ -248,7 +264,10 @@
                        problems: { blurry: 'മങ്ങിയത്', too_dark: 'ഇരുട്ട് കൂടുതൽ', glare: 'വെളിച്ചം തിളങ്ങുന്നു', cut_off: 'പേജിന്റെ അരികുകൾ മുറിഞ്ഞു', too_far: 'വളരെ ദൂരെ',
                                    tilted: 'പേജ് ചരിഞ്ഞു', not_a_document: 'ഇത് ഒരു രേഖയല്ല', handwriting_unclear: 'കൈയക്ഷരം വായിക്കാൻ പ്രയാസം',
                                    not_a_photo: 'ഫോട്ടോ അല്ല', too_big: 'ഫയൽ വളരെ വലുത്' },
-                       tip: 'ടിപ്പ്: ഫോൺ പേജിന് നേരെ മുകളിൽ പിടിക്കുക, ഫ്രെയിം നിറയ്ക്കുക, നല്ല വെളിച്ചം ഉപയോഗിക്കുക, അനങ്ങാതെ പിടിക്കുക.' }
+                       tip: 'ടിപ്പ്: ഫോൺ പേജിന് നേരെ മുകളിൽ പിടിക്കുക, ഫ്രെയിം നിറയ്ക്കുക, നല്ല വെളിച്ചം ഉപയോഗിക്കുക, അനങ്ങാതെ പിടിക്കുക.',
+                       hwTitle: '✍ കൈയക്ഷരം വായിക്കാൻ സഹായിക്കൂ', hwOther: 'മറ്റെന്തെങ്കിലും…', hwOk: 'ശരി', hwNotSure: 'ഉറപ്പില്ല',
+                       hwYou: '✓ നിങ്ങൾ പറഞ്ഞത്: {a}', hwUnsure: '✓ ഉറപ്പില്ല: ഡോക്ടറോടോ ഫാർമസിസ്റ്റിനോടോ ചോദിച്ച് ഉറപ്പാക്കാൻ Neutrix അടയാളപ്പെടുത്തും',
+                       hwChange: 'മാറ്റുക', hwAnswer: 'ഫോട്ടോയിലെ ഡോക്ടറുടെ കൈയക്ഷരത്തെക്കുറിച്ചുള്ള ചോദ്യത്തിന് ഉത്തരം നൽകുക (അല്ലെങ്കിൽ "ഉറപ്പില്ല" അമർത്തുക), പിന്നെ വീണ്ടും ശ്രമിക്കുക.' }
         };
         const ph = key => (PH[neutrixLang] || PH.English)[key];
         const photoChecks = new WeakMap();      // file -> { state, problems, percent, doc }
@@ -268,10 +287,11 @@
                 checksRunning++;
                 const fd = new FormData();
                 fd.append('file', file);
+                fd.append('language', (window.NxLang && NxLang.current && NxLang.current()) || neutrixLang || 'English');
                 fetch(`${API_BASE}/api/check-photo`, { method: 'POST', body: fd })
                     .then(r => r.json())
                     .then(d => photoChecks.set(file, d.ok
-                        ? { state: d.status, problems: d.problems || [], percent: d.readable_percent, doc: d.doc_type, visuals: d.visuals || [] }
+                        ? { state: d.status, problems: d.problems || [], percent: d.readable_percent, doc: d.doc_type, visuals: d.visuals || [], questions: d.questions || [], answers: {} }
                         : { state: 'error', message: d.message }))
                     .catch(() => photoChecks.set(file, { state: 'error' }))
                     .finally(() => { checksRunning--; rerenderAll(); pumpChecks(); });
@@ -289,11 +309,78 @@
                 const c = photoChecks.get(f) || { state: 'checking' };
                 if (c.state === 'checking' && result !== 'bad') result = 'checking';
                 else if (c.state !== 'clear') result = 'bad';
+                else if ((c.questions || []).some(q => !(q.id in c.answers)) && !result) result = 'ask';
             }));
             if (result === 'checking') showStatus('info', 'rawMsg', { msg: ph('waitCheck') });
+            if (result === 'ask') { showStatus('error', 'rawMsg', { msg: ph('hwAnswer') }); const q = document.querySelector('.hw-q:not(.done)'); if (q) q.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
             if (result === 'bad') showStatus('error', 'rawMsg', { msg: ph('fixPhotos') });
             return result;
         };
+
+        // ---------- Doctor's handwriting the AI wasn't sure about: ask the patient ----------
+        // Only for photos (the photo check asks only about handwriting it can't read with confidence).
+        function cropWord(file, box, img) {
+            if (!box) return;
+            const url = URL.createObjectURL(file), im = new Image();
+            im.onload = () => {
+                const [y0, x0, y1, x1] = box, W = im.naturalWidth, H = im.naturalHeight;
+                const pad = 0.04, sx = Math.max(0, (x0 / 1000 - pad) * W), sy = Math.max(0, (y0 / 1000 - pad) * H);
+                const sw = Math.min(W - sx, ((x1 - x0) / 1000 + 2 * pad) * W), sh = Math.min(H - sy, ((y1 - y0) / 1000 + 2 * pad) * H);
+                if (sw < 4 || sh < 4) { URL.revokeObjectURL(url); return; }
+                const sc = Math.min(1, 600 / sw), cv = document.createElement('canvas');
+                cv.width = Math.round(sw * sc); cv.height = Math.round(sh * sc);
+                cv.getContext('2d').drawImage(im, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+                img.src = cv.toDataURL('image/jpeg', 0.85); img.hidden = false; URL.revokeObjectURL(url);
+            };
+            im.onerror = () => URL.revokeObjectURL(url);
+            im.src = url;
+        }
+        function handwritingQuestions(file, c) {
+            const wrap = document.createElement('div');
+            (c.questions || []).forEach(q => {
+                const box = document.createElement('div');
+                box.className = 'hw-q';
+                const answer = val => {
+                    c.answers[q.id] = val;
+                    const fd = new FormData(); fd.append('id', q.id); fd.append('answer', val);
+                    fetch(`${API_BASE}/api/photo-answer`, { method: 'POST', body: fd }).catch(() => {});
+                    showStatus(null); paint();
+                };
+                const paint = () => {
+                    box.innerHTML = '';
+                    const done = q.id in c.answers;
+                    box.classList.toggle('done', done);
+                    const top = document.createElement('div'); top.className = 'hw-q-top'; top.textContent = ph('hwTitle');
+                    box.appendChild(top);
+                    if (done) {
+                        const row = document.createElement('div'); row.className = 'hw-q-done';
+                        const v = c.answers[q.id];
+                        row.append(Object.assign(document.createElement('span'), { textContent: v ? ph('hwYou').replace('{a}', v) : ph('hwUnsure') }));
+                        const ch = Object.assign(document.createElement('button'), { type: 'button', textContent: ph('hwChange') });
+                        ch.addEventListener('click', () => { delete c.answers[q.id]; paint(); });
+                        row.appendChild(ch); box.appendChild(row); return;
+                    }
+                    const img = Object.assign(document.createElement('img'), { className: 'hw-q-crop', alt: q.read_as || '', hidden: true });
+                    box.appendChild(img); cropWord(file, q.box, img);
+                    box.appendChild(Object.assign(document.createElement('div'), { className: 'hw-q-text', textContent: q.question }));
+                    const opts = document.createElement('div'); opts.className = 'hw-q-opts';
+                    (q.options || []).forEach(o => {
+                        const b = Object.assign(document.createElement('button'), { type: 'button', textContent: o });
+                        b.addEventListener('click', () => answer(o)); opts.appendChild(b);
+                    });
+                    const other = Object.assign(document.createElement('input'), { type: 'text', placeholder: ph('hwOther'), maxLength: 120 });
+                    const ok = Object.assign(document.createElement('button'), { type: 'button', textContent: ph('hwOk') });
+                    const send = () => { const v = other.value.trim(); if (v) answer(v); };
+                    ok.addEventListener('click', send);
+                    other.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
+                    const ns = Object.assign(document.createElement('button'), { type: 'button', textContent: ph('hwNotSure') });
+                    ns.addEventListener('click', () => answer(''));
+                    opts.append(other, ok, ns); box.appendChild(opts);
+                };
+                paint(); wrap.appendChild(box);
+            });
+            return wrap;
+        }
 
         function setupUploader(prefix, onChange) {
             const files = window.neutrixUploads[prefix];
@@ -345,6 +432,7 @@
                             tip.textContent = ph('tip');
                             info.appendChild(tip);
                         }
+                        if (c.state === 'clear' && (c.questions || []).length) info.appendChild(handwritingQuestions(file, c));
                         chip.classList.add('ph-' + c.state);
                         if (c.state !== 'checking' && c.state !== 'clear') {
                             const mk = (label, fn) => {

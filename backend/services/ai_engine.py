@@ -150,10 +150,44 @@ def _remember_photo_text(data: bytes, text: str):
         PHOTO_TEXT_CACHE.popitem(last=False)
 
 
+# Handwriting the AI wasn't sure about: the questions it asked, and the patient's answers
+PHOTO_QUESTIONS = OrderedDict()   # sha256 -> [question dicts with "id"]
+PHOTO_ANSWERS = {}                # question id -> answer ("" = the patient isn't sure)
+
+
+def answer_photo_question(qid: str, answer: str):
+    if len(PHOTO_ANSWERS) > 3000:
+        PHOTO_ANSWERS.clear()
+    PHOTO_ANSWERS[str(qid)[:40]] = str(answer or "").strip()[:200]
+
+
+def apply_photo_answers(data: bytes, text: str) -> str:
+    """Puts the patient's answers in place of the handwriting the AI couldn't read."""
+    qs = PHOTO_QUESTIONS.get(_photo_key(data)) or []
+    notes = []
+    for i, q in enumerate(qs, 1):
+        ans = PHOTO_ANSWERS.get(q["id"])
+        if ans is None:
+            continue
+        if ans:
+            fill = f"{ans} (handwriting confirmed by the patient)"
+        else:
+            fill = (f"[handwriting unclear: looks like '{q.get('read_as', '')}'; the patient isn't sure either. "
+                    f"Tell them to confirm this with their doctor or pharmacist]")
+        marker = f"[unclear:q{i}]"
+        if marker in text:
+            text = text.replace(marker, fill)
+        else:
+            notes.append(f"- {q.get('read_as', '')}: {fill}")
+    if notes:
+        text += "\n\nThe patient answered these questions about the handwriting:\n" + "\n".join(notes)
+    return re.sub(r"\[unclear:q\d+\]", "[unclear]", text)
+
+
 PHOTO_PROBLEMS = {"blurry", "too_dark", "glare", "cut_off", "too_far", "tilted", "not_a_document", "handwriting_unclear"}
 
 
-def check_photo(data: bytes, name: str) -> dict:
+def check_photo(data: bytes, name: str, language: str = "English") -> dict:
     """Checks one photo of a report before it is used.
     Returns {status: clear|unclear|unreadable, problems: [...], doc_type, readable_percent}."""
     mime = image_mime(name, data)
@@ -190,6 +224,20 @@ def check_photo(data: bytes, name: str) -> dict:
     - "unreadable": the text cannot be read, or the photo is not a document page.
     Be strict about medicine names, doses and numbers: if those cannot be read, it is not "clear".
     In "text", write [unclear] for words you cannot read. Never guess.
+
+    HANDWRITING QUESTIONS (only for a doctor's HANDWRITING, never for printed text):
+    Also return "questions": [...]. Add a question ONLY when a handwritten word or number that matters for
+    the patient's care (a medicine name, dose, how often / when to take it, how many days, a date, a test value)
+    is hard to read and you are genuinely unsure between readings. If you can read it with confidence, do NOT ask.
+    Most pages need no questions: then return []. At most 3 questions.
+    Each: {"about": "medicine" | "dose" | "timing" | "duration" | "date" | "value" | "other",
+           "read_as": "what the handwriting looks like, e.g. Amlo... 5",
+           "question": "one short, simple question to the patient, in """ + language + """, e.g. Is this medicine Amlodipine 5 mg?",
+           "options": ["2-3 most likely readings, most likely first, e.g. Amlodipine 5 mg", "Atenolol 50 mg"],
+           "box": [ymin, xmin, ymax, xmax] (0-1000, around that handwritten word on this photo)}
+    In "text", write [unclear:q1], [unclear:q2]... at those words (numbered in the same order as "questions").
+    If the photo itself is sharp and only these few handwritten words are uncertain, the status is "clear":
+    the questions will sort them out. Blur, glare or cut-off pages are still "unclear" (the patient should retake).
     """
     raw = generate([types.Part.from_bytes(data=data, mime_type=mime), prompt], json_mode=True)
     try:
@@ -205,12 +253,33 @@ def check_photo(data: bytes, name: str) -> dict:
     except (TypeError, ValueError):
         percent = 0
     text = str(result.get("text") or "").strip()
+    key = _photo_key(data)
+    questions = []
+    for i, q in enumerate((result.get("questions") or [])[:3]):
+        if not isinstance(q, dict) or not str(q.get("question") or "").strip():
+            continue
+        opts = [str(o).strip()[:60] for o in (q.get("options") or []) if str(o).strip()][:3]
+        box = q.get("box") if isinstance(q.get("box"), list) and len(q.get("box")) == 4 else None
+        try:
+            box = [max(0, min(1000, int(float(v)))) for v in box] if box else None
+        except (TypeError, ValueError):
+            box = None
+        questions.append({"id": f"{key[:12]}-{i + 1}", "about": str(q.get("about") or "other")[:12],
+                          "read_as": str(q.get("read_as") or "")[:60], "question": str(q.get("question"))[:160],
+                          "options": opts, "box": box})
+    if questions and status == "clear":
+        PHOTO_QUESTIONS[key] = questions
+        PHOTO_QUESTIONS.move_to_end(key)
+        while len(PHOTO_QUESTIONS) > PHOTO_CACHE_MAX:
+            PHOTO_QUESTIONS.popitem(last=False)
+    else:
+        questions = []
     if status == "clear" and text:
         _remember_photo_text(data, text)
     visuals = clean_visuals(result.get("visuals"))
-    print(f"[photo-check] {name}: {status} {percent}% {problems} visuals={len(visuals)}")
+    print(f"[photo-check] {name}: {status} {percent}% {problems} visuals={len(visuals)} questions={len(questions)}")
     return {"status": status, "problems": problems, "doc_type": str(result.get("doc_type") or "")[:60],
-            "readable_percent": percent, "visuals": visuals, "ok": True}
+            "readable_percent": percent, "visuals": visuals, "questions": questions, "ok": True}
 
 
 def read_image_text(data: bytes, mime: str) -> str:
@@ -218,7 +287,7 @@ def read_image_text(data: bytes, mime: str) -> str:
     cached = PHOTO_TEXT_CACHE.get(_photo_key(data))
     if cached:
         print("[photo] Using the text read during the photo check")
-        return cached
+        return apply_photo_answers(data, cached)
     prompt = (
         "This is a photo or scan of one page of a medical document (discharge summary, lab report, "
         "prescription, physiotherapy advice or pharmacy bill). Copy ALL the text exactly as written, "
@@ -228,7 +297,7 @@ def read_image_text(data: bytes, mime: str) -> str:
         "with exactly: NO_TEXT"
     )
     text = generate([types.Part.from_bytes(data=data, mime_type=mime), prompt]).strip()
-    return "" if text.upper().startswith("NO_TEXT") else text
+    return "" if text.upper().startswith("NO_TEXT") else apply_photo_answers(data, text)
 
 
 def read_scanned_pdf(data: bytes) -> str:

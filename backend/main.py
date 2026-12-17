@@ -145,15 +145,23 @@ def report_visuals(files: List[UploadFile] = File(...), report_text: str = Form(
 
 # ---------- Check a photo of a report before it is used ----------
 @app.post("/api/check-photo")
-def check_report_photo(file: UploadFile = File(...)):
+def check_report_photo(file: UploadFile = File(...), language: str = Form("English")):
     data = file.file.read()
     if len(data) > 15 * 1024 * 1024:
         return {"status": "unreadable", "problems": ["too_big"], "doc_type": "", "readable_percent": 0, "ok": True}
     try:
-        return check_photo(data, file.filename or "photo.jpg")
+        return check_photo(data, file.filename or "photo.jpg", (language or "English")[:20])
     except Exception as e:
         print(f"[photo-check] error: {e}")
         return {"status": "error", "message": friendly_error(e), "ok": False}
+
+
+# The patient's answer to a question about a doctor's handwriting (from the photo check)
+@app.post("/api/photo-answer")
+def photo_answer(id: str = Form(...), answer: str = Form("")):
+    from services.ai_engine import answer_photo_question
+    answer_photo_question(id, answer)
+    return {"ok": True}
 
 
 # ---------- Injury check from a photo (optional) ----------
